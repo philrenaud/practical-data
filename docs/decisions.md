@@ -113,6 +113,12 @@ with Jev costs about $0.04.
 
 - Diverging scales use RdYlGn, or RdYlBu in the color-blind palette. They
   are oriented so that 1 always means better.
+- A diverging scale whose values run from below zero to above it turns at
+  zero, not halfway between its ends. Each side of zero spreads over its own
+  half of the palette, so a column of changes from -18% to +75% shows every
+  decline as bad and every rise as good. A straight scale put the turning
+  point near +28% there, and painted modest growth red. Neutral columns that
+  cross zero, such as elevations, keep their straight sequential scale.
 - Neutral amounts use YlGnBu. Ordinals use Purples. On dark pages,
   single-hue scales ramp from the page background toward the hue. Otherwise
   the scheme's near-white low end would be the brightest cell.

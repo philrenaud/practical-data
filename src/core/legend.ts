@@ -5,7 +5,7 @@
  */
 import { formatDate, isDateUnit } from "./dates.ts";
 import { rangeTrack, type RangeTrack } from "./range.ts";
-import { isTemperature, legendStops, type Palette } from "./scale.ts";
+import { centersOnZero, isTemperature, legendStops, type Palette } from "./scale.ts";
 import type { ColumnEncoding } from "./types.ts";
 
 export interface Legend {
@@ -128,6 +128,7 @@ export const describeColumn = (e: ColumnEncoding, palette: Palette, dark: boolea
       ? `${e.unit === "weektime" ? "Times" : "Dates"} · Earliest to latest`
       : `${isTemperature(e) ? "Cold to warm" : DIRECTION[e.polarity]} · ${log ? "Log scale" : "Linear scale"}`;
     if (log) facts.push(spread(lo, hi));
+    if (centersOnZero(e)) facts.push("Centered on zero");
     if (e.fit !== undefined)
       facts.push(`Custom range · Data ${withUnit(e.fit[0], e.unit)} to ${withUnit(e.fit[1], e.unit)}`);
   } else {
