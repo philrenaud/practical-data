@@ -1,0 +1,55 @@
+{
+  "name": "practical-data",
+  "version": "0.1.0",
+  "description": "Conditional formatting for the tables on your own site: a decision model works out which columns compare and which end is better.",
+  "license": "MIT",
+  "author": "Phil Renaud",
+  "homepage": "https://practicaldata.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/philrenaud/practical-data.git",
+    "directory": "library"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./dom": {
+      "types": "./dist/dom.d.ts",
+      "default": "./dist/dom.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "e2e": "node scripts/e2e.ts",
+    "example": "node examples/serve.ts",
+    "parity": "node scripts/parity.ts",
+    "check": "npm run typecheck && npm test && npm run build && npm run e2e && npm run parity"
+  },
+  "keywords": [
+    "table",
+    "conditional formatting",
+    "heatmap",
+    "color scale",
+    "data visualization",
+    "decision model"
+  ]
+}

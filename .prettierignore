@@ -1,5 +1,6 @@
 # Data: fixture pages, page snapshots, recorded model answers, and generated demo data.
 fixtures/
+library/test/recordings/
 /demo/
 package-lock.json
 web/.svelte-kit/
