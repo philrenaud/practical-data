@@ -16,10 +16,9 @@ export interface TableSnapshot {
 
 /** The tables judged together, and what the model is told about where they are. */
 export interface PageSnapshot {
-  readonly url: string;
   readonly title: string;
   /** The document's language ("de", "pt-BR"). It decides how "1.234,5" is read. */
-  readonly lang?: string;
+  readonly lang?: string | undefined;
   readonly tables: readonly TableSnapshot[];
 }
 

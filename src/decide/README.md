@@ -5,7 +5,7 @@ lists, for each table, the columns worth shading and how to shade them. Code
 measures the columns. A decision model answers fixed questions about what the
 columns mean, and code applies thresholds to the answers.
 
-The entry point is `judgePage(model, page, policy, orientations, now)` in
+The entry point is `judgePage(model, page, options)` in
 `judge.ts`. It takes a `DecisionModel` from `model.ts` and returns a promise.
 
 ## Files

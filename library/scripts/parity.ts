@@ -52,9 +52,9 @@ const outcome = (judging: Promise<object>): Promise<object> =>
 let judged = 0;
 for (const slug of slugs) {
   const page = JSON.parse(await readFile(`${repo}/fixtures/snapshots/${slug}.json`, "utf8")) as PageSnapshot;
-  const ours = await outcome(judgePage(jev("", { cache: recordings }), page, undefined, undefined, NOW));
+  const ours = await outcome(judgePage(jev("", { cache: recordings }), page, { now: NOW }));
   const { url: _url, ...expected } = (await outcome(
-    extensionJudge.judgePage(extensionModel.jev("", { cache: recordings }), page, undefined, undefined, NOW),
+    extensionJudge.judgePage(extensionModel.jev("", { cache: recordings }), page, { now: NOW }),
   )) as { url?: string };
   assert.deepEqual(ours, expected, `${slug}: the judgments differ`);
   if (!("rejected" in ours)) judged++;

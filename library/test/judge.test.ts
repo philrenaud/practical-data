@@ -24,7 +24,6 @@ const choice = (probabilities: Record<string, number>): Answer => {
 const pricing = (id: string, headers: string[], rows: string[][]) => ({ id, title: id, headers, rows });
 
 const page: PageSnapshot = {
-  url: "https://example.test",
   title: "Pricing",
   tables: [
     pricing(
@@ -391,13 +390,7 @@ test("date columns are shaded by code, never asked about, and never shared", asy
         ["Mirage", "3 days ago"],
       ],
     );
-  const j = await judgePage(
-    model,
-    { url: "https://example.test", title: "Sets", tables: [releases("t0"), releases("t1")] },
-    undefined,
-    {},
-    now,
-  );
+  const j = await judgePage(model, { title: "Sets", tables: [releases("t0"), releases("t1")] }, { now });
   assert.deepEqual(asked, []);
   assert.equal(j.usage.requests, 0);
   const e = j.tables[0]!.encodings[0]!;
@@ -553,7 +546,6 @@ test("the polarity question says when a column is a temperature", async () => {
     return { type: "noul", noul: 0 };
   });
   await judgePage(model, {
-    url: "https://example.test",
     title: "Forecast",
     tables: [
       {

@@ -88,18 +88,8 @@ const toSnapshot = (table: TableInput, index: number): TableSnapshot => ({
  */
 export const judge = (tables: TableInput | readonly TableInput[], options: JudgeOptions): Promise<Judgment> => {
   const list: readonly TableInput[] = "headers" in tables ? [tables] : tables;
-  return judgePage(
-    options.model,
-    {
-      url: "",
-      title: options.title ?? "",
-      ...(options.lang === undefined ? {} : { lang: options.lang }),
-      tables: list.map(toSnapshot),
-    },
-    undefined,
-    undefined,
-    options.now,
-  );
+  const page = { title: options.title ?? "", lang: options.lang, tables: list.map(toSnapshot) };
+  return judgePage(options.model, page, { now: options.now });
 };
 
 /** The CSS colors for one cell. `color` is set only when the page's own text color would be hard to read on `background`. */
