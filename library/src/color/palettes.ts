@@ -8,7 +8,7 @@
  * ramps always fade, because a yellow or sand midpoint blended over a dark
  * page turns a dull olive.
  */
-import { labRamp, mixLab, parseColor, parseScheme, splineRamp, type Ramp, type Rgb } from "./color.ts";
+import { labRamp, mixLab, parseColor, splineRamp, type Ramp, type Rgb } from "./color.ts";
 
 export type PaletteId = "brewer" | "calm" | "earth" | "vivid" | "teal" | "colorblind";
 
@@ -22,15 +22,42 @@ export interface Tint {
 type DivergingRamp =
   { readonly kind: "fade"; readonly bad: Rgb; readonly good: Rgb } | { readonly kind: "through"; readonly ramp: Ramp };
 
+/** A smooth ramp through hex colors. */
+const scheme = (...hex: readonly string[]): Ramp => splineRamp(hex.map(parseColor));
+
 /**
  * ColorBrewer schemes, by Cynthia Brewer (colorbrewer2.org), Apache License
- * 2.0. Each string holds the scheme's colors as hex digits, low to high.
+ * 2.0. Each scheme lists its colors from low to high.
  */
 export const BREWER = {
-  RdYlGn: splineRamp(parseScheme("a50026d73027f46d43fdae61fee08bffffbfd9ef8ba6d96a66bd631a9850006837")),
-  RdYlBu: splineRamp(parseScheme("a50026d73027f46d43fdae61fee090ffffbfe0f3f8abd9e974add14575b4313695")),
-  YlGnBu: splineRamp(parseScheme("ffffd9edf8b1c7e9b47fcdbb41b6c41d91c0225ea8253494081d58")),
-  Purples: splineRamp(parseScheme("fcfbfdefedf5dadaebbcbddc9e9ac8807dba6a51a354278f3f007d")),
+  RdYlGn: scheme(
+    "#a50026",
+    "#d73027",
+    "#f46d43",
+    "#fdae61",
+    "#fee08b",
+    "#ffffbf",
+    "#d9ef8b",
+    "#a6d96a",
+    "#66bd63",
+    "#1a9850",
+    "#006837",
+  ),
+  RdYlBu: scheme(
+    "#a50026",
+    "#d73027",
+    "#f46d43",
+    "#fdae61",
+    "#fee090",
+    "#ffffbf",
+    "#e0f3f8",
+    "#abd9e9",
+    "#74add1",
+    "#4575b4",
+    "#313695",
+  ),
+  YlGnBu: scheme("#ffffd9", "#edf8b1", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#253494", "#081d58"),
+  Purples: scheme("#fcfbfd", "#efedf5", "#dadaeb", "#bcbddc", "#9e9ac8", "#807dba", "#6a51a3", "#54278f", "#3f007d"),
 } as const satisfies Record<string, Ramp>;
 
 const fade = (bad: string, good: string): DivergingRamp => ({

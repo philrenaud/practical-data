@@ -34,9 +34,6 @@ export const parseColor = (css: string): Rgb => {
   return [Number(parts[1]), Number(parts[2]), Number(parts[3])];
 };
 
-/** Reads `2n` hex digits per color from one string of `n` colors, as ColorBrewer schemes are written. */
-export const parseScheme = (hex: string): Rgb[] => (hex.match(/.{6}/g) ?? []).map((c) => parseColor(`#${c}`));
-
 /** The color a screen shows: each channel a whole number from 0 to 255. */
 export const toDisplay = (c: Rgb): Rgb => {
   const channel = (v: number): number => Math.round(Math.min(255, Math.max(0, v)));
