@@ -41,27 +41,27 @@ about the same, because the handler takes a standard `Request` and returns a
 // src/routes/api/shade/+server.ts
 import { PD_ACCOUNT_ID, PD_API_KEY, PD_MODEL, PD_PROVIDER } from "$app/env/private";
 import { modelFromConfig } from "practical-data";
-import { createHandler, memoryCache, type Handler } from "practical-data/server";
+import { createHandler, memoryCache } from "practical-data/server";
 
-let handle: Handler | undefined;
-
-export const POST = ({ request }) => {
-  handle ??= createHandler({
-    model: modelFromConfig(
+const handle = createHandler({
+  model: () =>
+    modelFromConfig(
       { provider: PD_PROVIDER, model: PD_MODEL, apiKey: PD_API_KEY, accountId: PD_ACCOUNT_ID },
       { cache: memoryCache() },
     ),
-  });
-  return handle(request);
-};
+});
+
+export const POST = ({ request }) => handle(request);
 ```
 
 `modelFromConfig` reads which provider and model to use from those values, so
 you can change either one without editing this file. With only `PD_API_KEY`
 set, you get Jev. It throws when a value it needs is missing, which is why
-the handler is created on the first request and not when the module loads.
-SvelteKit imports your routes during `vite build`, and the key usually isn't
-there at that point.
+`model` is a function here. The handler calls it on the first request and
+keeps the model it returns. SvelteKit imports your routes during
+`vite build`, and the key usually isn't there at that point. If the key is
+still missing when a request arrives, that request gets a 502, and your
+server's log says which value was missing.
 
 Only server code can import from `$app/env/private`, so the key can't end up
 in the browser's bundle. SvelteKit asks you to declare each variable before
@@ -105,10 +105,11 @@ let handle: Handler | undefined;
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
     handle ??= createHandler({
-      model: modelFromConfig(
-        { provider: env.PD_PROVIDER, model: env.PD_MODEL, apiKey: env.PD_API_KEY, accountId: env.PD_ACCOUNT_ID },
-        { cache: memoryCache() },
-      ),
+      model: () =>
+        modelFromConfig(
+          { provider: env.PD_PROVIDER, model: env.PD_MODEL, apiKey: env.PD_API_KEY, accountId: env.PD_ACCOUNT_ID },
+          { cache: memoryCache() },
+        ),
     });
     return handle(request);
   },
@@ -320,7 +321,7 @@ cells.
 
 ### If you don't use a bundler
 
-There's a single-file build that defines a `PracticalData` global. It's 14.2 kB
+There's a single-file build that defines a `PracticalData` global. It's 14.7 kB
 gzipped. You still need the server route.
 
 ```html
@@ -494,8 +495,9 @@ wrong before it calls the model.
 | Is fine, but the model call fails                                                   | 502      |
 
 You can change those sizes with the `limits` option. A 400 says which field
-was wrong. A 502 says what kind of failure it was but doesn't pass along the
-provider's error message, since that message can quote the request.
+was wrong. A 502 says what kind of failure it was, and the provider's own
+message goes to your server's log. [Finding out why shading
+failed](#finding-out-why-shading-failed) covers both.
 
 Two things the handler doesn't do for you:
 
@@ -504,6 +506,89 @@ Two things the handler doesn't do for you:
   Workers is often. The same table always produces the same request, so a
   cache backed by a key-value store will answer repeat visits without calling
   the model. To write one, implement the two-method `AnswerCache` interface.
+
+## Finding out why shading failed
+
+When the model call fails, the page gets the kind of failure and your server
+gets the provider's message. I split it that way because the endpoint is
+public, and a provider's error can name your account or quote the table it
+was sent.
+
+On the page, `shade` rejects with a `ShadeError`. It has the HTTP `status`,
+a `reason` when the model was the problem, and a `message` that says what
+the reason means and tells you to look in the server's log.
+
+```ts
+import { shade, ShadeError } from "practical-data/dom";
+
+try {
+  await shade({ endpoint: "/api/shade" });
+} catch (error) {
+  if (error instanceof ShadeError) console.warn(error.status, error.reason, error.message);
+  else throw error;
+}
+```
+
+| `reason`       | What happened                                                                        |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `auth`         | The key is missing, or the provider answered 401 or 403                              |
+| `rate_limited` | The provider answered 429                                                            |
+| `overloaded`   | The provider answered with a 500 or higher                                           |
+| `bad_request`  | Any other refusal, such as a model name it doesn't have or an account out of credit  |
+| `network`      | Your server couldn't reach the provider, or waited 20 seconds for it                 |
+| `decode`       | The provider's answer wasn't one the library could read                              |
+
+The library tries a rate limit, an overload or a network failure five times
+before it gives up. `FAILURES` has a sentence for each reason, if you'd
+rather write the message yourself. When `fetch` can't reach your endpoint at
+all, `shade` rejects with the browser's own error and not a `ShadeError`.
+
+On the server, the handler writes one line to `console.error` for each
+failure. This is the line for a missing key.
+
+```
+practical-data: /api/shade 502 auth: The jev provider needs apiKey, the TypeSafe API key.
+```
+
+The line has the path, the status the page got, the reason and the
+provider's message. The message is cut to 300 characters, and any title,
+header or cell from the request is replaced with `[table text]`, because
+some providers quote the request in their errors. It matches whole words
+and ignores text shorter than three characters. So if one of your headers is
+a word the provider also uses, such as Model, that word gets replaced too,
+and a one-character cell can get through.
+
+To send failures somewhere other than the log, pass `onError`. The handler
+then calls it and doesn't log.
+
+```ts
+const handle = createHandler({
+  model,
+  onError: ({ status, reason, message, error }) => {
+    alerts.send(`shade ${status} ${reason}: ${message}`);
+  },
+});
+```
+
+`message` is the same cleaned-up text as the log line has. `error` is what
+was thrown, with the provider's whole message, so think about where you send
+that one. You also get the `request`, and the `table` id when only one table
+failed.
+
+If one table fails and the others are judged, the response is still a 200. `judgment.failed` lists the table with
+its reason, `shade` leaves it unshaded, and the server logs a line with the
+status 200 and the table's id.
+
+An error that isn't a model failure, such as a bug in a `DecisionModel` you
+wrote, gets a 500 and the same kind of log line. The requests the handler
+turns away with a 400, 403, 405 or 413 aren't logged, because anyone can
+send those. The response says what was wrong, and `ShadeError.message`
+repeats it.
+
+If you call `judge` yourself, there's no handler in between. It rejects with
+a `DecisionError` that has the `reason` and the provider's `message`. For a
+table that's left out of a judgment, pass `onFailure` to get the error,
+because the judgment only keeps the reason.
 
 ## What gets sent to the model
 
@@ -558,7 +643,7 @@ The code in `read`, `judge` and `color` began as a copy of the extension's
 [`src/core`](../src/core) and [`src/decide`](../src/decide). The main
 difference is that the extension uses D3 for its color scales and this
 package does the same math itself, which is most of why the browser build is
-14.2 kB gzipped rather than 28. The build fails if it goes over 15.
+14.7 kB gzipped rather than 28. The build fails if it goes over 15.
 
 For now there are two copies, and `npm run parity` checks that they still
 agree. It runs both over the 61 corpus pages in `fixtures/` and compares the
