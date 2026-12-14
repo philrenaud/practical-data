@@ -3,7 +3,7 @@
  * scripts/compare-models.ts writes that file, and the tests site reads it.
  * The checks come from scorePage, so a model's row matches its eval summary.
  */
-import type { PageJudgment } from "../../src/core/types.ts";
+import type { PageJudgment, TableJudgment } from "../../src/core/types.ts";
 import { scorePage, type Check, type CheckKind, type PageExpect } from "./score.ts";
 
 export interface KindTally {
@@ -53,7 +53,36 @@ export interface Comparison {
   readonly models: readonly ModelRow[];
   /** Models that have no score, each with the reason. */
   readonly failed: readonly { readonly id: string; readonly name: string; readonly reason: string }[];
+  /** The tables that the page shows, each with the judgment that shades it. */
+  readonly tables: readonly JudgedTable[];
 }
+
+/**
+ * A table as the page shows it. The page renders these strings and the judge
+ * reads the same strings, so the painted cells always match the judgment.
+ */
+export interface DisplayTable {
+  readonly id: string;
+  readonly title: string;
+  readonly headers: readonly string[];
+  /** One row for each model, in the order of `Comparison.models` for the misses table. */
+  readonly rows: readonly (readonly string[])[];
+}
+
+export interface JudgedTable extends DisplayTable {
+  readonly judgment: TableJudgment;
+}
+
+/** The check kinds in column order, each with its header in the misses table. */
+export const KIND_COLUMNS: readonly { readonly kind: CheckKind; readonly header: string }[] = [
+  { kind: "detect", header: "Shade" },
+  { kind: "polarity", header: "Direction" },
+  { kind: "transform", header: "Log" },
+  { kind: "order", header: "Labels" },
+  { kind: "aggregates", header: "Totals" },
+  { kind: "shared", header: "Shared" },
+  { kind: "orientation", header: "Rows" },
+];
 
 const emptyKinds = (): Record<CheckKind, { ok: number; total: number }> => ({
   detect: { ok: 0, total: 0 },
@@ -117,3 +146,49 @@ export const checkCount = (score: RunScore): number => Object.values(score.kinds
 /** Orders runs by fewest failing checks. Ties go to the run with fewer opposite directions. */
 export const byFewestMisses = (a: RunScore, b: RunScore): number =>
   missCount(a) - missCount(b) || a.polarityMisses.opposite - b.polarityMisses.opposite;
+
+/**
+ * Returns a price per million input tokens as text, with two decimals, or
+ * three when the third is not zero. A free model is "$0", and a model with no
+ * price is an empty string.
+ */
+const priceText = (price: number | null): string =>
+  price === null ? "" : price === 0 ? "$0" : `$${price.toFixed(3).replace(/(\.\d\d)0$/, "$1")}`;
+
+/** Returns the cost of a run's input tokens at the model's price, or an empty string with no price. */
+const costText = (m: ModelRow): string =>
+  m.pricePerMTok === null ? "" : `$${((m.inputTokens * m.pricePerMTok) / 1e6).toFixed(2)}`;
+
+/**
+ * Returns the main table: for each model, the checks that it missed of each
+ * kind, their sum, its price, and the cost of its run. A cell holds a count
+ * and not "578/580", because the judge reads such a fraction as a record and
+ * leaves the column plain.
+ */
+export const missesTable = (models: readonly ModelRow[]): DisplayTable => ({
+  id: "misses",
+  title: "Checks missed by each decision model",
+  headers: ["Model", ...KIND_COLUMNS.map((k) => k.header), "Missed", "Price", "This run"],
+  rows: models.map((m) => [
+    m.name,
+    ...KIND_COLUMNS.map((k) => String(m.kinds[k.kind].total - m.kinds[k.kind].ok)),
+    String(missCount(m)),
+    priceText(m.pricePerMTok),
+    costText(m),
+  ]),
+});
+
+/** Returns the polarity misses of each model that has one, by what the model answered. */
+export const directionsTable = (models: readonly ModelRow[]): DisplayTable => ({
+  id: "directions",
+  title: "Direction checks missed by each decision model",
+  headers: ["Model", "Said neutral", "Opposite direction", "Direction where I labelled neutral"],
+  rows: models
+    .filter((m) => m.polarityMisses.neutral + m.polarityMisses.opposite + m.polarityMisses.unexpected > 0)
+    .map((m) => [
+      m.name,
+      String(m.polarityMisses.neutral),
+      String(m.polarityMisses.opposite),
+      String(m.polarityMisses.unexpected),
+    ]),
+});

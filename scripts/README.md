@@ -24,7 +24,7 @@ Most scripts run offline. A script that calls the decision model needs
 | `api-smoke.ts` | `api:smoke` | Runs the free endpoint in `api/` under `wrangler dev`, against a local stand-in for the TypeSafe API, and checks its responses. | None. It uses the wrangler in devDependencies. |
 | `demo-data.ts` | `demo:data` | Trims tables from the snapshots and judges them for the site. Writes `demo/data.json`. `--quiet` prints one line. | Key for unrecorded questions |
 | `tests-data.ts` | `tests:data` | Writes the data for the `/tests` site into `demo/tests/`: every eval check, the request and answer behind it, and the unit test results. Fails on any request with no recording. `--quiet` prints only pages with misses, then the totals. | None |
-| `compare-models.ts` | `models:compare` | Scores every `artifacts/eval-*.json` with `lib/score.ts` and writes `fixtures/model-comparison.json`, the table on the site's `/tests/models` page. The file is committed, because only Jev's recordings are. Run `eval` once for each model first. | None |
+| `compare-models.ts` | `models:compare` | Scores every `artifacts/eval-*.json` with `lib/score.ts` and writes `fixtures/model-comparison.json`, the table on the site's `/tests/models` page. The file is committed, because only Jev's recordings are. Run `eval` once for each model first. It also has Jev judge the page's two tables and stores the judgment in the file, so that the site can shade them. | Key, only when the text of the tables has changed. A run without it then fails with a message. |
 | `prune-recordings.ts` | `recordings:prune` | Deletes recordings that no replay asks for anymore. Rebuilds `dist/`, runs the offline entrypoints under `RECORDINGS_LOG`, and removes every recording none of them read. `--dry-run` only reports. | None |
 | `build-demo.ts` | part of `demo` | Builds the SvelteKit site in `web/` into `site/`, with a zip of `dist/`. | None |
 | `serve.ts` | none | A static file server and the list of fixture pages. The other scripts import it. | None |
@@ -37,7 +37,7 @@ Most scripts run offline. A script that calls the decision model needs
 | `strip-fixture.ts` | none | Reduces saved pages in `fixtures/live/` to their title, headings, and tables, and adds the attribution comment. | None |
 | `icons.ts` | none | Renders `static/icon.svg` to the PNG icons. The PNGs are committed. | None |
 | `lib/score.ts` | none | The scoring that the eval and the tests site share. | None |
-| `lib/compare.ts` | none | The tallies and the sort order of the model comparison. | None |
+| `lib/compare.ts` | none | The tallies and the sort order of the model comparison, and the text of its two tables. | None |
 | `lib/cache.ts` | none | Reads and writes `fixtures/recordings/`. | None |
 | `probes/*.ts` | none | One-off experiments that compared question designs. `docs/decisions.md` records the results. | Key. Probes always call the model. |
 

@@ -5,14 +5,32 @@
  *   node scripts/compare-models.ts
  *
  * It scores every artifacts/eval-*.json that scripts/eval.ts wrote, on the
- * same pages and with the same scoring as the eval. It calls no model. The
- * recordings of models other than Jev are not committed, so CI cannot rebuild
- * the comparison. The JSON file is committed in their place.
+ * same pages and with the same scoring as the eval. The recordings of models
+ * other than Jev are not committed, so CI cannot rebuild the comparison. The
+ * JSON file is committed in their place.
+ *
+ * It then has Jev judge the page's two tables, so that the site can shade
+ * them, and stores the judgment in the same file. That step calls Jev, and
+ * needs TYPESAFE_API_KEY, only when the tables' text has changed.
  */
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
-import type { PageJudgment } from "../src/core/types.ts";
-import { byFewestMisses, checkCount, scoreRun, type Comparison, type ModelRow, type Route } from "./lib/compare.ts";
-import type { PageExpect } from "./lib/score.ts";
+import type { PageJudgment, PageSnapshot } from "../src/core/types.ts";
+import { judgePage } from "../src/decide/judge.ts";
+import { DecisionError } from "../src/decide/model.ts";
+import { recordedJev } from "./lib/cache.ts";
+import {
+  byFewestMisses,
+  checkCount,
+  directionsTable,
+  missesTable,
+  scoreRun,
+  type Comparison,
+  type DisplayTable,
+  type JudgedTable,
+  type ModelRow,
+  type Route,
+} from "./lib/compare.ts";
+import { describeEncoding, type PageExpect } from "./lib/score.ts";
 
 interface ModelInfo {
   readonly name: string;
@@ -140,6 +158,55 @@ for (const file of files) {
 if (models.length === 0) throw new Error("No complete artifacts/eval-*.json to compare. Run scripts/eval.ts first.");
 models.sort((a, b) => byFewestMisses(a, b) || a.name.localeCompare(b.name));
 
+// ── Shading ─────────────────────────────────────────────────────────────────
+
+/**
+ * Judges the page's tables as the extension would judge them on the page, so
+ * that the site can shade them. Answers replay from fixtures/recordings/. New
+ * table text has no recording and needs TYPESAFE_API_KEY.
+ */
+const judgeTables = async (tables: readonly DisplayTable[]): Promise<JudgedTable[]> => {
+  const page: PageSnapshot = {
+    url: "https://practicaldata.dev/tests/models",
+    title: "Comparing models · Tests · Practical Data",
+    lang: "en",
+    tables,
+  };
+  const realFetch = globalThis.fetch;
+  let unrecorded = 0;
+  if ((process.env["TYPESAFE_API_KEY"] ?? "") === "") {
+    // The model client does not retry a 401, so a request with no recording fails at once.
+    globalThis.fetch = async () => {
+      unrecorded++;
+      return new Response("no key and no recording for this request", { status: 401 });
+    };
+  }
+  let judgment: PageJudgment | null = null;
+  let failure: DecisionError | null = null;
+  try {
+    judgment = await judgePage(recordedJev(), page);
+  } catch (e) {
+    if (!(e instanceof DecisionError)) throw e;
+    failure = e;
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  if (unrecorded > 0)
+    throw new Error(
+      "The tables' text changed, so the page needs a new judgment to shade them. Set TYPESAFE_API_KEY and run again.",
+    );
+  if (failure !== null) throw failure;
+  const failed = judgment!.failed.map((f) => `${f.id} (${f.reason})`);
+  if (failed.length > 0) throw new Error(`The judge failed on ${failed.join(", ")}. Run again.`);
+  return tables.map((t) => {
+    const j = judgment!.tables.find((x) => x.id === t.id);
+    if (j === undefined) throw new Error(`The judgment has no table "${t.id}".`);
+    return { ...t, judgment: j };
+  });
+};
+
+const tables = await judgeTables([missesTable(models), directionsTable(models)]);
+
 const day = new Date(newest);
 const pad = (n: number) => String(n).padStart(2, "0");
 const comparison: Comparison = {
@@ -153,6 +220,7 @@ const comparison: Comparison = {
     name,
     reason,
   })),
+  tables,
 };
 await writeFile("fixtures/model-comparison.json", `${JSON.stringify(comparison, null, 1)}\n`);
 
@@ -160,4 +228,10 @@ const cell = (k: { ok: number; total: number }) => `${k.ok}/${k.total}`.padStart
 const heads = ["detect", "polarity", "log", "order", "totals", "shared", "rows"];
 console.log(`${"".padEnd(36)}${heads.map((h) => h.padStart(9)).join("")}`);
 for (const m of models) console.log(`${m.id.padEnd(36)}${Object.values(m.kinds).map(cell).join("")}`);
+console.log("");
+for (const t of tables) {
+  for (const e of t.judgment.encodings)
+    console.log(`${t.id.padEnd(12)}${e.header.padEnd(36)}${describeEncoding(e)}${e.group ? `  ⇄ ${e.group}` : ""}`);
+  for (const s of t.judgment.skipped) console.log(`${t.id.padEnd(12)}${s.header.padEnd(36)}plain: ${s.reason}`);
+}
 console.log(`\nfixtures/model-comparison.json: ${models.length} models, ${comparison.failed.length} not run`);

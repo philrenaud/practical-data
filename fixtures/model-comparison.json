@@ -569,5 +569,752 @@
    "name": "Nace.AI Drex Max",
    "reason": "It takes at most 16 questions per request, and the OpenRouter provider sends up to 64."
   }
+ ],
+ "tables": [
+  {
+   "id": "misses",
+   "title": "Checks missed by each decision model",
+   "headers": [
+    "Model",
+    "Shade",
+    "Direction",
+    "Log",
+    "Labels",
+    "Totals",
+    "Shared",
+    "Rows",
+    "Missed",
+    "Price",
+    "This run"
+   ],
+   "rows": [
+    [
+     "Jev",
+     "2",
+     "0",
+     "0",
+     "1",
+     "0",
+     "1",
+     "0",
+     "4",
+     "$0.042",
+     "$0.05"
+    ],
+    [
+     "Jev 1.14",
+     "3",
+     "0",
+     "0",
+     "1",
+     "0",
+     "1",
+     "0",
+     "5",
+     "$0.042",
+     "$0.05"
+    ],
+    [
+     "Gemini Decision 1",
+     "7",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "7",
+     "$0.10",
+     "$0.09"
+    ],
+    [
+     "d1.2-ultra",
+     "6",
+     "3",
+     "0",
+     "1",
+     "0",
+     "0",
+     "0",
+     "10",
+     "",
+     ""
+    ],
+    [
+     "Decider V1.2",
+     "7",
+     "5",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "12",
+     "$0.02",
+     "$0.02"
+    ],
+    [
+     "Decider V1.3 (free)",
+     "8",
+     "3",
+     "0",
+     "1",
+     "0",
+     "0",
+     "0",
+     "12",
+     "$0",
+     "$0.00"
+    ],
+    [
+     "Bison 1",
+     "9",
+     "3",
+     "0",
+     "1",
+     "0",
+     "0",
+     "0",
+     "13",
+     "$0.10",
+     "$0.10"
+    ],
+    [
+     "Microsoft-Decision-1.1",
+     "9",
+     "3",
+     "1",
+     "0",
+     "1",
+     "0",
+     "0",
+     "14",
+     "$0.042",
+     "$0.04"
+    ],
+    [
+     "HeyGen Decision 1 Turbo",
+     "13",
+     "2",
+     "0",
+     "1",
+     "0",
+     "0",
+     "0",
+     "16",
+     "$0.09",
+     "$0.30"
+    ],
+    [
+     "Clef 2",
+     "16",
+     "16",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "32",
+     "",
+     ""
+    ],
+    [
+     "Clef",
+     "5",
+     "37",
+     "0",
+     "1",
+     "0",
+     "0",
+     "0",
+     "43",
+     "$0.24",
+     "$0.26"
+    ],
+    [
+     "GPT-6 Luna Decisions",
+     "29",
+     "8",
+     "0",
+     "1",
+     "1",
+     "3",
+     "1",
+     "43",
+     "$0.10",
+     "$0.11"
+    ]
+   ],
+   "judgment": {
+    "id": "misses",
+    "orientation": "columns",
+    "rowsScore": 0.01,
+    "encodings": [
+     {
+      "kind": "quantitative",
+      "col": 1,
+      "header": "Shade",
+      "polarity": "lower_is_better",
+      "transform": "log",
+      "unit": null,
+      "domain": [
+       2,
+       29
+      ],
+      "values": [
+       2,
+       3,
+       7,
+       6,
+       7,
+       8,
+       9,
+       9,
+       13,
+       16,
+       5,
+       29
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 0.9500000000000001,
+       "polarity": {
+        "higher_is_better": 0.08,
+        "lower_is_better": 0.73,
+        "neutral": 0.19
+       },
+       "log": 0.73,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 2,
+      "header": "Direction",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       37
+      ],
+      "values": [
+       0,
+       0,
+       0,
+       3,
+       5,
+       3,
+       3,
+       3,
+       2,
+       16,
+       37,
+       8
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 0.99,
+       "polarity": {
+        "higher_is_better": 0.16,
+        "lower_is_better": 0.58,
+        "neutral": 0.26
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 3,
+      "header": "Log",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       1
+      ],
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 0.98,
+       "polarity": {
+        "higher_is_better": 0.09,
+        "lower_is_better": 0.77,
+        "neutral": 0.14
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 4,
+      "header": "Labels",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       1
+      ],
+      "values": [
+       1,
+       1,
+       0,
+       1,
+       0,
+       1,
+       1,
+       0,
+       1,
+       0,
+       1,
+       1
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 0.95,
+       "polarity": {
+        "higher_is_better": 0.12,
+        "lower_is_better": 0.74,
+        "neutral": 0.14
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 5,
+      "header": "Totals",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       1
+      ],
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0.09,
+        "lower_is_better": 0.83,
+        "neutral": 0.08
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 6,
+      "header": "Shared",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       3
+      ],
+      "values": [
+       1,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       3
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0.27,
+        "lower_is_better": 0.56,
+        "neutral": 0.17
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 7,
+      "header": "Rows",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       1
+      ],
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 0.98,
+       "polarity": {
+        "higher_is_better": 0.06,
+        "lower_is_better": 0.68,
+        "neutral": 0.26
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 8,
+      "header": "Missed",
+      "polarity": "lower_is_better",
+      "transform": "log",
+      "unit": null,
+      "domain": [
+       4,
+       43
+      ],
+      "values": [
+       4,
+       5,
+       7,
+       10,
+       12,
+       12,
+       13,
+       14,
+       16,
+       32,
+       43,
+       43
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0.01,
+        "lower_is_better": 0.99,
+        "neutral": 0
+       },
+       "log": 0.76,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 9,
+      "header": "Price",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": "$",
+      "domain": [
+       0,
+       0.24
+      ],
+      "values": [
+       0.042,
+       0.042,
+       0.1,
+       null,
+       0.02,
+       0,
+       0.1,
+       0.042,
+       0.09,
+       null,
+       0.24,
+       0.1
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0,
+        "lower_is_better": 1,
+        "neutral": 0
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 10,
+      "header": "This run",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": "$",
+      "domain": [
+       0,
+       0.3
+      ],
+      "values": [
+       0.05,
+       0.05,
+       0.09,
+       null,
+       0.02,
+       0,
+       0.1,
+       0.04,
+       0.3,
+       null,
+       0.26,
+       0.11
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0.01,
+        "lower_is_better": 0.99,
+        "neutral": 0
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     }
+    ],
+    "skipped": [
+     {
+      "col": 0,
+      "header": "Model",
+      "reason": "every value is unique",
+      "comparable": null
+     }
+    ],
+    "aggregateRows": []
+   }
+  },
+  {
+   "id": "directions",
+   "title": "Direction checks missed by each decision model",
+   "headers": [
+    "Model",
+    "Said neutral",
+    "Opposite direction",
+    "Direction where I labelled neutral"
+   ],
+   "rows": [
+    [
+     "d1.2-ultra",
+     "3",
+     "0",
+     "0"
+    ],
+    [
+     "Decider V1.2",
+     "5",
+     "0",
+     "0"
+    ],
+    [
+     "Decider V1.3 (free)",
+     "3",
+     "0",
+     "0"
+    ],
+    [
+     "Bison 1",
+     "3",
+     "0",
+     "0"
+    ],
+    [
+     "Microsoft-Decision-1.1",
+     "2",
+     "0",
+     "1"
+    ],
+    [
+     "HeyGen Decision 1 Turbo",
+     "0",
+     "2",
+     "0"
+    ],
+    [
+     "Clef 2",
+     "5",
+     "11",
+     "0"
+    ],
+    [
+     "Clef",
+     "37",
+     "0",
+     "0"
+    ],
+    [
+     "GPT-6 Luna Decisions",
+     "8",
+     "0",
+     "0"
+    ]
+   ],
+   "judgment": {
+    "id": "directions",
+    "orientation": "columns",
+    "rowsScore": 0.04,
+    "encodings": [
+     {
+      "kind": "quantitative",
+      "col": 1,
+      "header": "Said neutral",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       37
+      ],
+      "values": [
+       3,
+       5,
+       3,
+       3,
+       2,
+       0,
+       5,
+       37,
+       8
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0.03,
+        "lower_is_better": 0.96,
+        "neutral": 0.01
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 2,
+      "header": "Opposite direction",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       11
+      ],
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       2,
+       11,
+       0,
+       0
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0,
+        "lower_is_better": 1,
+        "neutral": 0
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 3,
+      "header": "Direction where I labelled neutral",
+      "polarity": "lower_is_better",
+      "transform": "linear",
+      "unit": null,
+      "domain": [
+       0,
+       1
+      ],
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0.02,
+        "lower_is_better": 0.97,
+        "neutral": 0.01
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     }
+    ],
+    "skipped": [
+     {
+      "col": 0,
+      "header": "Model",
+      "reason": "every value is unique",
+      "comparable": null
+     }
+    ],
+    "aggregateRows": []
+   }
+  }
  ]
 }

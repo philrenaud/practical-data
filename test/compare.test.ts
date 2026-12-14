@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ColumnEncoding, PageJudgment, Polarity } from "../src/core/types.ts";
-import { byFewestMisses, missCount, scoreRun } from "../scripts/lib/compare.ts";
+import {
+  byFewestMisses,
+  directionsTable,
+  missCount,
+  missesTable,
+  scoreRun,
+  type ModelRow,
+} from "../scripts/lib/compare.ts";
 import type { PageExpect } from "../scripts/lib/score.ts";
 
 const column = (header: string, polarity: Polarity): ColumnEncoding => ({
@@ -133,4 +140,79 @@ test("models sort by fewest misses, then by fewest opposite directions", () => {
     models.sort(byFewestMisses).map((m) => m.id),
     ["careful", "backwards", "worst"],
   );
+});
+
+const row = (
+  name: string,
+  pricePerMTok: number | null,
+  inputTokens: number,
+  detectOk: number,
+  polarityMisses: { neutral: number; opposite: number; unexpected: number },
+): ModelRow => ({
+  id: name.toLowerCase(),
+  name,
+  vendor: "Invented",
+  via: "openrouter",
+  pricePerMTok,
+  isDefault: false,
+  kinds: {
+    detect: { ok: detectOk, total: 10 },
+    polarity: {
+      ok: 10 - polarityMisses.neutral - polarityMisses.opposite - polarityMisses.unexpected,
+      total: 10,
+    },
+    transform: { ok: 3, total: 3 },
+    order: { ok: 2, total: 2 },
+    aggregates: { ok: 1, total: 1 },
+    shared: { ok: 0, total: 1 },
+    orientation: { ok: 4, total: 4 },
+  },
+  polarityMisses,
+  requests: 5,
+  inputTokens,
+  failedTables: 0,
+});
+const rows = [
+  row("Sprocket", 0.042, 1_100_000, 10, { neutral: 0, opposite: 0, unexpected: 0 }),
+  row("Flywheel", 0.09, 3_000_000, 8, { neutral: 2, opposite: 1, unexpected: 0 }),
+  row("Gratis", 0, 900_000, 9, { neutral: 0, opposite: 0, unexpected: 1 }),
+  row("Unpriced", null, 900_000, 9, { neutral: 0, opposite: 0, unexpected: 0 }),
+];
+
+test("the misses table has one row of display text per model: misses by kind, their sum, the price, and the run's cost", () => {
+  assert.deepEqual(missesTable(rows), {
+    id: "misses",
+    title: "Checks missed by each decision model",
+    headers: [
+      "Model",
+      "Shade",
+      "Direction",
+      "Log",
+      "Labels",
+      "Totals",
+      "Shared",
+      "Rows",
+      "Missed",
+      "Price",
+      "This run",
+    ],
+    rows: [
+      ["Sprocket", "0", "0", "0", "0", "0", "1", "0", "1", "$0.042", "$0.05"],
+      ["Flywheel", "2", "3", "0", "0", "0", "1", "0", "6", "$0.09", "$0.27"],
+      ["Gratis", "1", "1", "0", "0", "0", "1", "0", "3", "$0", "$0.00"],
+      ["Unpriced", "1", "0", "0", "0", "0", "1", "0", "2", "", ""],
+    ],
+  });
+});
+
+test("the directions table lists only the models with a polarity miss", () => {
+  assert.deepEqual(directionsTable(rows), {
+    id: "directions",
+    title: "Direction checks missed by each decision model",
+    headers: ["Model", "Said neutral", "Opposite direction", "Direction where I labelled neutral"],
+    rows: [
+      ["Flywheel", "2", "1", "0"],
+      ["Gratis", "0", "0", "1"],
+    ],
+  });
 });
