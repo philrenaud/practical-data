@@ -23,7 +23,8 @@
           : `Repainted ${count} from the judgment this page already had, without a request.`;
     },
     onerror: (error: unknown) => {
-      reader.report = `${error instanceof Error ? error.message : String(error)}. The server log says why. Usually PD_API_KEY, or another PD_ value, was missing when the server started.`;
+      // A `ShadeError` says what kind of failure it was and points at the server's log, which has the provider's message.
+      reader.report = error instanceof Error ? error.message : String(error);
     },
   });
 </script>

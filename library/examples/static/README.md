@@ -41,9 +41,9 @@ The Worker reads four values and hands them to `modelFromConfig`.
 there, or override them for one run from your shell or `.dev.vars`. To try
 Clef, run `PD_PROVIDER=clef PD_API_KEY=... PD_ACCOUNT_ID=... npm run dev`.
 
-If the key is missing, the site still loads. The first request to
-`/api/shade` then fails with a 500, and the terminal says which value was
-missing.
+If the key is missing, the site still loads. The request to `/api/shade`
+then gets a 502, the status line on the page says the key is missing or was
+refused, and the terminal says which value was missing.
 
 ## Choosing which tables get shaded
 

@@ -102,11 +102,8 @@ const update = async () => {
         : `Shaded ${columns()} columns again from the judgment this page already had. No request was made.`,
     );
   } catch (error) {
-    // The endpoint answers 502 when the model call fails, which is what a missing key looks like.
-    say(
-      `${error.message}. The Worker's log says why. Usually PD_API_KEY, or another PD_ value, is missing where it runs.`,
-      "error",
-    );
+    // The message says what kind of failure it was and points at the Worker's log, which has the provider's message.
+    say(error.message, "error");
   }
 };
 
