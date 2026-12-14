@@ -10,6 +10,7 @@
     "url": "https://github.com/philrenaud/practical-data.git",
     "directory": "library"
   },
+  "bugs": "https://github.com/philrenaud/practical-data/issues",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -32,6 +33,8 @@
       "default": "./dist/server.js"
     }
   },
+  "unpkg": "./dist/practical-data.global.js",
+  "jsdelivr": "./dist/practical-data.global.js",
   "engines": {
     "node": ">=20"
   },
@@ -42,7 +45,10 @@
     "e2e": "node scripts/e2e.ts",
     "example": "node examples/serve.ts",
     "parity": "node scripts/parity.ts",
-    "check": "npm run typecheck && npm test && npm run build && npm run e2e && npm run parity"
+    "boundaries": "node scripts/boundaries.ts",
+    "pack:check": "node scripts/pack-check.ts",
+    "check": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run pack:check && npm run e2e && npm run parity",
+    "prepublishOnly": "npm run build && npm run pack:check"
   },
   "keywords": [
     "table",

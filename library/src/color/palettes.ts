@@ -98,7 +98,8 @@ export const PALETTES: Readonly<Record<PaletteId, { readonly label: string; read
 
 export const DEFAULT_PALETTE: PaletteId = "calm";
 
-export const isPaletteId = (v: unknown): v is PaletteId => typeof v === "string" && Object.hasOwn(PALETTES, v);
+/** Checks against the ramps, not `PALETTES`, so an app that only shades does not bundle the descriptions. */
+export const isPaletteId = (v: unknown): v is PaletteId => typeof v === "string" && Object.hasOwn(RAMPS, v);
 
 /**
  * The tint between two end colors at position `t`. The nearer end gives the

@@ -1,12 +1,13 @@
 /**
  * Describes a shaded column in words and colors: a status line, the values
  * at the ends of the scale, and a few facts. The browser entry shows it in
- * the card over a header. Use it to draw a legend of your own.
+ * the card over a header. Use it to draw a legend of your own, and
+ * `paletteStops` to draw a palette picker.
  */
 import { formatDate, isDateUnit } from "../read/dates.ts";
 import type { ColumnEncoding, Polarity } from "../types.ts";
 import { parseColor, toCss } from "./color.ts";
-import { isTemperature, legendStops } from "./scale.ts";
+import { divergingStops, isTemperature, legendStops } from "./scale.ts";
 import type { PaletteId } from "./palettes.ts";
 
 export interface Legend {
@@ -33,6 +34,16 @@ export interface LegendContext {
 
 /** The page color that a fading palette's middle shows in a legend. */
 const MID = { light: parseColor("#e9e6df"), dark: parseColor("#3a3840") } as const;
+
+/**
+ * CSS colors for a swatch of a palette, from its worst end to its best, in
+ * the light or the dark ramp. They are the colors of a legend's gradient,
+ * so a palette picker drawn from them cannot drift from the shading:
+ *
+ *   swatch.style.background = `linear-gradient(90deg, ${paletteStops("teal").join(", ")})`;
+ */
+export const paletteStops = (palette: PaletteId, scheme: "light" | "dark" = "light"): string[] =>
+  divergingStops(palette, scheme === "dark", MID[scheme]).map(toCss);
 
 const CURRENCY = /^[$€£¥₹₩₽₺]$|\$$/;
 
@@ -93,3 +104,19 @@ export const describeColumn = (e: ColumnEncoding, palette: PaletteId, context: L
     facts,
   };
 };
+
+const sentence = ({ status, lo, hi, facts }: Legend): string =>
+  [
+    status.replaceAll(" · ", ", ").toLowerCase() + (lo !== "" && hi !== "" ? `, from ${lo} to ${hi}` : ""),
+    ...facts,
+  ].join(". ") + ".";
+
+/**
+ * The legends of one header as a sentence for a screen reader: "Shaded:
+ * lower is better, log scale, from $0.01 to $2. 200× range." A header over
+ * several shaded columns names each column.
+ */
+export const legendText = (legends: readonly Legend[]): string =>
+  legends.length === 1
+    ? `Shaded: ${sentence(legends[0]!)}`
+    : legends.map((legend) => `${legend.title} shaded: ${sentence(legend)}`).join(" ");

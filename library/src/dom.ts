@@ -4,13 +4,20 @@
  * with `judge`. No API key is used here.
  *
  *   import { shade } from "practical-data/dom";
- *   await shade("table.stats", { endpoint: "/api/shade" });
+ *   await shade({ endpoint: "/api/shade" });
+ *
+ * The page's markup says what to shade. `data-pd` on a table opts it in, and
+ * `data-pd="off"` on a table, a row, a column, a cell, or anything around
+ * one keeps it out of the snapshot and out of the shading.
  */
-import { DEFAULT_PALETTE, type PaletteId } from "./color/palettes.ts";
+import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "./color/palettes.ts";
 import { extractTable, transposeExtracted, type ExtractedTable } from "./dom/extract.ts";
-import { paintTable, unpaintTable } from "./dom/paint.ts";
-import type { Judgment, TableSnapshot } from "./types.ts";
+import { carries, paintTable, unpaintTable, type Paint } from "./dom/paint.ts";
+import type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
+// For a palette picker: the ids with a label and a note for each, and the colors of a swatch.
+export { paletteStops } from "./color/legend.ts";
+export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
 export type { PaletteId } from "./color/palettes.ts";
 export type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
@@ -30,15 +37,48 @@ export type JudgmentSource =
       readonly judgment: Judgment;
     };
 
-export type ShadeOptions = JudgmentSource & { readonly palette?: PaletteId };
+export type ShadeOptions = JudgmentSource & {
+  /** The palette of every table that does not name its own with `data-pd-palette`. */
+  readonly palette?: PaletteId;
+};
+
+export interface RepaintOptions {
+  /** Replaces the palette of the `shade` call, for this repaint and the ones after it. */
+  readonly palette?: PaletteId;
+}
 
 export interface Shaded {
   readonly judgment: Judgment;
-  /** The tables that were shaded. A table with nothing to compare is not in the list. */
+  /**
+   * The tables this call shaded. A table with nothing to compare is not in
+   * the list, and neither is one that a later call took (see `shade`).
+   */
   readonly tables: readonly HTMLTableElement[];
-  /** Removes the shading and the header legends from these tables. */
+  /**
+   * Removes the shading and the header legends that this call put on these
+   * tables. A table that has been shaded again since keeps its newer shading.
+   */
   readonly unshade: () => void;
+  /**
+   * Paints these tables again from `judgment`, without a request. Call it
+   * after the page's colors change, such as a switch to a dark theme: fills
+   * are blended over the background that was behind each cell when it was
+   * painted. A table's `data-pd-palette` and `data-pd-legend` attributes are
+   * read again.
+   *
+   * The table's text is not. A repaint colors the cells that `shade` read,
+   * with the values the judgment has for them. Rows added since stay plain,
+   * and `data-pd="off"` marks added since are not honored. Call `shade`
+   * again when the table's content changes.
+   *
+   * Does nothing for a table that no longer carries this call's shading,
+   * because it was unshaded or a later call shaded it.
+   */
+  readonly repaint: (options?: RepaintOptions) => void;
 }
+
+/** The tables that opted in. `shade`, `snapshot` and `unshade` use it when they get no target. */
+const OPTED_IN = "table[data-pd]";
 
 const resolve = (target: Target, root: ParentNode): HTMLTableElement[] =>
   typeof target === "string"
@@ -58,10 +98,12 @@ const extractAll = (elements: readonly HTMLTableElement[]): ExtractedTable[] => 
 
 /**
  * Reads the targets into the text that is judged: headers and data rows,
- * with spans expanded. Layout tables and tables with fewer than two rows or
- * columns are left out. Use it to send tables to your own server.
+ * with spans expanded. With no target, it reads the tables that have a
+ * `data-pd` attribute. Layout tables and tables with fewer than two rows or
+ * columns are left out, and so is everything marked `data-pd="off"`. Use it
+ * to send tables to your own server.
  */
-export const snapshot = (target: Target = "table", root: ParentNode = document): TableSnapshot[] =>
+export const snapshot = (target: Target = OPTED_IN, root: ParentNode = document): TableSnapshot[] =>
   extractAll(resolve(target, root)).map((t) => t.snapshot);
 
 const NOTHING_JUDGED: Judgment = { model: "", tables: [], failed: [], usage: { inputTokens: 0, requests: 0 } };
@@ -90,13 +132,36 @@ const groupSizes = (judgment: Judgment): Map<string, number> => {
   return sizes;
 };
 
+/** The palette a table names in `data-pd-palette`, or `fallback` when it names none or one that does not exist. */
+const paletteOf = (table: HTMLTableElement, fallback: PaletteId): PaletteId => {
+  const named = table.dataset["pdPalette"];
+  return isPaletteId(named) ? named : fallback;
+};
+
+/**
+ * The latest `shade` call for each table. A call that waited for its
+ * endpoint checks it before painting, so an old answer does not replace
+ * what a newer call painted.
+ */
+const latest = new WeakMap<HTMLTableElement, object>();
+
 /**
  * Shades the comparable columns of the targets and puts a legend on each
- * shaded header. Shading a table again replaces its earlier shading. Rejects
- * when the endpoint fails; the tables are then left as they were.
+ * shaded header. With no target, the targets are the tables that have a
+ * `data-pd` attribute. Shading a table again replaces its earlier shading.
+ * Rejects when the endpoint fails; the tables are then left as they were.
+ *
+ * The latest call for a table owns it. When two calls overlap, the earlier
+ * one leaves that table alone once its endpoint answers: it still resolves
+ * with the judgment, but the table is not in its `tables`.
  */
-export const shade = async (target: Target, options: ShadeOptions): Promise<Shaded> => {
+export const shade = async (
+  ...args: [options: ShadeOptions] | [target: Target, options: ShadeOptions]
+): Promise<Shaded> => {
+  const [target, options] = args.length === 1 ? [OPTED_IN, args[0]] : args;
   const extracted = extractAll(resolve(target, document));
+  const call = {};
+  for (const { element } of extracted) latest.set(element, call);
   const judgment =
     "judgment" in options
       ? options.judgment
@@ -108,17 +173,34 @@ export const shade = async (target: Target, options: ShadeOptions): Promise<Shad
             options.signal,
           );
   const sizes = groupSizes(judgment);
-  const shaded: HTMLTableElement[] = [];
+  let fallback = options.palette ?? DEFAULT_PALETTE;
+  const paint = (table: ExtractedTable, judged: TableJudgment): Paint =>
+    paintTable(table, judged, paletteOf(table.element, fallback), sizes);
+  /** What was painted on each table, and its current paint. */
+  const shaded = new Map<HTMLTableElement, { table: ExtractedTable; judged: TableJudgment; paint: Paint }>();
   for (const table of extracted) {
+    if (latest.get(table.element) !== call) continue;
     const judged = judgment.tables.find((t) => t.id === table.snapshot.id);
     unpaintTable(table.element);
     if (judged === undefined || judged.encodings.length === 0) continue;
     const oriented = judged.orientation === "rows" ? transposeExtracted(table) : table;
-    paintTable(oriented, judged, options.palette ?? DEFAULT_PALETTE, sizes);
-    shaded.push(table.element);
+    shaded.set(table.element, { table: oriented, judged, paint: paint(oriented, judged) });
   }
-  return { judgment, tables: shaded, unshade: () => shaded.forEach(unpaintTable) };
+  return {
+    judgment,
+    tables: [...shaded.keys()],
+    unshade: () => shaded.forEach((entry, element) => unpaintTable(element, entry.paint)),
+    repaint: (next = {}) => {
+      fallback = next.palette ?? fallback;
+      for (const [element, entry] of shaded)
+        if (carries(element, entry.paint)) entry.paint = paint(entry.table, entry.judged);
+    },
+  };
 };
 
-/** Removes the shading and legends from the targets. */
-export const unshade = (target: Target = "table"): void => resolve(target, document).forEach(unpaintTable);
+/**
+ * Removes the shading and legends from the targets, whichever `shade` call
+ * put them there. The author's `data-pd` attributes stay.
+ */
+export const unshade = (target: Target = OPTED_IN): void =>
+  resolve(target, document).forEach((table) => unpaintTable(table));

@@ -4,23 +4,25 @@
  * `unpaintTable` undoes all of it.
  */
 import { toCss, type Rgb } from "../color/color.ts";
-import { describeColumn, type Legend } from "../color/legend.ts";
+import { describeColumn, legendText, type Legend } from "../color/legend.ts";
 import type { PaletteId } from "../color/palettes.ts";
 import { positions, schemeTint } from "../color/scale.ts";
 import { cellFill, isDark } from "../color/tint.ts";
 import type { ColumnEncoding, TableJudgment } from "../types.ts";
+import { describe } from "./a11y.ts";
 import { attachCard, gradient } from "./card.ts";
 import { resolveCssColor } from "./css-color.ts";
 import type { ExtractedTable } from "./extract.ts";
 import { restoreStyles, setStyle } from "./styles.ts";
 
-/** What one paint changed, so that it can be undone. */
-interface Painted {
+/** What one paint of one table changed, so that it can be undone. It also names that paint to `unpaintTable`. */
+export interface Paint {
   readonly styled: Set<HTMLElement>;
   readonly detach: (() => void)[];
 }
 
-const painted = new WeakMap<HTMLTableElement, Painted>();
+/** The paint each table carries now. */
+const painted = new WeakMap<HTMLTableElement, Paint>();
 
 const WHITE: Rgb = [255, 255, 255];
 
@@ -82,7 +84,7 @@ const paintColumn = (
   const seen = new Set<HTMLTableCellElement>();
   const cells = table.cells.flatMap((row, r) => {
     const cell = row[encoding.col];
-    if (cell === undefined || seen.has(cell)) return [];
+    if (cell == null || seen.has(cell)) return [];
     seen.add(cell);
     const t = at[r] ?? null;
     return t === null ? [] : [{ cell, t }];
@@ -161,10 +163,17 @@ const markHeader = (
   );
 };
 
-/** Removes the shading, header marks and legend cards that `paintTable` put on `table`. */
-export const unpaintTable = (table: HTMLTableElement): void => {
+/** True when `table` still carries `paint`: nothing has painted it again or unpainted it since. */
+export const carries = (table: HTMLTableElement, paint: Paint): boolean => painted.get(table) === paint;
+
+/**
+ * Removes the shading, header marks and legend cards that `paintTable` put
+ * on `table`. With `only`, it does nothing unless the table still carries
+ * that paint, so the owner of an earlier paint cannot remove a later one.
+ */
+export const unpaintTable = (table: HTMLTableElement, only?: Paint): void => {
   const state = painted.get(table);
-  if (state === undefined) return;
+  if (state === undefined || (only !== undefined && !carries(table, only))) return;
   painted.delete(table);
   state.detach.forEach((detach) => detach());
   state.styled.forEach(restoreStyles);
@@ -173,17 +182,19 @@ export const unpaintTable = (table: HTMLTableElement): void => {
 
 /**
  * Shades the encoded columns of one table and attaches a legend card to each
- * shaded header. `groupSizes` counts the tables that share each scale. Sets
- * `data-pd-shaded` on the table element, as a hook for CSS and tests.
+ * shaded header. A header under `data-pd-legend="off"` gets only the
+ * legend's text as its description. `groupSizes` counts the tables that
+ * share each scale. Sets `data-pd-shaded` on the table element, as a hook
+ * for CSS and tests. Returns the paint, which replaces any earlier one.
  */
 export const paintTable = (
   table: ExtractedTable,
   judgment: TableJudgment,
   palette: PaletteId,
   groupSizes: ReadonlyMap<string, number>,
-): void => {
+): Paint => {
   unpaintTable(table.element);
-  const state: Painted = { styled: new Set(), detach: [] };
+  const state: Paint = { styled: new Set(), detach: [] };
   painted.set(table.element, state);
   const style: Style = (el, property, value) => {
     state.styled.add(el);
@@ -208,8 +219,13 @@ export const paintTable = (
   const headerText = [...legends.keys()].map((el) => ({ el, color: textColor(el) }));
   for (const [header, list] of legends) {
     markHeader(header, list[0]!.stops, table.axis, style);
-    state.detach.push(attachCard(header, list));
+    // The author can turn the card off for one header or for the table. The header then takes
+    // no focus, but it keeps the gradient bar and the description a screen reader announces.
+    state.detach.push(
+      header.closest('[data-pd-legend="off"]') === null ? attachCard(header, list) : describe(header, legendText(list)),
+    );
   }
   keepTextColor(style, headerText);
   table.element.dataset["pdShaded"] = judgment.orientation;
+  return state;
 };

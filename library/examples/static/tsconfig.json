@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // The same stand-in for the npm package as the alias in wrangler.jsonc.
+    "paths": {
+      "practical-data": ["../../dist/index.d.ts"],
+      "practical-data/server": ["../../dist/server.d.ts"]
+    }
+  },
+  "include": ["worker.ts", "copy-build.ts"]
+}
