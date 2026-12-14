@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describeColumn, withUnit } from "../src/color/legend.ts";
+import { describeColumn, legendText, withUnit, type Legend } from "../src/color/legend.ts";
 import type { ColumnEncoding } from "../src/types.ts";
 
 const evidence = {
@@ -142,4 +142,46 @@ test("a neutral temperature column reads cold to warm", () => {
   };
   const { status, lo, hi } = describeColumn(e, "calm", { sharedWith: 1, aggregates: [] });
   assert.deepEqual({ status, lo, hi }, { status: "Cold to warm · Linear scale", lo: "2 °", hi: "5 °" });
+});
+
+const legend = (over: Partial<Legend>): Legend => ({
+  title: "Price",
+  status: "Lower is better · Log scale",
+  stops: [],
+  lo: "$0.01",
+  hi: "$2",
+  facts: [],
+  ...over,
+});
+
+test("a legend reads as one sentence, with its facts after it", () => {
+  assert.equal(legendText([legend({})]), "Shaded: lower is better, log scale, from $0.01 to $2.");
+  assert.equal(
+    legendText([legend({ facts: ["200× range", "Found in 3 tables"] })]),
+    "Shaded: lower is better, log scale, from $0.01 to $2. 200× range. Found in 3 tables.",
+  );
+});
+
+test("the units and labels of the ends keep their case", () => {
+  assert.equal(
+    legendText([legend({ status: "Ranked categories · 3 levels", lo: "Lightweight", hi: "Powerful" })]),
+    "Shaded: ranked categories, 3 levels, from Lightweight to Powerful.",
+  );
+});
+
+test("a legend without ends leaves the range out", () => {
+  assert.equal(
+    legendText([legend({ status: "Ranked categories · 0 levels", lo: "", hi: "" })]),
+    "Shaded: ranked categories, 0 levels.",
+  );
+});
+
+test("a header over several shaded columns names each one", () => {
+  assert.equal(
+    legendText([
+      legend({}),
+      legend({ title: "Battery", status: "Higher is better · Linear scale", lo: "24 h", hi: "33 h" }),
+    ]),
+    "Price shaded: lower is better, log scale, from $0.01 to $2. Battery shaded: higher is better, linear scale, from 24 h to 33 h.",
+  );
 });

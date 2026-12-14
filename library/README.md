@@ -61,6 +61,18 @@ says what the scale is and which end is better. The legend is rendered in a
 shadow root, so your CSS won't restyle it and its CSS won't leak into your
 page.
 
+The legend also works without a pointer. A shaded header takes keyboard
+focus, the legend opens while it has focus, and Escape closes it. If the
+header already has a `tabindex`, or contains a control such as a sort button,
+it's left as it is and the legend opens from focus on the control. A screen
+reader gets the same words as the header's description ("Shaded: lower is
+better, linear scale, from $549 to $899."), through `aria-describedby` to a
+hidden element that `unshade` removes again.
+
+In forced-colors mode (Windows High Contrast), the browser replaces the fills
+and the gradient bar with the system colors, so the table looks unshaded. The
+legend and the header descriptions still say which end is better.
+
 The colors are blended over whatever background your page already has, so
 dark themes work without extra configuration. If a fill would leave the text
 hard to read, the text color is changed too, to keep the contrast at 5:1 or
@@ -140,8 +152,8 @@ cells.
 
 ### If you don't use a bundler
 
-There's a single-file build that defines a `PracticalData` global. It's about
-13 kB gzipped. You still need the server route.
+There's a single-file build that defines a `PracticalData` global. It's 13.3 kB
+gzipped. You still need the server route.
 
 ```html
 <script src="https://your.cdn/practical-data.global.js"></script>
@@ -276,7 +288,7 @@ The code in `read`, `judge` and `color` began as a copy of the extension's
 [`src/core`](../src/core) and [`src/decide`](../src/decide). The main
 difference is that the extension uses D3 for its color scales and this
 package does the same math itself, which is most of why the browser build is
-12.7 kB gzipped rather than 28. The build fails if it goes over 14.
+13.3 kB gzipped rather than 28. The build fails if it goes over 14.
 
 For now there are two copies, and `npm run parity` checks that they still
 agree. It runs both over the 61 corpus pages in `fixtures/` and compares the
@@ -294,8 +306,8 @@ Install from the repository root, then run things from this folder.
 ```
 npm install           # in the repository root
 cd library
-npm run check         # types, tests, build, the example page in Chromium, parity
-npm test              # 186 unit tests, well under a second
+npm run check         # types, boundaries, tests, build, package contents, the example page in Chromium, parity
+npm test              # the unit tests, which take under a second
 npm run example       # http://localhost:4173 (needs TYPESAFE_API_KEY)
 ```
 
@@ -303,6 +315,11 @@ The tests don't need an API key. Model answers are recorded in
 `test/recordings` and replayed. If you write a test that asks the model
 something new, run it once with `TYPESAFE_API_KEY` set and it will record the
 answer. Without a key, that test fails.
+
+`npm run boundaries` fails when a file in `src` imports against the folder
+order above, or when `index.ts` or `server.ts` can reach browser code.
+`npm run pack:check` fails when the package npm would publish is missing a
+file that `exports` names, or holds anything besides `dist` and the documents.
 
 ## Credits
 

@@ -93,3 +93,19 @@ export const describeColumn = (e: ColumnEncoding, palette: PaletteId, context: L
     facts,
   };
 };
+
+const sentence = ({ status, lo, hi, facts }: Legend): string =>
+  [
+    status.replaceAll(" · ", ", ").toLowerCase() + (lo !== "" && hi !== "" ? `, from ${lo} to ${hi}` : ""),
+    ...facts,
+  ].join(". ") + ".";
+
+/**
+ * The legends of one header as a sentence for a screen reader: "Shaded:
+ * lower is better, log scale, from $0.01 to $2. 200× range." A header over
+ * several shaded columns names each column.
+ */
+export const legendText = (legends: readonly Legend[]): string =>
+  legends.length === 1
+    ? `Shaded: ${sentence(legends[0]!)}`
+    : legends.map((legend) => `${legend.title} shaded: ${sentence(legend)}`).join(" ");
