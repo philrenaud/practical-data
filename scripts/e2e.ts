@@ -1202,6 +1202,115 @@ console.log(`${malformedProblems.length === 0 ? "✓" : "✗"} extractor: a row 
 for (const p of malformedProblems) console.log(`    - ${p}`);
 if (malformedProblems.length > 0) failed++;
 
+// ── Extractor: text is read as written ──────────────────────────────────────
+
+/**
+ * `text-transform` changes the case of the text on screen, not the text the
+ * author wrote. The model reads meaning from a header, and the legend shows
+ * it, so both get the authored case. What is hidden stays out, and a <br> or
+ * a block still separates words.
+ */
+const authoredTextScenario = async (): Promise<string[]> => {
+  const page = await context.newPage();
+  await page.setContent(`
+    <style>
+      h2, caption, th { text-transform: uppercase; }
+      td { text-transform: capitalize; }
+      td.code { text-transform: lowercase; }
+      .dow { text-transform: uppercase; }
+      .narrow { display: none; }
+    </style>
+    <h2>Transit <span style="display: none">sorted </span>lines</h2>
+    <table id="lines">
+      <thead><tr>
+        <th>Line<br>name</th>
+        <th>Weekday riders<sup><a href="#note">[1]</a></sup></th>
+        <th><button>Fare</button></th>
+        <th class="narrow">Short name</th>
+        <th>Straße <span style="visibility: hidden">▲</span></th>
+        <th>Code</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><div>north</div><div>line</div></td>
+          <td><span style="display: none">0042</span>42 thousand</td>
+          <td>$2<sup>a</sup></td>
+          <td class="narrow">n</td>
+          <td>hauptstraße</td>
+          <td class="code">NL-1</td>
+        </tr>
+        <tr>
+          <td>east line</td>
+          <td><span style="display: none">0007</span>7 thousand</td>
+          <td>$3</td>
+          <td class="narrow">e</td>
+          <td>am ring</td>
+          <td class="code">EL-2</td>
+        </tr>
+        <tr>
+          <td>iPhone line</td>
+          <td><span style="display: none">0019</span>19 thousand</td>
+          <td>$4</td>
+          <td class="narrow">i</td>
+          <td>o'neil-weg</td>
+          <td class="code">IL-3</td>
+        </tr>
+      </tbody>
+    </table>
+    <table id="days">
+      <caption>Signups by day</caption>
+      <tr><th>Source</th><th><button><span class="dow">Mo</span> <span>3 Feb</span></button></th></tr>
+      <tr><td>newsletter</td><td>51</td></tr>
+      <tr><td>search</td><td>47</td></tr>
+    </table>`);
+  await page.addScriptTag({ path: "dist-probe/probe.js" });
+  // The page does show the transformed text, so the comparison below is not vacuous.
+  const shown = [
+    await page.locator("#lines th").nth(1).innerText(),
+    await page.locator("#lines tbody tr").nth(2).locator("td").first().innerText(),
+    await page.locator("#lines td.code").first().innerText(),
+  ];
+  const result = await page.evaluate(() => {
+    const probe = (globalThis as unknown as { __practicalData: { extractPage: () => unknown } }).__practicalData;
+    return (probe.extractPage() as { tables: unknown[] }).tables;
+  });
+  await page.close();
+  const problems: string[] = [];
+  const expectEqual = (what: string, actual: unknown, expected: unknown) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      problems.push(`authored text: ${what} read as ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    }
+  };
+  expectEqual("the text on screen", shown, ["WEEKDAY RIDERS[1]", "IPhone Line", "nl-1"]);
+  expectEqual("the tables", result, [
+    {
+      id: "t0",
+      title: "Transit lines",
+      headers: ["Line name", "Weekday riders", "Fare", "", "Straße", "Code"],
+      rows: [
+        ["north line", "42 thousand", "$2", "", "hauptstraße", "NL-1"],
+        ["east line", "7 thousand", "$3", "", "am ring", "EL-2"],
+        ["iPhone line", "19 thousand", "$4", "", "o'neil-weg", "IL-3"],
+      ],
+    },
+    {
+      id: "t1",
+      title: "Signups by day",
+      headers: ["Source", "Mo 3 Feb"],
+      rows: [
+        ["newsletter", "51"],
+        ["search", "47"],
+      ],
+    },
+  ]);
+  return problems;
+};
+
+const authoredTextProblems = await authoredTextScenario();
+console.log(`${authoredTextProblems.length === 0 ? "✓" : "✗"} extractor: text is read as written under text-transform`);
+for (const p of authoredTextProblems) console.log(`    - ${p}`);
+if (authoredTextProblems.length > 0) failed++;
+
 // ── Cold start: a page that loads as soon as the extension does ────────────
 
 /**
@@ -1394,7 +1503,7 @@ await writeFile("artifacts/e2e.json", JSON.stringify(results, null, 1));
 // Those requests fail without effect, and the request for the full set of tables replays.
 if (args.offline && replayMisses > 0) console.log(`\n${replayMisses} intermediate API requests had no recording.`);
 console.log(
-  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 14 scenarios checked. Screenshots: artifacts/screens/`,
+  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 15 scenarios checked. Screenshots: artifacts/screens/`,
 );
 await context.close();
 server.close();
