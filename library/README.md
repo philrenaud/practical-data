@@ -381,8 +381,9 @@ the list of provider names, in case you want to check a setting yourself.
 Clef is Cloudflare's decision model, and it runs on
 [Workers AI](https://developers.cloudflare.com/workers-ai/). To use it, set the provider to
 `clef`, the key to an API token that's allowed to run Workers AI, and the
-account ID to the account the token belongs to. The model name can be `clef`
-or `clef-flash`.
+account ID to the account the token belongs to. The model name can be `clef`,
+`clef-flash`, or the newer `clef-2`, which I haven't run through this
+project's eval yet.
 
 I'd start with Jev unless you have a reason not to. The thresholds that
 decide whether to act on an answer were tuned on Jev's probabilities, and I

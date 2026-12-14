@@ -400,7 +400,8 @@ export const jev = (apiKey: string, options: ModelOptions = {}): DecisionModel =
 /**
  * Cloudflare's Clef on Workers AI. `apiToken` is a Cloudflare API token that
  * can run Workers AI for the account. The API caps a request at 64
- * questions. The model is "clef" or "clef-flash".
+ * questions. The model is a Clef model name on Workers AI, such as "clef",
+ * "clef-flash" or "clef-2".
  */
 export const clef = (accountId: string, apiToken: string, options: ModelOptions = {}): DecisionModel => {
   const model = options.model ?? "clef";
