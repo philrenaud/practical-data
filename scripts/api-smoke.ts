@@ -36,7 +36,7 @@ const { judgePage } = await import("../src/decide/judge.ts");
 const { fileCache } = await import("./lib/cache.ts");
 const { aggregateQuestions, numericQuestions } = await import("../src/decide/questions.ts");
 type Question = import("../src/decide/model.ts").Question;
-type NumericProfile = import("../src/core/profile.ts").NumericProfile;
+type NumericProfile = import("../library/src/read/profile.ts").NumericProfile;
 
 /** Builds the extension's real role question for a column named `header`. */
 const roleQuestion = (header: string) =>

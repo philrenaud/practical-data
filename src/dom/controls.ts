@@ -5,7 +5,7 @@
  * a shadow root, so page CSS does not reach it. It is positioned over the page
  * and does not change the table's layout.
  */
-import type { Orientation } from "../core/orient.ts";
+import type { Orientation } from "../../library/src/read/orient.ts";
 
 export interface SortOption {
   /** Index into the table snapshot's headers. */

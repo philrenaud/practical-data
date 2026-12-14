@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DecisionError, type Answer, type DecisionModel, type DecisionRequest } from "../src/decide/model.ts";
 import { judgePage } from "../src/decide/judge.ts";
 import { followsRows, sumRows } from "../src/decide/questions.ts";
-import type { NumericProfile } from "../src/core/profile.ts";
+import type { NumericProfile } from "../library/src/read/profile.ts";
 import type { PageSnapshot } from "../src/core/types.ts";
 
 /** A fake model that answers by question id, so tests exercise judge composition, not inference. */

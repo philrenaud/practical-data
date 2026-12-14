@@ -3,7 +3,7 @@
  * values at the ends of the scale, and a few facts. The painter supplies the
  * encoding and the page context.
  */
-import { formatDate, isDateUnit } from "./dates.ts";
+import { formatDate, isDateUnit } from "../../library/src/read/dates.ts";
 import { rangeTrack, type RangeTrack } from "./range.ts";
 import { centersOnZero, isTemperature, legendStops, type Palette } from "./scale.ts";
 import type { ColumnEncoding } from "./types.ts";
