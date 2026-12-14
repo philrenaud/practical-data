@@ -438,6 +438,113 @@ try {
     await page.close();
     console.log(`✓ ${run}`);
   }
+
+  // The checks below run once, on a page of their own, with tables they add to it.
+  const page = await browser.newPage({ viewport: { width: 900, height: 1100 } });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  /** The body of every request to an endpoint. */
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) sent.push(request.postData() ?? "");
+  });
+  await page.goto(`http://localhost:${PORT}/`);
+  await page.waitForFunction(() => {
+    const d = document.documentElement.dataset;
+    return d["runtime"] === "done" && d["global"] === "done" && d["hooks"] !== undefined;
+  });
+  sent.length = 0;
+  const add = (html: string) =>
+    page.evaluate((markup) => document.querySelector("main")!.insertAdjacentHTML("beforeend", markup), html);
+  const cells = (tag: string, row: readonly string[]) => row.map((text) => `<${tag}>${text}</${tag}>`).join("");
+  /** The phones table as markup, with an id of its own. */
+  const phonesHtml = (id: string) =>
+    `<table id="${id}"><caption>${phonesSent.title}</caption><thead><tr>${cells("th", phonesSent.headers)}</tr></thead>` +
+    `<tbody>${phonesSent.rows.map((row) => `<tr>${cells("td", row)}</tr>`).join("")}</tbody></table>`;
+
+  // Text is read as the author wrote it, whatever `text-transform` does to its case on screen.
+  await add(
+    `<style>
+      :is(#cased, #quirks) :is(th, caption) { text-transform: uppercase; }
+      :is(#cased, #quirks) td { text-transform: capitalize; }
+      #quirks .narrow { display: none; }
+    </style>` +
+      phonesHtml("cased") +
+      // What the extractor relies on `innerText` for: hidden sort keys, line breaks, blocks, and hidden cells.
+      `<table id="quirks">
+        <caption>Lines <span style="display: none">sorted </span>ridden</caption>
+        <thead><tr>
+          <th>Line<br />name</th>
+          <th>Weekday riders<sup><a href="#note">[1]</a></sup></th>
+          <th><button>Fare</button></th>
+          <th class="narrow">Short name</th>
+          <th>Straße <span style="visibility: hidden">▲</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><div>north</div><div>line</div></td>
+            <td><span style="display: none">0042</span>42 thousand</td>
+            <td>$2<sup>a</sup></td>
+            <td class="narrow">n</td>
+            <td>hauptstraße</td>
+          </tr>
+          <tr>
+            <td>east line</td>
+            <td><span style="display: none">0007</span>7 thousand</td>
+            <td>$3</td>
+            <td class="narrow">e</td>
+            <td>am ring</td>
+          </tr>
+          <tr>
+            <td>iPhone line</td>
+            <td><span style="display: none">0019</span>19 thousand</td>
+            <td>$4</td>
+            <td class="narrow">i</td>
+            <td>o'neil-weg</td>
+          </tr>
+        </tbody>
+      </table>`,
+  );
+  // The page does show the transformed text, so the check below is not vacuous.
+  assert.equal(await page.locator("#cased thead th:nth-child(2)").innerText(), "PRICE");
+  assert.equal(await page.locator("#cased tbody tr:nth-child(2) td:first-child").innerText(), "IPhone 18");
+  const [cased, quirks] = await page.evaluate(() => window.PracticalData.snapshot("#cased, #quirks"));
+  assert.deepEqual(cased, { ...phonesSent, id: "cased" }, "text-transform changed the text that is read");
+  assert.deepEqual(
+    quirks,
+    {
+      id: "quirks",
+      title: "Lines ridden",
+      headers: ["Line name", "Weekday riders", "Fare", "", "Straße"],
+      rows: [
+        ["north line", "42 thousand", "$2", "", "hauptstraße"],
+        ["east line", "7 thousand", "$3", "", "am ring"],
+        ["iPhone line", "19 thousand", "$4", "", "o'neil-weg"],
+      ],
+    },
+    "hidden text, line breaks, footnote marks or hidden cells are read differently",
+  );
+  // The model is sent the authored text, so the recorded answers match, and the legend names the column as written.
+  await page.evaluate(() => window.PracticalData.shade("#cased", { endpoint: "/api/shade" }));
+  assert.deepEqual((JSON.parse(sent[0] ?? "{}") as { tables?: unknown[] }).tables, [{ ...phonesSent, id: "cased" }]);
+  await page.locator("#cased").scrollIntoViewIfNeeded();
+  await page.hover("#cased thead th:nth-child(2)");
+  const legend = await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll("[data-pd-card]"), (host) => host.shadowRoot?.querySelector(".card.open"))
+      .find((card) => card != null)
+      ?.textContent?.trim(),
+  );
+  assert.match(
+    String(await legend.jsonValue()),
+    /^Price.*Lower is better/,
+    "the legend does not name the column as its author wrote it",
+  );
+  await page.mouse.move(0, 0);
+  console.log("✓ authored text");
+
+  assert.deepEqual(errors, [], "the page logged errors");
+  await page.close();
 } finally {
   await browser.close();
   server.kill();
