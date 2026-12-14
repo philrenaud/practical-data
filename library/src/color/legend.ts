@@ -1,13 +1,14 @@
 /**
  * Describes a shaded column in words and colors: a status line, the values
  * at the ends of the scale, and a few facts. The browser entry shows it in
- * the card over a header. Use it to draw a legend of your own.
+ * the card over a header. Use it to draw a legend of your own, and
+ * `paletteStops` to draw a palette picker.
  */
 import { formatDate, isDateUnit } from "../read/dates.ts";
 import { stripNoise } from "../read/parse.ts";
 import type { ColumnEncoding, Polarity, QuantitativeEncoding } from "../types.ts";
 import { parseColor, toCss } from "./color.ts";
-import { isTemperature, legendStops } from "./scale.ts";
+import { divergingStops, isTemperature, legendStops } from "./scale.ts";
 import type { PaletteId } from "./palettes.ts";
 
 export interface Legend {
@@ -40,6 +41,16 @@ export interface LegendContext {
 
 /** The page color that a fading palette's middle shows in a legend. */
 const MID = { light: parseColor("#e9e6df"), dark: parseColor("#3a3840") } as const;
+
+/**
+ * CSS colors for a swatch of a palette, from its worst end to its best, in
+ * the light or the dark ramp. They are the colors of a legend's gradient,
+ * so a palette picker drawn from them cannot drift from the shading:
+ *
+ *   swatch.style.background = `linear-gradient(90deg, ${paletteStops("teal").join(", ")})`;
+ */
+export const paletteStops = (palette: PaletteId, scheme: "light" | "dark" = "light"): string[] =>
+  divergingStops(palette, scheme === "dark", MID[scheme]).map(toCss);
 
 const CURRENCY = /^[$€£¥₹₩₽₺]$|\$$/;
 

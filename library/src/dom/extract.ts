@@ -32,9 +32,7 @@ const MAX_SPAN = 64;
  */
 const CONTROLS = "button, [role=button], .mw-collapsible-toggle, .navbar.plainlinks, select, input";
 
-const textOf = (el: HTMLElement): string =>
-  // innerText honors display:none, which hides Wikipedia's sort keys.
-  (el.isConnected && typeof el.innerText === "string" ? el.innerText : el.textContent) ?? "";
+const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /**
  * True for a superscript that annotates the cell instead of holding data, such
@@ -48,17 +46,20 @@ const isAnnotation = (sup: HTMLElement): boolean =>
 const BREAKS = new Set(["block", "list-item", "table-cell", "table-row", "flex", "grid"]);
 
 /**
- * Returns the visible text of a cell without the elements in `skip`. It walks
- * the nodes because removing an annotation's text by string match also
- * removes that letter elsewhere in the cell ("American" becomes "Americn" when
- * the footnote is "a").
+ * Returns the visible text of a cell without the elements in `skip`, as it
+ * is written in the markup. It walks the nodes because removing an
+ * annotation's text by string match also removes that letter elsewhere in the
+ * cell ("American" becomes "Americn" when the footnote is "a").
  */
 const textSkipping = (cell: HTMLElement, skip: ReadonlySet<Element>): string => {
   let out = "";
-  const walk = (node: Node) => {
+  const isVisible = (el: HTMLElement, style = getComputedStyle(el)): boolean =>
+    !el.isConnected || style.visibility === "visible";
+  // `shown` is false under `visibility: hidden`. A child can turn it back on.
+  const walk = (node: Node, shown: boolean) => {
     for (const child of node.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
-        out += child.textContent ?? "";
+        if (shown) out += child.textContent ?? "";
       } else if (child instanceof HTMLElement && skip.has(child)) {
         // Screen-reader text can be the only thing between two numbers, as in
         // a fraction template's "8<span>+</span>1⁄2". Keep them apart.
@@ -69,15 +70,42 @@ const textSkipping = (cell: HTMLElement, skip: ReadonlySet<Element>): string => 
           continue;
         }
         if (child.isConnected && !child.checkVisibility()) continue;
-        const block = child.isConnected && BREAKS.has(getComputedStyle(child).display);
+        const style = getComputedStyle(child);
+        const block = child.isConnected && BREAKS.has(style.display);
         if (block) out += " ";
-        walk(child);
+        walk(child, isVisible(child, style));
         if (block) out += " ";
       }
     }
   };
-  walk(cell);
-  return out;
+  walk(cell, isVisible(cell));
+  return squash(out);
+};
+
+const NOTHING: ReadonlySet<Element> = new Set();
+
+/** True when two texts differ at most in the case of their letters. */
+const sameLetters = (a: string, b: string): boolean =>
+  a.toUpperCase() === b.toUpperCase() || a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Returns the visible text of an element in the case its author wrote.
+ * `innerText` says what is visible: it leaves out `display: none` content,
+ * such as Wikipedia's sort keys, and breaks lines at <br> and at blocks. It
+ * also applies `text-transform`, so an uppercase header would reach the model
+ * and the legend in capitals. When the two texts differ, the nodes are walked
+ * for the authored text, and that is used if it has the same letters as the
+ * visible text. Otherwise `innerText` knows something the walk does not, and
+ * its text is kept. Most cells match and are never walked, so no computed
+ * style is read for them.
+ */
+const textOf = (el: HTMLElement): string => {
+  const authored = squash(el.textContent ?? "");
+  if (!el.isConnected || typeof el.innerText !== "string") return authored;
+  const visible = squash(el.innerText);
+  if (visible === authored) return visible;
+  const walked = textSkipping(el, NOTHING);
+  return sameLetters(walked, visible) ? walked : visible;
 };
 
 /** Class names that sites use for text meant only for screen readers. */
@@ -129,8 +157,7 @@ const cellText = (cell: HTMLElement, keepButtons = false): string => {
           ...[...cell.querySelectorAll<HTMLElement>("sup")].filter(isAnnotation),
           ...[...cell.querySelectorAll<HTMLElement>(SCREEN_READER_ONLY)].filter(isScreenReaderOnly),
         ];
-  const text = noise.length === 0 ? textOf(cell) : textSkipping(cell, new Set(noise));
-  return text.replace(/\s+/g, " ").trim();
+  return noise.length === 0 ? textOf(cell) : textSkipping(cell, new Set(noise));
 };
 
 /**

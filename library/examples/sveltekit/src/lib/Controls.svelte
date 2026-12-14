@@ -4,13 +4,22 @@
   buttons post to /settings. Everywhere else the submit is handled here.
 -->
 <script lang="ts">
-  import { PALETTES, type PaletteId } from "practical-data";
+  import { PALETTES, paletteStops, type PaletteId } from "practical-data";
   import { getReader } from "./reader.svelte.ts";
-  import { SWATCHES } from "./settings.ts";
 
   const reader = getReader();
   const settings = $derived(reader.settings);
   const palettes = Object.entries(PALETTES) as [PaletteId, (typeof PALETTES)[PaletteId]][];
+  /**
+   * A swatch's gradient, from the library's own ramps. The server renders
+   * this and cannot know the reader's scheme, so each stop is a light and
+   * dark pair and the browser picks a side.
+   */
+  const swatch = (id: PaletteId): string => {
+    const dark = paletteStops(id, "dark");
+    const stops = paletteStops(id).map((light, i) => `light-dark(${light}, ${dark[i]})`);
+    return `linear-gradient(90deg, ${stops.join(", ")})`;
+  };
   const themes = [
     ["auto", "Auto"],
     ["light", "Light"],
@@ -45,7 +54,7 @@
     <div class="swatches">
       {#each palettes as [id, { label, note }] (id)}
         <button name="palette" value={id} aria-pressed={settings.palette === id} title={note}>
-          <span class="chip" style:background="linear-gradient(90deg, {SWATCHES[id].join(', ')})"></span>
+          <span class="chip" style:background={swatch(id)}></span>
           <span class="name">{label}</span>
         </button>
       {/each}

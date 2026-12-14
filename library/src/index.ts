@@ -20,7 +20,7 @@ import { judgePage } from "./judge/judge.ts";
 import type { DecisionModel } from "./judge/model.ts";
 import type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
-export { describeColumn } from "./color/legend.ts";
+export { describeColumn, paletteStops } from "./color/legend.ts";
 export type { Legend, LegendContext } from "./color/legend.ts";
 export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
 export type { PaletteId } from "./color/palettes.ts";

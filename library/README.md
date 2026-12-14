@@ -33,19 +33,63 @@ There are two halves. A route on your server asks the model about a table,
 and a few lines in the page send it the table's text and apply the colors
 that come back.
 
-First the route. This one is SvelteKit, but a Cloudflare Worker or a Next.js
-route handler looks about the same, because the handler takes a standard
-`Request` and returns a `Response`.
+First the route. This one is SvelteKit, but a Next.js route handler looks
+about the same, because the handler takes a standard `Request` and returns a
+`Response`.
 
 ```ts
 // src/routes/api/shade/+server.ts
+import { TYPESAFE_API_KEY } from "$app/env/private";
 import { jev } from "practical-data";
 import { createHandler, memoryCache } from "practical-data/server";
-import { TYPESAFE_API_KEY } from "$env/static/private";
 
 const handle = createHandler({ model: jev(TYPESAFE_API_KEY, { cache: memoryCache() }) });
 export const POST = ({ request }) => handle(request);
 ```
+
+Only server code can import from `$app/env/private`, so the key can't end up
+in the browser's bundle. SvelteKit asks you to declare each variable before
+you import it, and you do that in `src/env.ts`.
+
+```ts
+// src/env.ts
+import { defineEnvVars } from "@sveltejs/kit/env";
+
+export const variables = defineEnvVars({
+  TYPESAFE_API_KEY: {
+    description: "The key for TypeSafe's decision model.",
+    schema: (value) => value ?? "",
+  },
+});
+```
+
+[`examples/sveltekit`](examples/sveltekit) is a whole site built this way.
+
+On Cloudflare Workers the key isn't available when the module loads, because
+`env` only arrives with a request. Create the handler on the first request
+and keep it, so that its cache lasts as long as the isolate does.
+
+```ts
+// worker.ts
+import { jev } from "practical-data";
+import { createHandler, memoryCache, type Handler } from "practical-data/server";
+
+interface Env {
+  readonly TYPESAFE_API_KEY: string;
+}
+
+let handle: Handler | undefined;
+
+export default {
+  fetch(request: Request, env: Env): Promise<Response> {
+    handle ??= createHandler({ model: jev(env.TYPESAFE_API_KEY, { cache: memoryCache() }) });
+    return handle(request);
+  },
+};
+```
+
+[`examples/static`](examples/static) has a Worker like this one that also
+serves a plain HTML site.
 
 Then the page:
 
@@ -77,6 +121,47 @@ The colors are blended over whatever background your page already has, so
 dark themes work without extra configuration. If a fill would leave the text
 hard to read, the text color is changed too, to keep the contrast at 5:1 or
 better.
+
+The text that is sent to your endpoint is the text you wrote. If your CSS
+sets headers in capitals with `text-transform`, the model and the legend
+still get "Weekday riders" and not "WEEKDAY RIDERS".
+
+### Repainting when the theme or the palette changes
+
+A fill is mixed with the background that was behind its cell at the moment
+it was painted. If your site lets the reader switch between a light and a
+dark theme, the fills are wrong for the new background until they're painted
+again. The object that `shade` returns has a `repaint` function for this.
+
+```ts
+const shaded = await shade("table.stats", { endpoint: "/api/shade" });
+
+themeToggle.addEventListener("click", () => {
+  document.documentElement.dataset.theme = nextTheme();
+  shaded.repaint();
+});
+```
+
+`repaint` uses the judgment it already has, so it doesn't call your endpoint
+and it returns straight away. Change the page's colors first, because it
+reads them when you call it. To switch the palette at the same time, call
+`shaded.repaint({ palette: "teal" })`. That palette stays for later repaints,
+and a table's own `data-pd-palette` attribute still comes first.
+
+The library doesn't watch for a theme change itself. If your theme follows
+the system setting, listen for it with
+`matchMedia("(prefers-color-scheme: dark)")` and call `repaint` from there.
+
+`repaint` doesn't read the table again. It colors the same cells that `shade`
+read, using the values in the judgment, so rows you've added since stay
+unshaded. When the content of a table changes, call `shade` again instead.
+
+`shaded.repaint()` and `shaded.unshade()` only act on what that call to
+`shade` painted. If you've shaded the same table again since, the older
+object does nothing to it, so a late cleanup can't remove newer shading. The
+same holds when two calls overlap. The table belongs to the later call, and
+the earlier one leaves it alone when its endpoint answers. To clear a table
+whoever shaded it, use the `unshade` function from `practical-data/dom`.
 
 ### Choosing what gets shaded in your HTML
 
@@ -148,6 +233,33 @@ turned off, so the header isn't added to the tab order either.
 The palettes are `brewer`, `calm` (the default), `earth`, `vivid`, `teal` and
 `colorblind`. A `data-pd-palette` value that isn't one of these is ignored.
 
+### Letting readers pick a palette
+
+If you want a palette picker on your site, build it from what the library
+exports, so that it can't fall out of step with the colors the tables get.
+`PALETTES` has a label and a one-line note for each palette, and
+`paletteStops` returns the CSS colors of a palette's ramp, from its worst
+end to its best.
+
+```ts
+import { PALETTES, paletteStops, type PaletteId } from "practical-data/dom";
+
+for (const [id, { label, note }] of Object.entries(PALETTES)) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  button.title = note;
+  button.style.background = `linear-gradient(90deg, ${paletteStops(id as PaletteId).join(", ")})`;
+  button.addEventListener("click", () => shaded.repaint({ palette: id as PaletteId }));
+  picker.append(button);
+}
+```
+
+Pass `"dark"` as the second argument to get the ramp that's used on dark
+backgrounds. `isPaletteId` checks a value you've saved, such as one from
+`localStorage`, and `DEFAULT_PALETTE` is the one to fall back to. The script-tag
+build has all of these on the `PracticalData` global, and the root entry
+exports them too, for a picker you render on the server.
+
 The model never sees an excluded column, so the column numbers in a judgment
 count only the columns that were sent. If you save judgments and reuse them
 with `shade(target, { judgment })`, make a new judgment after you add or
@@ -157,7 +269,7 @@ cells.
 
 ### If you don't use a bundler
 
-There's a single-file build that defines a `PracticalData` global. It's 13.3 kB
+There's a single-file build that defines a `PracticalData` global. It's 13.8 kB
 gzipped. You still need the server route.
 
 ```html
@@ -210,11 +322,11 @@ A few things to know about doing it this way:
 
 ## The three entry points
 
-| Import                  | Where it runs                          | What's in it                   |
-| ----------------------- | -------------------------------------- | ------------------------------ |
-| `practical-data`        | Node, Workers, build scripts           | `judge`, `cellStyles`, `jev`   |
-| `practical-data/server` | Anything with `Request` and `Response` | `createHandler`, `memoryCache` |
-| `practical-data/dom`    | The browser                            | `shade`, `unshade`, `snapshot` |
+| Import                  | Where it runs                          | What's in it                                  |
+| ----------------------- | -------------------------------------- | --------------------------------------------- |
+| `practical-data`        | Node, Workers, build scripts           | `judge`, `cellStyles`, `jev`, the palettes    |
+| `practical-data/server` | Anything with `Request` and `Response` | `createHandler`, `memoryCache`                |
+| `practical-data/dom`    | The browser                            | `shade`, `unshade`, `snapshot`, the palettes  |
 
 ## Keeping the endpoint from being abused
 
@@ -256,6 +368,8 @@ the browser sends anything, so your endpoint never receives it either.
 
 - A table needs at least 3 rows and 2 columns, or it's skipped.
 - `shade` looks at the table once. If rows are added later, call it again.
+- Nothing repaints on its own when your theme changes. Call `repaint` on
+  what `shade` returned.
 - The legend can cover the first few rows of its own column while it's open.
 - If you judge a table from data but your HTML arranges it differently (merged
   cells, an extra header row), the colors won't line up with the right cells.
@@ -293,7 +407,7 @@ The code in `read`, `judge` and `color` began as a copy of the extension's
 [`src/core`](../src/core) and [`src/decide`](../src/decide). The main
 difference is that the extension uses D3 for its color scales and this
 package does the same math itself, which is most of why the browser build is
-13.3 kB gzipped rather than 28. The build fails if it goes over 14.
+13.8 kB gzipped rather than 28. The build fails if it goes over 14.
 
 For now there are two copies, and `npm run parity` checks that they still
 agree. It runs both over the 61 corpus pages in `fixtures/` and compares the

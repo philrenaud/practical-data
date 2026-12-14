@@ -111,13 +111,14 @@
   tbody tr:last-child > * {
     border-bottom: 0;
   }
-  /* Headers stay in the case they were written in. The library reads a
-     header's rendered text, so an uppercase transform here would reach the
-     model and the legend. */
+  /* The capitals are only on screen. The library reads a header as it is
+     written, so the model and the legend get "Price" and not "PRICE". */
   thead th {
-    padding-block: 0.55rem 0.7rem;
+    padding-block: 0.6rem 0.7rem;
     vertical-align: bottom;
-    font: italic 0.92rem/1.2 var(--body);
+    font: 600 0.7rem/1.25 var(--sans);
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
     color: var(--muted);
   }
   td {

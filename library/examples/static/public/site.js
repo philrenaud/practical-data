@@ -7,33 +7,36 @@
 const ENDPOINT = "/api/shade";
 const TABLES = "table.data";
 
-// The script-tag build does not list its palettes, so the ids are repeated
-// here, with three colors of each for the picker.
-const PALETTES = [
-  { id: "calm", label: "Calm", stops: ["#d1495b", "var(--panel)", "#2a9d6f"] },
-  { id: "brewer", label: "Brewer", stops: ["#d73027", "#fee08b", "#1a9850"] },
-  { id: "earth", label: "Earth", stops: ["#c0583a", "#efe2c2", "#5b8a4e"] },
-  { id: "vivid", label: "Vivid", stops: ["#ef4444", "#fcd34d", "#22c55e"] },
-  { id: "teal", label: "Vermilion and teal", stops: ["#d6603b", "var(--panel)", "#1a8f9c"] },
-  { id: "colorblind", label: "Red and blue", stops: ["#d73027", "#ffffbf", "#4575b4"] },
-];
+const { DEFAULT_PALETTE, PALETTES, isPaletteId, paletteStops } = PracticalData;
+
+// The colors of a palette's swatch, from the library's own ramps. Each stop
+// is a light and dark pair, so the swatch follows the page's `color-scheme`.
+const swatch = (id) => {
+  const dark = paletteStops(id, "dark");
+  return paletteStops(id)
+    .map((light, i) => `light-dark(${light}, ${dark[i]})`)
+    .join(", ");
+};
 
 const root = document.documentElement;
 const form = document.querySelector("#controls");
 const status = document.querySelector("#status");
 
+const saved = localStorage.getItem("mbt-palette");
 const settings = {
   shading: localStorage.getItem("mbt-shading") !== "off",
-  palette: localStorage.getItem("mbt-palette") ?? "calm",
+  palette: isPaletteId(saved) ? saved : DEFAULT_PALETTE,
   theme: localStorage.getItem("mbt-theme") ?? "auto",
 };
 
-document.querySelector("#swatches").innerHTML = PALETTES.map(
-  ({ id, label, stops }) =>
-    `<label><input type="radio" name="palette" value="${id}" />` +
-    `<span class="chip" style="background: linear-gradient(90deg, ${stops.join(", ")})"></span>` +
-    `<span class="name">${label}</span></label>`,
-).join("");
+document.querySelector("#swatches").innerHTML = Object.entries(PALETTES)
+  .map(
+    ([id, { label, note }]) =>
+      `<label title="${note}"><input type="radio" name="palette" value="${id}" />` +
+      `<span class="chip" style="background: linear-gradient(90deg, ${swatch(id)})"></span>` +
+      `<span class="name">${label}</span></label>`,
+  )
+  .join("");
 
 form.elements.shading.checked = settings.shading;
 form.elements.palette.value = settings.palette;
@@ -44,38 +47,50 @@ const say = (text, state = "ok") => {
   status.dataset.state = state;
 };
 
-// The judgment from the first request. A table's judgment does not depend on
-// the palette or the theme, so every later repaint reuses it and the server
-// is asked once for each page view.
-let judgment = null;
+// What the last `shade` call returned: the judgment, and `repaint` and
+// `unshade` for the tables it shaded. A judgment does not depend on the
+// palette or the theme, so the server is asked once for each page view.
+let shaded = null;
+// True while the tables carry that call's shading.
+let showing = false;
 
-const paint = async () => {
+const columns = () => shaded.judgment.tables.reduce((n, t) => n + t.encodings.length, 0);
+
+const update = async () => {
   form.querySelector(".switch span").textContent = settings.shading ? "On" : "Off";
   if (!settings.shading) {
-    PracticalData.unshade(TABLES);
+    shaded?.unshade();
+    showing = false;
     say("Shading is off. The tables are as you wrote them.");
     return;
   }
+  if (showing) {
+    // The palette or the theme changed. `repaint` reads the page's colors again and makes no request.
+    shaded.repaint({ palette: settings.palette });
+    say(`Repainted ${columns()} columns from the judgment this page already had. No request was made.`);
+    return;
+  }
   try {
-    const source = judgment === null ? { endpoint: ENDPOINT } : { judgment };
-    const shaded = await PracticalData.shade(TABLES, { ...source, palette: settings.palette });
-    const columns = shaded.judgment.tables.reduce((n, t) => n + t.encodings.length, 0);
+    // Shading that was turned off and on again comes back from the judgment of the first call.
+    const first = shaded === null;
+    const source = first ? { endpoint: ENDPOINT } : { judgment: shaded.judgment };
+    shaded = await PracticalData.shade(TABLES, { ...source, palette: settings.palette });
+    showing = true;
     say(
-      judgment === null
-        ? `Shaded ${columns} columns in ${shaded.tables.length} tables. ` +
+      first
+        ? `Shaded ${columns()} columns in ${shaded.tables.length} tables. ` +
             `The model read ${shaded.judgment.usage.inputTokens.toLocaleString("en")} tokens.`
-        : `Repainted ${columns} columns from the judgment this page already had. No request was made.`,
+        : `Shaded ${columns()} columns again from the judgment this page already had. No request was made.`,
     );
-    judgment = shaded.judgment;
   } catch (error) {
     // The endpoint answers 502 when the model call fails, which is what a missing key looks like.
     say(`${error.message}. Check that TYPESAFE_API_KEY is set where the Worker runs.`, "error");
   }
 };
 
-// One repaint at a time, in the order the controls were used.
+// One update at a time, in the order the controls were used.
 let queue = Promise.resolve();
-const repaint = () => (queue = queue.then(paint));
+const refresh = () => (queue = queue.then(update));
 
 form.addEventListener("change", () => {
   settings.shading = form.elements.shading.checked;
@@ -87,13 +102,14 @@ form.addEventListener("change", () => {
   // The fills are blended over the page's background when they are painted,
   // so the theme has to be on the page before the repaint reads it.
   root.dataset.theme = settings.theme;
-  repaint();
+  refresh();
 });
 form.addEventListener("submit", (event) => event.preventDefault());
 
-// With the theme on Auto, the page follows the system, and the fills have to follow the page.
+// With the theme on Auto, the page follows the system, and the fills have to
+// follow the page. The library does not listen for this itself.
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  if (settings.theme === "auto") repaint();
+  if (settings.theme === "auto") refresh();
 });
 
-repaint();
+refresh();
