@@ -7,23 +7,54 @@ shaded entirely on the server.
 
 ## Running it
 
-You need `TYPESAFE_API_KEY` set in your shell. From this folder:
+You need a key for the decision model in your shell, as `PD_API_KEY`. From
+this folder:
 
 ```
 npm install && npm run dev
 ```
+
+With only the key set, you get TypeSafe's Jev. If you already have
+`TYPESAFE_API_KEY` set from before, that still works, as long as you haven't
+set `PD_PROVIDER`.
 
 Then open http://localhost:5391. `npm run dev` builds the library first,
 because this example depends on it as `"practical-data": "file:../.."` and
 imports the built files from `dist`, the same ones a published package would
 ship. If you change the library, run `npm run build` in `library/` and reload.
 
+## Choosing the model
+
+The model comes from four environment variables, which
+[`src/lib/server/model.ts`](src/lib/server/model.ts) hands to
+`modelFromConfig`.
+
+| Variable        | What it is                                                         |
+| --------------- | ------------------------------------------------------------------ |
+| `PD_PROVIDER`   | `jev` or `clef`. Leave it unset for Jev.                           |
+| `PD_MODEL`      | The model name, such as `jev-1.14.0`. Each provider has a default. |
+| `PD_API_KEY`    | Your TypeSafe key for Jev, or a Cloudflare API token for Clef.     |
+| `PD_ACCOUNT_ID` | Your Cloudflare account ID. Only Clef needs it.                    |
+
+To try Clef, start the server with
+`PD_PROVIDER=clef PD_API_KEY=... PD_ACCOUNT_ID=... npm run dev`.
+
+`TYPESAFE_API_KEY` is only used when `PD_PROVIDER` is unset. I did that on
+purpose, so that a TypeSafe key can't be sent to Cloudflare because you
+switched the provider and forgot the token.
+
+If a value is missing, the site still starts. The model is made on the first
+request that needs it, so the shaded pages tell you the request failed and
+the server's log says which value was missing.
+
 ## How it fits together
 
 - [`src/routes/api/shade/+server.ts`](src/routes/api/shade/+server.ts) mounts
   `createHandler`. The key comes from `$app/env/private`, which only server
   code can import, so it never reaches the browser. SvelteKit 3 asks you to
-  declare each variable first, and [`src/env.ts`](src/env.ts) does that.
+  declare each variable first, and [`src/env.ts`](src/env.ts) does that. Each
+  one has a `schema` that allows it to be missing, so `vite build` passes on
+  a machine that has none of them.
 - [`src/lib/shading.svelte.ts`](src/lib/shading.svelte.ts) is the
   attachment. It calls `shade()` for every table inside an element and keeps
   what that returns. When the palette or the theme changes, it calls

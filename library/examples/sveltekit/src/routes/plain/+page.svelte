@@ -31,8 +31,7 @@
   {#if data.failed}
     <div class="aside">
       <p>
-        The table is unshaded because the model call failed. Check that <code>TYPESAFE_API_KEY</code> was set when the server
-        started.
+        The table is unshaded because the model call failed. Check that <code>PD_API_KEY</code> was set when the server started.
       </p>
     </div>
   {/if}

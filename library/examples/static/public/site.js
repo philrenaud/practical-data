@@ -84,7 +84,7 @@ const update = async () => {
     );
   } catch (error) {
     // The endpoint answers 502 when the model call fails, which is what a missing key looks like.
-    say(`${error.message}. Check that TYPESAFE_API_KEY is set where the Worker runs.`, "error");
+    say(`${error.message}. Check that PD_API_KEY is set where the Worker runs.`, "error");
   }
 };
 

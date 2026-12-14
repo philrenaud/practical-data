@@ -6,7 +6,8 @@ need to shade tables on a site you already have.
 
 ## Running it
 
-You need `TYPESAFE_API_KEY` set in your shell. From this folder:
+You need a key for the decision model in your shell, as `PD_API_KEY`. From
+this folder:
 
 ```
 npm run dev
@@ -15,9 +16,34 @@ npm run dev
 Then open http://localhost:8791. The command builds the library, copies the
 script-tag build into `public/`, and starts `wrangler dev`.
 
+With only the key set, you get TypeSafe's Jev. If you already have
+`TYPESAFE_API_KEY` in your shell from before, `npm run dev` passes it along
+as `PD_API_KEY`, as long as you haven't set `PD_PROVIDER`.
+
 If you would rather not export the key in your shell, put it in a `.dev.vars`
-file in this folder as `TYPESAFE_API_KEY=...`. That file is git-ignored, and
-`wrangler dev` reads it in preference to your shell.
+file in this folder as `PD_API_KEY=...`. That file is git-ignored, and
+`wrangler dev` reads it in preference to your shell. The older name doesn't
+work there, so rename it if you have a `.dev.vars` from before.
+
+## Choosing the model
+
+The Worker reads four values and hands them to `modelFromConfig`.
+
+| Value           | What it is                                                         |
+| --------------- | ------------------------------------------------------------------ |
+| `PD_PROVIDER`   | `jev` or `clef`. Leave it empty for Jev.                           |
+| `PD_MODEL`      | The model name, such as `jev-1.14.0`. Each provider has a default. |
+| `PD_API_KEY`    | Your TypeSafe key for Jev, or a Cloudflare API token for Clef.     |
+| `PD_ACCOUNT_ID` | Your Cloudflare account ID. Only Clef needs it.                    |
+
+`PD_API_KEY` is a secret. The other three are ordinary `vars` in
+[`wrangler.jsonc`](wrangler.jsonc), where they're empty. You can fill them in
+there, or override them for one run from your shell or `.dev.vars`. To try
+Clef, run `PD_PROVIDER=clef PD_API_KEY=... PD_ACCOUNT_ID=... npm run dev`.
+
+If the key is missing, the site still loads. The first request to
+`/api/shade` then fails with a 500, and the terminal says which value was
+missing.
 
 ## How it fits together
 

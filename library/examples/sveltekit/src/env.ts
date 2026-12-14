@@ -1,10 +1,32 @@
 import { defineEnvVars } from "@sveltejs/kit/env";
 
-/** The environment variables the app reads. A private one can only be imported by server code. */
+/** Reads a variable that may be absent. A missing one becomes an empty one, so the site still starts and the pages can say what is wrong. */
+const optional = (value: string | undefined): string => value ?? "";
+
+/**
+ * The environment variables the app reads. All of them choose the decision
+ * model, and are read when the server starts. A private one can only be
+ * imported by server code.
+ */
 export const variables = defineEnvVars({
+  PD_PROVIDER: {
+    description: 'The decision model\'s provider: "jev" or "clef". Defaults to "jev".',
+    schema: optional,
+  },
+  PD_MODEL: {
+    description: "The provider's model name. Each provider has a default.",
+    schema: optional,
+  },
+  PD_API_KEY: {
+    description: "The TypeSafe key for jev, or the Cloudflare API token for clef.",
+    schema: optional,
+  },
+  PD_ACCOUNT_ID: {
+    description: "The Cloudflare account ID. Only clef needs it.",
+    schema: optional,
+  },
   TYPESAFE_API_KEY: {
-    description: "The key for TypeSafe's decision model. It is read when the server starts.",
-    // A missing key becomes an empty one, so the site still starts and the pages can say what is wrong.
-    schema: (value) => value ?? "",
+    description: "The older name for Jev's key. It is used only when PD_API_KEY and PD_PROVIDER are not set.",
+    schema: optional,
   },
 });
