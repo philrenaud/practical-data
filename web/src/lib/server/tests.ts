@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { error } from "@sveltejs/kit";
 import { groupSizes } from "../demo.ts";
-import { parseNumber } from "../../../../src/core/parse.ts";
+import { parseNumber } from "../../../../library/src/read/parse.ts";
 import type {
   CaseSource,
   CaseTable,

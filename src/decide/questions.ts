@@ -14,9 +14,9 @@
  * Worker accepts only the wording it was built with. A wording change needs
  * new recordings and a Worker deploy.
  */
-import type { CategoricalProfile, ColumnProfile, NumericProfile, TextProfile } from "../core/profile.ts";
-import { describeSpread } from "../core/profile.ts";
-import { isTemperatureColumn } from "../core/temperature.ts";
+import type { CategoricalProfile, ColumnProfile, NumericProfile, TextProfile } from "../../library/src/read/profile.ts";
+import { describeSpread } from "../../library/src/read/profile.ts";
+import { isTemperatureColumn } from "../../library/src/read/temperature.ts";
 import type { Polarity } from "../core/types.ts";
 import type { Answer, Question } from "./model.ts";
 

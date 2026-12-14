@@ -12,7 +12,7 @@ import { isUsableRange, trackPosition, trackValue, type ScaleRange } from "../co
 import { positions, schemeColor, type Palette } from "../core/scale.ts";
 import { cellFill, isDark, luminance } from "../core/tint.ts";
 import type { ColumnEncoding, TableJudgment } from "../core/types.ts";
-import type { Orientation } from "../core/orient.ts";
+import type { Orientation } from "../../library/src/read/orient.ts";
 import { resolveColor } from "./color.ts";
 import type { ExtractedTable } from "./extract.ts";
 
