@@ -304,7 +304,7 @@ has the details.
 | Path | Contents |
 | --- | --- |
 | [src/dom](src/dom/README.md) | Reads tables from the page and paints the shading |
-| [src/core](src/core/README.md) | Pure code: cell parsing, column profiles, ordering, color scales, contrast |
+| [src/core](src/core/README.md) | Pure code: ordering, color scales, contrast. Cell parsing and column profiles come from `library/src/read` |
 | [src/decide](src/decide/README.md) | Questions for the model, the judge, and the provider transports |
 | [src/ext](src/ext/README.md) | Content script, service worker, popup, options page, and settings |
 | [src/api](src/api/README.md) | The free endpoint, a Cloudflare Worker |

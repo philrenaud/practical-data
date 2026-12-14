@@ -17,14 +17,15 @@ The entry point is `judgePage(model, page, options)` in
 | `model.ts` | The `DecisionModel` interface, the providers (`hosted`, `jev`, `clef`, `openrouter`), retries, rate limiting, `decodeDecisionResponse`, `validateAnswers`, and the `AnswerCache` interface. |
 | `concurrency.ts` | `mapConcurrent`, a bounded map that stops at the first failure, and an abortable `sleep`. |
 
-Code in `src/core` does the parts that need no model: `profile.ts`,
-`parse.ts`, `dates.ts`, `order.ts`, and `orient.ts`.
+Code in `library/src/read` and `src/core` does the parts that need no model:
+`profile.ts`, `parse.ts`, `dates.ts`, and `orient.ts` in the first, and
+`order.ts` in the second.
 
 ## From snapshot to judgment
 
 1. `judgePage` keeps the tables with at least 3 rows and 2 headers. It judges
    up to 6 tables at once.
-2. `profileTable` (`src/core/profile.ts`) puts each column in one of three
+2. `profileTable` (`library/src/read/profile.ts`) puts each column in one of three
    kinds. A numeric column has parsed values, a unit, extents, and hints such
    as `isSequence` and `looksLikeYears`. A categorical column has 2 to 12
    distinct short labels. Every other column is text, with a reason such as

@@ -28,8 +28,9 @@ page. The folder READMEs have the details for each step.
    with any orientation the user chose. Tables that the user hid are not
    sent.
 3. **Profile.** `judgePage` in `src/decide/judge.ts` calls `profileTable`
-   in `src/core/profile.ts` for each table. Code parses numbers, dates, and
-   labels (`src/core/parse.ts`, `src/core/dates.ts`). It computes extents,
+   in `library/src/read/profile.ts` for each table. Code parses numbers,
+   dates, and labels (`library/src/read/parse.ts`, `library/src/read/dates.ts`).
+   It computes extents,
    spread, and hints such as `isSequence`. Each column becomes numeric, a
    short set of labels, or text. Date columns get a scale here, with no
    model request.

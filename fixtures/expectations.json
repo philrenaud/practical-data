@@ -2664,6 +2664,33 @@
       }
     }
   },
+  "nameless-rows": {
+    "t0": {
+      "@orientation": "columns",
+      "aggregateRows": [],
+      "Model A": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "Model B": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "All models": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      }
+    },
+    "t1": {
+      "@orientation": "rows"
+    }
+  },
   "score-qualifiers": {
     "t0": {
       "@orientation": "rows",

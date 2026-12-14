@@ -11,7 +11,7 @@
  * change in questions.ts therefore changes what the server accepts in the
  * same commit.
  */
-import type { CategoricalProfile, NumericProfile } from "../core/profile.ts";
+import type { CategoricalProfile, NumericProfile } from "../../library/src/read/profile.ts";
 import type { Question } from "../decide/model.ts";
 import {
   aggregateQuestions,

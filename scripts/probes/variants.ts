@@ -3,7 +3,7 @@
  * improve the pairwise order. Calls Jev live, so it needs TYPESAFE_API_KEY.
  */
 import { readFile } from "node:fs/promises";
-import { profileTable, type CategoricalProfile } from "../../src/core/profile.ts";
+import { profileTable, type CategoricalProfile } from "../../library/src/read/profile.ts";
 import { orderFromPairs } from "../../src/core/order.ts";
 import type { PageSnapshot } from "../../src/core/types.ts";
 import { categoricalQuestions, categoricalState } from "../../src/decide/questions.ts";
