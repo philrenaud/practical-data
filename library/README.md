@@ -225,6 +225,18 @@ and `unshade()` follow the same rule as `shade` when you leave the selector
 out. `unshade` removes only what `shade` added, so your `data-pd` attributes
 are still there afterwards.
 
+If you only want the tables in one part of the page, pass that element as
+`root`. A component can pass its own element, so two of them on a page don't
+shade each other's tables.
+
+```js
+shade({ endpoint: "/api/shade", root: document.querySelector("#report") });
+```
+
+If a selector finds no tables at all, `shade` logs a warning to the console.
+The usual causes are a page with no `data-pd` attribute on anything, or a
+call that ran before the tables were on the page.
+
 A header under `data-pd-legend="off"` keeps its gradient bar and its
 description for screen readers, because the description is how someone who
 can't see the colors learns that the column is shaded. Only the card is

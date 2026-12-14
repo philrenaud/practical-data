@@ -40,6 +40,12 @@ export type JudgmentSource =
 export type ShadeOptions = JudgmentSource & {
   /** The palette of every table that does not name its own with `data-pd-palette`. */
   readonly palette?: PaletteId;
+  /**
+   * The part of the page that a selector, or the default targets, are
+   * looked up in. Defaults to the document. A component passes its own
+   * element, so that it shades only the tables inside it.
+   */
+  readonly root?: ParentNode;
 };
 
 export interface RepaintOptions {
@@ -159,7 +165,13 @@ export const shade = async (
   ...args: [options: ShadeOptions] | [target: Target, options: ShadeOptions]
 ): Promise<Shaded> => {
   const [target, options] = args.length === 1 ? [OPTED_IN, args[0]] : args;
-  const extracted = extractAll(resolve(target, document));
+  const elements = resolve(target, options.root ?? document);
+  // A selector that matches no table is most often a page with no `data-pd` attribute, or a call made before the tables exist.
+  if (typeof target === "string" && elements.length === 0)
+    console.warn(
+      `practical-data: shade() found no tables for "${target}". Add data-pd to a table, pass a selector, or call shade() after the tables are on the page.`,
+    );
+  const extracted = extractAll(elements);
   const call = {};
   for (const { element } of extracted) latest.set(element, call);
   const judgment =
@@ -200,7 +212,8 @@ export const shade = async (
 
 /**
  * Removes the shading and legends from the targets, whichever `shade` call
- * put them there. The author's `data-pd` attributes stay.
+ * put them there. The author's `data-pd` attributes stay. A selector, or the
+ * default targets, are looked up in `root`.
  */
-export const unshade = (target: Target = OPTED_IN): void =>
-  resolve(target, document).forEach((table) => unpaintTable(table));
+export const unshade = (target: Target = OPTED_IN, root: ParentNode = document): void =>
+  resolve(target, root).forEach((table) => unpaintTable(table));
