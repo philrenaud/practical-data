@@ -45,10 +45,41 @@ If the key is missing, the site still loads. The first request to
 `/api/shade` then fails with a 500, and the terminal says which value was
 missing.
 
-## How it fits together
+## Choosing which tables get shaded
+
+The pages don't pass `shade` a selector. A table is shaded because its markup
+has a `data-pd` attribute, and `site.js` calls
+`PracticalData.shade({ endpoint })`, which reads the tables that have one and
+no others. I did it this way so you can tell what gets sent to the model by
+reading the HTML, without having to check it against a selector in a script.
+
+The other attributes are each used once, with a note beside the table that
+says what it's doing.
+
+- On the service report, the routes table ends with a row for the whole
+  network. Its `<tr>` has `data-pd="off"`, because a total sits far outside
+  the range of the rows above it and would flatten their colors.
+- The fleet table has `data-pd-palette="colorblind"`. The library reads that
+  ahead of the `palette` option, so the palette picker doesn't change this
+  table. The status line says so when you pick a palette.
+- On the fares page, the stop code column has `data-pd="off"` on its `<th>`.
+  A stop code is a number, and I didn't want the model to rank stations by
+  it. The column isn't in what's posted to the Worker either.
+- The single fares table has no `data-pd` attribute at all, so it's never
+  read. You'd only need `data-pd="off"` on a table if you shade by selector
+  and the selector matches a table you want left alone.
+
+A saved judgment counts only the columns and rows that were sent. If you add
+or remove a `data-pd="off"` on a page whose judgments you keep, make new
+ones.
+
+## Finding your way around the files
 
 - [`worker.ts`](worker.ts) is the server. It mounts `createHandler` at
   `/api/shade` and hands every other request to the static files.
+- [`public/index.html`](public/index.html) and
+  [`public/fares.html`](public/fares.html) are the two pages. The `data-pd`
+  attributes are in their table markup.
 - [`public/site.js`](public/site.js) calls `PracticalData.shade()` once with
   the endpoint and keeps what it returns. When you change the palette or the
   theme, it calls `repaint()` on that, which paints from the judgment the
