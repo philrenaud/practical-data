@@ -382,17 +382,22 @@ Clef is Cloudflare's decision model, and it runs on
 [Workers AI](https://developers.cloudflare.com/workers-ai/). To use it, set the provider to
 `clef`, the key to an API token that's allowed to run Workers AI, and the
 account ID to the account the token belongs to. The model name can be `clef`,
-`clef-flash`, or the newer `clef-2`, which I haven't run through this
-project's eval yet.
+`clef-flash` or `clef-2`.
 
 I'd start with Jev unless you have a reason not to. The thresholds that
 decide whether to act on an answer were tuned on Jev's probabilities, and I
-haven't tuned them again for Clef. On this project's eval, Clef gets 88% on
-direction, which is the question of whether the high end or the low end of a
-column is the better one
-([#91](https://github.com/philrenaud/practical-data/issues/91)). Clef also
-takes at most 64 questions in a request, where Jev gets 200, so a wide table
-means more requests.
+haven't tuned them again for Clef. The place it shows is direction, which is
+the question of whether the high end or the low end of a column is the
+better one. On this project's eval, Clef gets that right for 87% of columns.
+When it misses, it almost always says "neither", so the column is shaded
+without a good and a bad end.
+
+Clef 2 gets direction right for 94%, but its misses are worse. On a table of
+rankings, where 1 is best, it called every column higher-is-better, which
+colors the table backwards. I'd stay on `clef` until that's sorted out.
+
+Clef also takes at most 64 questions in a request, where Jev gets 200, so a
+wide table means more requests.
 
 ### Naming the provider in code
 
