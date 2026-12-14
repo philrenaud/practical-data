@@ -284,6 +284,21 @@ turned off, so the header isn't added to the tab order either.
 The palettes are `brewer`, `calm` (the default), `earth`, `vivid`, `teal` and
 `colorblind`. A `data-pd-palette` value that isn't one of these is ignored.
 
+### If your visitors have the extension
+
+Some of your visitors will have the Practical Data extension installed, and
+it'll try to shade the same tables your page does. Add this tag to the
+page's `<head>` and the extension leaves the whole page alone.
+
+```html
+<meta name="practical-data" content="off" />
+```
+
+It's all or nothing for now. The extension skips every table on the page,
+including ones you didn't shade yourself, so only add it if your page shades
+everything you want shaded. Without the tag, a table can end up painted
+twice, with two legends.
+
 ### Letting readers pick a palette
 
 If you want a palette picker on your site, build it from what the library
