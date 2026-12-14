@@ -2,12 +2,18 @@
  * The whole server side of the static example: one route that judges tables,
  * and static files for everything else.
  */
-import { jev } from "practical-data";
+import { modelFromConfig } from "practical-data";
 import { createHandler, memoryCache, type Handler } from "practical-data/server";
 
 interface Env {
+  /** "jev" or "clef". Set in wrangler.jsonc, or in .dev.vars for `wrangler dev`. */
+  readonly PD_PROVIDER?: string;
+  /** The provider's model name. Each provider has a default. */
+  readonly PD_MODEL?: string;
+  /** The Cloudflare account ID. Only clef needs it. */
+  readonly PD_ACCOUNT_ID?: string;
   /** Set in .dev.vars for `wrangler dev`, or with `wrangler secret put` when deployed. */
-  readonly TYPESAFE_API_KEY?: string;
+  readonly PD_API_KEY?: string;
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -18,7 +24,12 @@ let handle: Handler | undefined;
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
     if (new URL(request.url).pathname !== "/api/shade") return env.ASSETS.fetch(request);
-    handle ??= createHandler({ model: jev(env.TYPESAFE_API_KEY ?? "", { cache: memoryCache() }) });
+    handle ??= createHandler({
+      model: modelFromConfig(
+        { provider: env.PD_PROVIDER, model: env.PD_MODEL, apiKey: env.PD_API_KEY, accountId: env.PD_ACCOUNT_ID },
+        { cache: memoryCache() },
+      ),
+    });
     return handle(request);
   },
 };

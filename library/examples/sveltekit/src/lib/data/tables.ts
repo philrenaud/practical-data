@@ -42,6 +42,9 @@ export const ownership: SiteTable = {
   ],
 };
 
+/** The mean of each column of `ownership`. Spare parts are graded in words, so that cell is empty. */
+export const ownershipAverage: SiteTable["rows"][number] = ["Average of the eight", "$139", "$67", "$13", "4.9", ""];
+
 export const league: SiteTable = {
   id: "league",
   title: "Tidewater League, after 14 rounds",

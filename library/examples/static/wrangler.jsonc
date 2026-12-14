@@ -11,9 +11,13 @@
     "practical-data": "../../dist/index.js",
     "practical-data/server": "../../dist/server.js",
   },
+  // The values that choose the decision model. An empty one is not set, so
+  // these select Jev and its default model. Edit them here, or override
+  // them for `wrangler dev` in .dev.vars or your shell.
+  "vars": { "PD_PROVIDER": "", "PD_MODEL": "", "PD_ACCOUNT_ID": "" },
   // The one secret the Worker needs. `wrangler dev` reads it from .dev.vars,
-  // or from your shell when CLOUDFLARE_INCLUDE_PROCESS_ENV is set and there
-  // is no .dev.vars. Naming it here keeps the rest of your shell out.
-  "secrets": { "required": ["TYPESAFE_API_KEY"] },
+  // or from your shell when there is no .dev.vars. Only the names here and
+  // in "vars" are read, which keeps the rest of your shell out.
+  "secrets": { "required": ["PD_API_KEY"] },
   "dev": { "port": 8791 },
 }
