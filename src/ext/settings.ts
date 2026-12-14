@@ -8,12 +8,20 @@ import type { ProviderConfig } from "../decide/model.ts";
 
 /** The user's settings, stored under the `settings` key. */
 export interface Settings {
-  /** "hosted" is Jev through api.practicaldata.dev and needs no key. "jev" and "clef" use the user's own credentials. */
-  readonly provider: "hosted" | "jev" | "clef";
+  /**
+   * "hosted" is Jev through api.practicaldata.dev and needs no key. "jev",
+   * "clef", and "openrouter" use the user's own credentials.
+   */
+  readonly provider: "hosted" | "jev" | "clef" | "openrouter";
   readonly typesafeApiKey: string;
   readonly cloudflareAccountId: string;
   readonly cloudflareApiToken: string;
   readonly clefModel: "clef" | "clef-flash";
+  readonly openrouterApiKey: string;
+  /** An OpenRouter model id, such as "nace-ai/drex-max". An empty id means `DEFAULT_OPENROUTER_MODEL`. */
+  readonly openrouterModel: string;
+  /** The most questions in one request, for a model that takes fewer than 64. Null means 64. */
+  readonly openrouterMaxQuestions: number | null;
   readonly palette: Palette;
   /**
    * In "everywhere" mode, a site is on unless the user turns it off. A private host (`isPrivateHost`)
@@ -26,12 +34,21 @@ export interface Settings {
   readonly enabledHosts: readonly string[];
 }
 
+/** The OpenRouter model a new user starts with. It scored best after Jev on this project's eval. */
+export const DEFAULT_OPENROUTER_MODEL = "google/gemini-decision-1";
+
+/** The origin the OpenRouter provider calls. It is an optional host permission, granted when the user picks it. */
+export const OPENROUTER_ORIGIN = "https://openrouter.ai/*";
+
 export const DEFAULT_SETTINGS: Settings = {
   provider: "hosted",
   typesafeApiKey: "",
   cloudflareAccountId: "",
   cloudflareApiToken: "",
   clefModel: "clef",
+  openrouterApiKey: "",
+  openrouterModel: DEFAULT_OPENROUTER_MODEL,
+  openrouterMaxQuestions: null,
   palette: DEFAULT_PALETTE,
   mode: "everywhere",
   disabledHosts: [],
@@ -101,6 +118,13 @@ export const setSiteEnabledIn = (s: Settings, host: string, enabled: boolean): S
 export const providerConfig = (s: Settings, installId: string): ProviderConfig | null => {
   if (s.provider === "hosted") return { provider: "hosted", installId };
   if (s.provider === "jev") return s.typesafeApiKey === "" ? null : { provider: "jev", apiKey: s.typesafeApiKey };
+  if (s.provider === "openrouter") {
+    if (s.openrouterApiKey === "") return null;
+    const model = s.openrouterModel === "" ? DEFAULT_OPENROUTER_MODEL : s.openrouterModel;
+    return s.openrouterMaxQuestions === null
+      ? { provider: "openrouter", apiKey: s.openrouterApiKey, model }
+      : { provider: "openrouter", apiKey: s.openrouterApiKey, model, maxQuestions: s.openrouterMaxQuestions };
+  }
   if (s.cloudflareAccountId === "" || s.cloudflareApiToken === "") return null;
   return { provider: "clef", accountId: s.cloudflareAccountId, apiToken: s.cloudflareApiToken, model: s.clefModel };
 };

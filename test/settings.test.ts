@@ -3,11 +3,33 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_SETTINGS,
   isPrivateHost,
+  loadSettings,
   pageRangesKey,
+  providerConfig,
   putPageRanges,
+  saveSettings,
   setSiteEnabledIn,
   siteEnabled,
 } from "../src/ext/settings.ts";
+
+/** Replaces `chrome.storage.local` with a map for the length of `f`. */
+const withStorage = async (initial: Record<string, unknown>, f: () => Promise<void>): Promise<void> => {
+  const items = new Map(Object.entries(structuredClone(initial)));
+  const local = {
+    get: async (key: string) => (items.has(key) ? { [key]: structuredClone(items.get(key)) } : {}),
+    set: async (values: Record<string, unknown>) => {
+      for (const [k, v] of Object.entries(values)) items.set(k, structuredClone(v));
+    },
+  };
+  const g = globalThis as { chrome?: unknown };
+  const saved = g.chrome;
+  g.chrome = { storage: { local } };
+  try {
+    await f();
+  } finally {
+    g.chrome = saved;
+  }
+};
 
 test("local and private-network hosts are private", () => {
   for (const host of [
@@ -105,4 +127,67 @@ test("a page's storage key hides its address and ignores the fragment", async ()
   assert.match(key, /^[0-9a-f]{24}$/);
   assert.equal(await pageRangesKey("https://example.com/standings?year=2026#east"), key);
   assert.notEqual(await pageRangesKey("https://example.com/standings?year=2025"), key);
+});
+
+// ── Providers ───────────────────────────────────────────────────────────────
+
+const OPENROUTER = {
+  ...DEFAULT_SETTINGS,
+  provider: "openrouter" as const,
+  openrouterApiKey: "sk-or-example",
+  openrouterModel: "nace-ai/drex-max",
+  openrouterMaxQuestions: 16,
+};
+
+test("OpenRouter settings come back from storage as they were saved", async () => {
+  await withStorage({}, async () => {
+    await saveSettings(OPENROUTER);
+    assert.deepEqual(await loadSettings(), OPENROUTER);
+  });
+});
+
+test("settings saved before OpenRouter existed load with Gemini Decision 1 and no question limit", async () => {
+  await withStorage({ settings: { provider: "jev", typesafeApiKey: "ts_example" } }, async () => {
+    const s = await loadSettings();
+    assert.equal(s.provider, "jev");
+    assert.equal(s.openrouterApiKey, "");
+    assert.equal(s.openrouterModel, "google/gemini-decision-1");
+    assert.equal(s.openrouterMaxQuestions, null);
+  });
+});
+
+test("the OpenRouter config carries the key, the model id, and the question limit", () => {
+  assert.deepEqual(providerConfig(OPENROUTER, "install"), {
+    provider: "openrouter",
+    apiKey: "sk-or-example",
+    model: "nace-ai/drex-max",
+    maxQuestions: 16,
+  });
+});
+
+test("without a question limit, the OpenRouter config leaves maxQuestions out", () => {
+  assert.deepEqual(providerConfig({ ...OPENROUTER, openrouterMaxQuestions: null }, "install"), {
+    provider: "openrouter",
+    apiKey: "sk-or-example",
+    model: "nace-ai/drex-max",
+  });
+});
+
+test("OpenRouter without a key has no config", () => {
+  assert.equal(providerConfig({ ...OPENROUTER, openrouterApiKey: "" }, "install"), null);
+});
+
+test("an empty OpenRouter model id falls back to Gemini Decision 1", () => {
+  assert.equal(
+    (providerConfig({ ...OPENROUTER, openrouterModel: "" }, "install") as { model: string } | null)?.model,
+    "google/gemini-decision-1",
+  );
+});
+
+test("the other providers' configs are unchanged by the OpenRouter fields", () => {
+  assert.deepEqual(providerConfig({ ...OPENROUTER, provider: "jev", typesafeApiKey: "ts_k" }, "i"), {
+    provider: "jev",
+    apiKey: "ts_k",
+  });
+  assert.deepEqual(providerConfig({ ...OPENROUTER, provider: "hosted" }, "i"), { provider: "hosted", installId: "i" });
 });
