@@ -42,6 +42,10 @@ The receiver is the provider that you select on the options page:
   own TypeSafe key.
 - **Clef** sends requests from your browser to `api.cloudflare.com` with
   your own Cloudflare account id and API token.
+- **OpenRouter** sends requests from your browser to `openrouter.ai` with
+  your own OpenRouter key. OpenRouter passes them on to the company that
+  serves the model you chose, so the table text goes to both, under their
+  own privacy policies.
 
 With your own key, the author receives nothing. The extension has no
 analytics, telemetry, or crash reporting.
@@ -67,8 +71,12 @@ these permissions:
 - `activeTab`, so that the toolbar popup can read the current tab's address
   and show the switch for that site.
 - Host access to `api.practicaldata.dev`, `api.typesafe.ai`, and
-  `api.cloudflare.com`, the three providers. The extension makes no other
+  `api.cloudflare.com`, three of the providers. The extension makes no other
   network requests.
+- Optional host access to `openrouter.ai`. Chrome asks for it when you save
+  the options with **OpenRouter** selected. It's optional so that an update
+  doesn't ask everyone who already has the extension to accept a new
+  permission before it works again.
 
 Only the service worker and the extension's own pages read your API key.
 The content script never reads settings, and web pages cannot read extension
@@ -94,7 +102,7 @@ npm run build
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Select **Load unpacked** and choose the `dist/` folder.
-3. On the options page, select **Jev** or **Clef**, paste your own key,
+3. On the options page, select **Jev**, **Clef**, or **OpenRouter**, paste your own key,
    and select **Test**. The free endpoint accepts only the store build, so
    an unpacked build needs a key.
 

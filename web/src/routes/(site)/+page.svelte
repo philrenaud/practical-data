@@ -169,7 +169,8 @@
     </ol>
     <ul>
       <li>
-        If you bring your own Jev or Clef key, the extension sends the data to the provider directly. If not, it sends
+        If you bring your own Jev or Clef key, the extension sends the data to the provider directly. With an OpenRouter
+        key, it goes to OpenRouter, which passes it on to whoever serves the model you picked. Without a key, it sends
         it to an intermediary Cloudflare worker with a (daily limited, but these things are pretty cheap!) Jev API key.
         I don't retain anything either way (<a href="/privacy">Privacy policy</a>)
       </li>
@@ -185,8 +186,8 @@
     <div class="open-head">
       <h2 id="open-title">Open Source (MIT)</h2>
       <p>
-        You can Bring Your Own Key (BYOK) for Jev or Clef, or use the extension without a key (with a usage-limited free
-        endpoint). System one models are pretty cheap :)
+        You can Bring Your Own Key (BYOK) for Jev, Clef or OpenRouter, or use the extension without a key (with a
+        usage-limited free endpoint). System one models are pretty cheap :)
       </p>
     </div>
     <div class="terminal" role="group" aria-label="Run the test suite">
@@ -224,7 +225,8 @@
       </li>
       <li>
         It works without a key. To use your own, paste a <a href="https://typesafe.ai">TypeSafe</a> or
-        <a href="https://developers.cloudflare.com/workers-ai/models/clef/">Clef</a> API key on the options page.
+        <a href="https://developers.cloudflare.com/workers-ai/models/clef/">Clef</a> API key on the options page, or an
+        <a href="https://openrouter.ai">OpenRouter</a> key for any decision model it serves.
       </li>
     </ol>
   </section>
