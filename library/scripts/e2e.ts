@@ -710,6 +710,37 @@ try {
   await page.emulateMedia({ colorScheme: "light" });
   console.log("✓ repaint");
 
+  // The script-tag build lists the palettes and gives a picker their colors.
+  const exported = await page.evaluate(() => {
+    const { DEFAULT_PALETTE, PALETTES, isPaletteId, paletteStops } = window.PracticalData;
+    return {
+      ids: Object.keys(PALETTES),
+      calm: PALETTES.calm,
+      fallback: DEFAULT_PALETTE,
+      known: [isPaletteId("teal"), isPaletteId("neon"), isPaletteId(undefined)],
+      stops: paletteStops("calm"),
+      dark: paletteStops("calm", "dark").length,
+      // The bar on the header of the first table's battery column, where higher is better.
+      bar: getComputedStyle(document.querySelector("#runtime thead th:nth-child(3)")!).backgroundImage,
+    };
+  });
+  assert.deepEqual(
+    { ...exported, stops: null, bar: null },
+    {
+      ids: ["brewer", "calm", "earth", "vivid", "teal", "colorblind"],
+      calm: { label: "Calm", note: "Rose and green; middling values stay plain" },
+      fallback: "calm",
+      known: [true, false, false],
+      stops: null,
+      dark: 9,
+      bar: null,
+    },
+    "the palettes on the global",
+  );
+  // A swatch drawn from `paletteStops` has the colors the page was painted with.
+  assert.deepEqual(exported.stops, exported.bar.match(/rgb\(\d+, \d+, \d+\)/g), "a swatch differs from a header's bar");
+  console.log("✓ palettes");
+
   assert.deepEqual(errors, [], "the page logged errors");
   await page.close();
 } finally {

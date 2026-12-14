@@ -78,15 +78,25 @@ export const schemeTint = (e: ColumnEncoding, palette: PaletteId, t: number, dar
   return dark ? { color: single(1), weight: 0.2 + 0.8 * t } : { color: single(t), weight: 1 };
 };
 
+/** `n` positions from 0 to 1, evenly spaced. */
+const steps = (n: number): number[] => Array.from({ length: n }, (_, i) => i / (n - 1));
+
+/**
+ * Gradient stops of a diverging palette, from its worst color to its best.
+ * A fading palette passes through `mid`, which stands for the page.
+ */
+export const divergingStops = (palette: PaletteId, dark: boolean, mid: Rgb, n = 9): Rgb[] =>
+  steps(n).map((t) => overMid(divergingTint(palette, t, dark), mid));
+
 /**
  * Gradient stops for a legend, from the low value to the high value, before
  * polarity. A fading scheme passes through `mid`, which stands for the page.
  */
 export const legendStops = (e: ColumnEncoding, palette: PaletteId, dark: boolean, mid: Rgb, n = 9): Rgb[] => {
-  const at = Array.from({ length: n }, (_, i) => i / (n - 1));
+  const at = steps(n);
   if (e.kind === "ordinal") return at.map(ORDINAL);
   if (isTemperature(e)) return at.map((t) => overMid(temperatureTint(t, dark), mid));
   if (e.polarity === "neutral") return at.map(SEQUENTIAL);
-  const stops = at.map((t) => overMid(divergingTint(palette, t, dark), mid));
+  const stops = divergingStops(palette, dark, mid, n);
   return e.polarity === "lower_is_better" ? stops.reverse() : stops;
 };

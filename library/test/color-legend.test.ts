@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describeColumn, legendText, withUnit, type Legend } from "../src/color/legend.ts";
+import { describeColumn, legendText, paletteStops, withUnit, type Legend } from "../src/color/legend.ts";
+import { PALETTES, type PaletteId } from "../src/color/palettes.ts";
 import type { ColumnEncoding } from "../src/types.ts";
 
 const evidence = {
@@ -184,4 +185,34 @@ test("a header over several shaded columns names each one", () => {
     ]),
     "Price shaded: lower is better, log scale, from $0.01 to $2. Battery shaded: higher is better, linear scale, from 24 h to 33 h.",
   );
+});
+
+test("a palette's swatch runs from its worst color to its best", () => {
+  // Calm has two end colors, and its middle fades to a stand-in for the page.
+  const calm = paletteStops("calm");
+  assert.equal(calm.length, 9);
+  assert.deepEqual([calm[0], calm[4], calm[8]], ["rgb(209, 73, 91)", "rgb(233, 230, 223)", "rgb(42, 157, 111)"]);
+  const dark = paletteStops("calm", "dark");
+  assert.deepEqual([dark[0], dark[4], dark[8]], ["rgb(234, 100, 118)", "rgb(58, 56, 64)", "rgb(60, 184, 130)"]);
+  // Vivid passes through a color of its own.
+  const vivid = paletteStops("vivid");
+  assert.deepEqual([vivid[0], vivid[4], vivid[8]], ["rgb(239, 68, 68)", "rgb(252, 211, 77)", "rgb(34, 197, 94)"]);
+});
+
+test("a swatch has the colors of the legend of a column where higher is better", () => {
+  const e: ColumnEncoding = {
+    kind: "quantitative",
+    col: 1,
+    header: "Battery",
+    polarity: "higher_is_better",
+    transform: "linear",
+    unit: "h",
+    domain: [24, 33],
+    values: [],
+    group: null,
+    evidence,
+  };
+  for (const id of Object.keys(PALETTES) as PaletteId[])
+    for (const scheme of ["light", "dark"] as const)
+      assert.deepEqual(paletteStops(id, scheme), describeColumn(e, id, { dark: scheme === "dark" }).stops, id);
 });

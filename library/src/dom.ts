@@ -15,6 +15,9 @@ import { extractTable, transposeExtracted, type ExtractedTable } from "./dom/ext
 import { carries, paintTable, unpaintTable, type Paint } from "./dom/paint.ts";
 import type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
+// For a palette picker: the ids with a label and a note for each, and the colors of a swatch.
+export { paletteStops } from "./color/legend.ts";
+export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
 export type { PaletteId } from "./color/palettes.ts";
 export type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
