@@ -68,6 +68,10 @@
   Each cell is how many checks a model missed, out of how many it faced, across all {c.corpus.pages} pages of the eval. That
   includes the synthetic pages this site doesn't show. The models are sorted by how many they missed in total.
 </p>
+<p>
+  This is a small eval about one job, which is shading tables. For a much broader benchmark of these models and many
+  more, see <a href="https://decisionbench.ai/">DecisionBench</a>.
+</p>
 
 <!--
   The cells hold only the text in fixtures/model-comparison.json, which is the
@@ -119,7 +123,8 @@
 <p>
   Not every miss here costs the same. When a model says neutral for a column that has a better end, the column gets one
   hue and you lose a little. When it gets the direction backwards, the worst values get the good color. The last column
-  is the reverse of the first, where a model picked a better end for a column that doesn't have one.
+  is the reverse of the first, where a model picked a better end for a column that doesn't have one. Each count is out
+  of the direction checks that model faced.
 </p>
 <div class="scroll-x">
   <table
@@ -136,18 +141,16 @@
       {#each directions.rows as r, ri (ri)}
         <tr>
           {#each r as cell, ci (ci)}
-            {#if ci === 0}<th scope="row"><span class="name">{cell}</span></th>{:else}<td class="num">{cell}</td>{/if}
+            {#if ci === 0}<th scope="row"><span class="name">{cell}</span></th>{:else}<td
+                class="num"
+                data-of={c.models[ri]?.kinds.polarity.total}>{cell}</td
+              >{/if}
           {/each}
         </tr>
       {/each}
     </tbody>
   </table>
 </div>
-{#if directions.rows.length < c.models.length}
-  <p class="muted small">
-    The other {c.models.length - directions.rows.length} models passed every direction check they faced.
-  </p>
-{/if}
 
 <h2>Caveats</h2>
 <ul class="caveats">
@@ -255,10 +258,6 @@
     display: grid;
     gap: 8px;
     max-width: 70ch;
-  }
-  .small {
-    font-size: 14px;
-    margin-top: 24px;
   }
   @media (max-width: 600px) {
     .models :is(thead, tbody) th:first-child {

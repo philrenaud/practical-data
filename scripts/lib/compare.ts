@@ -176,17 +176,15 @@ export const missesTable = (models: readonly ModelRow[]): DisplayTable => ({
   ]),
 });
 
-/** Returns the polarity misses of each model that has one, by what the model answered. */
+/** Returns the polarity misses of each model, by what the model answered. */
 export const directionsTable = (models: readonly ModelRow[]): DisplayTable => ({
   id: "directions",
   title: "Direction checks missed by each decision model",
   headers: ["Model", "Said neutral", "Got it backwards", "Picked a direction for a neutral column"],
-  rows: models
-    .filter((m) => m.polarityMisses.neutral + m.polarityMisses.opposite + m.polarityMisses.unexpected > 0)
-    .map((m) => [
-      m.name,
-      String(m.polarityMisses.neutral),
-      String(m.polarityMisses.opposite),
-      String(m.polarityMisses.unexpected),
-    ]),
+  rows: models.map((m) => [
+    m.name,
+    String(m.polarityMisses.neutral),
+    String(m.polarityMisses.opposite),
+    String(m.polarityMisses.unexpected),
+  ]),
 });

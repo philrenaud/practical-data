@@ -1131,6 +1131,24 @@
    ],
    "rows": [
     [
+     "Jev",
+     "0",
+     "0",
+     "0"
+    ],
+    [
+     "Jev 1.14",
+     "0",
+     "0",
+     "0"
+    ],
+    [
+     "Gemini Decision 1",
+     "0",
+     "0",
+     "0"
+    ],
+    [
      "d1.2-ultra",
      "3",
      "0",
@@ -1202,6 +1220,9 @@
        37
       ],
       "values": [
+       0,
+       0,
+       0,
        3,
        5,
        3,
@@ -1216,8 +1237,8 @@
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.2,
-        "lower_is_better": 0.79,
+        "higher_is_better": 0.15,
+        "lower_is_better": 0.84,
         "neutral": 0.01
        },
        "log": null,
@@ -1236,6 +1257,9 @@
        11
       ],
       "values": [
+       0,
+       0,
+       0,
        0,
        0,
        0,
@@ -1270,6 +1294,9 @@
        1
       ],
       "values": [
+       0,
+       0,
+       0,
        0,
        0,
        0,

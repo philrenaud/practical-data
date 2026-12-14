@@ -205,14 +205,16 @@ test("the misses table has one row of display text per model: misses by kind, th
   });
 });
 
-test("the directions table lists only the models with a polarity miss", () => {
+test("the directions table has a row for every model", () => {
   assert.deepEqual(directionsTable(rows), {
     id: "directions",
     title: "Direction checks missed by each decision model",
     headers: ["Model", "Said neutral", "Got it backwards", "Picked a direction for a neutral column"],
     rows: [
+      ["Sprocket", "0", "0", "0"],
       ["Flywheel", "2", "1", "0"],
       ["Gratis", "0", "0", "1"],
+      ["Unpriced", "0", "0", "0"],
     ],
   });
 });
