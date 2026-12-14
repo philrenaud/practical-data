@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { placeOrder } from "../../src/core/order.ts";
-import { profileTable, type CategoricalProfile } from "../../src/core/profile.ts";
+import { profileTable, type CategoricalProfile } from "../../library/src/read/profile.ts";
 import type { PageSnapshot } from "../../src/core/types.ts";
 
 /** One label column, with the hand label that scores it. */

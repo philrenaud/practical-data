@@ -1,7 +1,7 @@
 /** Message types for the content script, the popup, and the service worker. */
 import type { FlagReport } from "../api/flag.ts";
 import type { PageJudgment, PageSnapshot } from "../core/types.ts";
-import type { Orientation } from "../core/orient.ts";
+import type { Orientation } from "../../library/src/read/orient.ts";
 import type { PageRanges } from "../core/range.ts";
 import type { Palette } from "../core/scale.ts";
 import type { FlagCapture } from "./flags.ts";

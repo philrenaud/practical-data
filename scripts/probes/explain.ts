@@ -5,7 +5,7 @@
  *   node scripts/probes/explain.ts <slug> <tableId> <header>
  */
 import { readFile } from "node:fs/promises";
-import { profileTable } from "../../src/core/profile.ts";
+import { profileTable } from "../../library/src/read/profile.ts";
 import type { PageSnapshot } from "../../src/core/types.ts";
 import { categoricalQuestions, categoricalState } from "../../src/decide/questions.ts";
 import { jev } from "../../src/decide/model.ts";
