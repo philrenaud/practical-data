@@ -1,0 +1,573 @@
+{
+ "generated": "2026-12-14",
+ "corpus": {
+  "pages": 60,
+  "checks": 949
+ },
+ "models": [
+  {
+   "id": "jev-latest",
+   "name": "Jev",
+   "vendor": "TypeSafe",
+   "via": "typesafe",
+   "pricePerMTok": 0.042,
+   "isDefault": true,
+   "kinds": {
+    "detect": {
+     "ok": 578,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 289,
+     "total": 289
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 15,
+     "total": 16
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 10,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 0,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 481,
+   "inputTokens": 1100129,
+   "failedTables": 0
+  },
+  {
+   "id": "typesafe/jev-1.14",
+   "name": "Jev 1.14",
+   "vendor": "TypeSafe",
+   "via": "openrouter",
+   "pricePerMTok": 0.042,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 577,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 289,
+     "total": 289
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 15,
+     "total": 16
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 10,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 0,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 481,
+   "inputTokens": 1110033,
+   "failedTables": 0
+  },
+  {
+   "id": "google/gemini-decision-1",
+   "name": "Gemini Decision 1",
+   "vendor": "Google",
+   "via": "openrouter",
+   "pricePerMTok": 0.1,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 573,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 289,
+     "total": 289
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 11,
+     "total": 11
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 0,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 471,
+   "inputTokens": 885340,
+   "failedTables": 0
+  },
+  {
+   "id": "liquid/d1.2-ultra",
+   "name": "d1.2-ultra",
+   "vendor": "LiquidAI",
+   "via": "openrouter",
+   "pricePerMTok": null,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 574,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 286,
+     "total": 289
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 11,
+     "total": 12
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 3,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 468,
+   "inputTokens": 808933,
+   "failedTables": 0
+  },
+  {
+   "id": "perplexity/pplx-decider-v1.2",
+   "name": "Decider V1.2",
+   "vendor": "Perplexity",
+   "via": "openrouter",
+   "pricePerMTok": 0.02,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 573,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 284,
+     "total": 289
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 11,
+     "total": 11
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 5,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 471,
+   "inputTokens": 867553,
+   "failedTables": 0
+  },
+  {
+   "id": "perplexity/pplx-decider-v1.3:free",
+   "name": "Decider V1.3 (free)",
+   "vendor": "Perplexity",
+   "via": "openrouter",
+   "pricePerMTok": 0,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 572,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 286,
+     "total": 289
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 11,
+     "total": 12
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 3,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 473,
+   "inputTokens": 849245,
+   "failedTables": 0
+  },
+  {
+   "id": "baseten/bison-1",
+   "name": "Bison 1",
+   "vendor": "Baseten",
+   "via": "openrouter",
+   "pricePerMTok": 0.1,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 571,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 285,
+     "total": 288
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 10,
+     "total": 11
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 3,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 473,
+   "inputTokens": 972428,
+   "failedTables": 0
+  },
+  {
+   "id": "microsoft/microsoft-decision-1.1",
+   "name": "Microsoft-Decision-1.1",
+   "vendor": "Microsoft",
+   "via": "openrouter",
+   "pricePerMTok": 0.042,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 571,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 286,
+     "total": 289
+    },
+    "transform": {
+     "ok": 26,
+     "total": 27
+    },
+    "order": {
+     "ok": 11,
+     "total": 11
+    },
+    "aggregates": {
+     "ok": 15,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 2,
+    "opposite": 0,
+    "unexpected": 1
+   },
+   "requests": 484,
+   "inputTokens": 876330,
+   "failedTables": 0
+  },
+  {
+   "id": "heygen/heygen-decision-1-turbo",
+   "name": "HeyGen Decision 1 Turbo",
+   "vendor": "HeyGen",
+   "via": "openrouter",
+   "pricePerMTok": 0.09,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 567,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 282,
+     "total": 284
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 11,
+     "total": 12
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 0,
+    "opposite": 2,
+    "unexpected": 0
+   },
+   "requests": 480,
+   "inputTokens": 3361595,
+   "failedTables": 0
+  },
+  {
+   "id": "clef-2",
+   "name": "Clef 2",
+   "vendor": "Cloudflare",
+   "via": "workers-ai",
+   "pricePerMTok": 0.24,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 564,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 267,
+     "total": 283
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 11,
+     "total": 11
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 5,
+    "opposite": 11,
+    "unexpected": 0
+   },
+   "requests": 477,
+   "inputTokens": 1080518,
+   "failedTables": 0
+  },
+  {
+   "id": "clef",
+   "name": "Clef",
+   "vendor": "Cloudflare",
+   "via": "workers-ai",
+   "pricePerMTok": 0.24,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 575,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 252,
+     "total": 289
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 13,
+     "total": 14
+    },
+    "aggregates": {
+     "ok": 16,
+     "total": 16
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 37,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 480,
+   "inputTokens": 1077578,
+   "failedTables": 0
+  },
+  {
+   "id": "openai/gpt-6-luna-decisions",
+   "name": "GPT-6 Luna Decisions",
+   "vendor": "OpenAI",
+   "via": "openrouter",
+   "pricePerMTok": 0.1,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 551,
+     "total": 580
+    },
+    "polarity": {
+     "ok": 259,
+     "total": 267
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 10,
+     "total": 11
+    },
+    "aggregates": {
+     "ok": 15,
+     "total": 16
+    },
+    "shared": {
+     "ok": 8,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 9,
+     "total": 10
+    }
+   },
+   "polarityMisses": {
+    "neutral": 8,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 485,
+   "inputTokens": 1139174,
+   "failedTables": 3
+  }
+ ],
+ "failed": [
+  {
+   "id": "clef-flash",
+   "name": "Clef Flash",
+   "reason": "My Cloudflare account ran out of its free daily Workers AI allocation partway through the run."
+  },
+  {
+   "id": "nace-ai/drex-max",
+   "name": "Nace.AI Drex Max",
+   "reason": "It takes at most 16 questions per request, and the OpenRouter provider sends up to 64."
+  }
+ ]
+}
