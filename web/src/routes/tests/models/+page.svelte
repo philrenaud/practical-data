@@ -61,8 +61,8 @@
 
 <h1>Comparing decision models</h1>
 <p class="lede-docs">
-  Jev is the default, but the extension can put the same questions to other decision models. On {date} I ran the eval behind
-  these pages with {c.models.length} of them.
+  Jev is the default. The extension can also use Cloudflare's Clef, and the library can use any of these models that's
+  on OpenRouter. On {date} I ran the eval behind these pages with {c.models.length} of them.
 </p>
 <p>
   Each cell is how many checks a model missed, out of how many it faced, across all {c.corpus.pages} pages of the eval. That
@@ -192,8 +192,8 @@
   }
   /* Shaded cells need room on both sides of the number. */
   .models .num {
-    padding-right: 10px;
-    padding-left: 10px;
+    padding-right: 8px;
+    padding-left: 8px;
   }
   .models thead th {
     padding-bottom: 10px;
@@ -237,6 +237,8 @@
   }
   .models td[data-of]::after {
     content: " of " attr(data-of);
+    font-size: 0.86em;
+    letter-spacing: -0.02em;
     color: color-mix(in srgb, currentColor 55%, transparent);
   }
   .models td.none::after {
