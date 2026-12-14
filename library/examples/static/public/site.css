@@ -1,0 +1,435 @@
+/* Marrow Bay Transit, an invented agency. Hand-written, no framework. */
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f3f0e8, #0e1116);
+  --panel: light-dark(#fbf9f4, #151a21);
+  --ink: light-dark(#12161d, #e9e6de);
+  --muted: light-dark(#5a606b, #9aa1ad);
+  --rule: light-dark(#d6d1c4, #2b323c);
+  --line: light-dark(#1f3fd1, #8ea4ff);
+  --signal: #ffc81a;
+  --on-signal: #14181f;
+
+  --display: Futura, "Century Gothic", "Avenir Next", "Trebuchet MS", sans-serif;
+  --text: "Avenir Next", Avenir, "Century Gothic", "Trebuchet MS", "Gill Sans", sans-serif;
+  --mono: "SF Mono", Menlo, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 64rem);
+  margin-inline: auto;
+}
+
+/* ── Masthead ─────────────────────────────────────────────────────────── */
+
+.masthead {
+  padding-top: 1.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font: 700 0.95rem/1 var(--display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+/* The roundel: a ring with a bar through it, drawn with two gradients. */
+.roundel {
+  flex: none;
+  width: 2.1rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--signal), var(--signal)) center / 140% 26% no-repeat,
+    radial-gradient(closest-side, var(--paper) 58%, var(--line) 60%);
+}
+
+/* The navigation is a route diagram: a line, and a stop for each page. */
+.stops {
+  display: flex;
+  gap: clamp(1.5rem, 6vw, 4rem);
+  margin: 1.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 5px solid var(--line);
+}
+.stops a {
+  position: relative;
+  display: block;
+  min-height: 2.75rem;
+  padding-top: 1.1rem;
+  font: 600 0.8rem/1.2 var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--muted);
+}
+.stops a::before {
+  content: "";
+  position: absolute;
+  top: -0.6rem;
+  left: 0;
+  width: 0.95rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 4px solid var(--line);
+}
+.stops a:hover {
+  color: var(--ink);
+}
+.stops a[aria-current="page"] {
+  color: var(--ink);
+}
+.stops a[aria-current="page"]::before {
+  background: var(--signal);
+  border-color: var(--ink);
+}
+
+/* ── Title ────────────────────────────────────────────────────────────── */
+
+.title {
+  padding: clamp(2rem, 6vw, 4rem) 0 clamp(1.5rem, 4vw, 2.5rem);
+}
+.kicker {
+  margin: 0 0 0.9rem;
+  font: 600 0.78rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--line);
+}
+h1 {
+  margin: 0;
+  max-width: 16ch;
+  font: 700 clamp(2.3rem, 8vw, 5rem) / 0.98 var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 38rem;
+  margin: 1.5rem 0 0;
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+.lede code,
+.note code {
+  font: 0.88em var(--mono);
+  color: var(--ink);
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────── */
+
+.controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1.25rem 2rem;
+  align-items: end;
+  margin: 0;
+  padding: 1.1rem 1.25rem 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-left: 6px solid var(--signal);
+}
+.controls fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.controls legend,
+.controls .label {
+  display: block;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font: 600 0.7rem/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The switch is a checkbox drawn as a track and a thumb. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.switch input {
+  appearance: none;
+  flex: none;
+  width: 3.25rem;
+  height: 1.9rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: var(--rule);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  position: relative;
+}
+.switch input::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: translate 140ms ease-out;
+}
+.switch input:checked {
+  background: var(--signal);
+}
+.switch input:checked::before {
+  translate: 1.35rem 0;
+  background: var(--on-signal);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.swatches label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.swatches input,
+.segments input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.swatches .chip {
+  display: block;
+  height: 1.6rem;
+  border: 2px solid transparent;
+  outline: 1px solid var(--rule);
+  outline-offset: -1px;
+}
+.swatches .name {
+  display: block;
+  margin-top: 0.3rem;
+  font: 0.72rem/1.15 var(--text);
+  color: var(--muted);
+}
+.swatches input:checked ~ .chip {
+  border-color: var(--ink);
+  outline-color: var(--ink);
+}
+.swatches input:checked ~ .name {
+  color: var(--ink);
+  font-weight: 600;
+}
+.swatches input:focus-visible ~ .chip,
+.segments input:focus-visible ~ span {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.segments {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+}
+.segments label {
+  position: relative;
+  cursor: pointer;
+}
+.segments span {
+  display: grid;
+  place-items: center;
+  min-width: 3.6rem;
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  font: 600 0.78rem/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.segments label + label span {
+  border-left: 2px solid var(--ink);
+}
+.segments input:checked ~ span {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 0.75rem 0 0;
+  font: 0.78rem/1.4 var(--mono);
+  color: var(--muted);
+}
+.status[data-state="error"] {
+  color: light-dark(#b3261e, #ff8a80);
+}
+
+/* ── Sections and tables ──────────────────────────────────────────────── */
+
+section {
+  padding-top: clamp(2.5rem, 7vw, 4.5rem);
+}
+.sign {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin: 0 0 0.6rem;
+  font: 700 clamp(1.35rem, 3.6vw, 1.9rem) / 1.1 var(--display);
+  letter-spacing: -0.01em;
+}
+.sign .platform {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  padding: 0 0.4rem;
+  translate: 0 -0.15rem;
+  background: var(--signal);
+  color: var(--on-signal);
+  font: 700 1rem/1 var(--mono);
+}
+.note {
+  max-width: 40rem;
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
+/* A wide table scrolls inside its own box, so the page never scrolls sideways. */
+.scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-top: 3px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.7rem 0.9rem;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--rule);
+}
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+thead th {
+  padding-block: 0.75rem 0.85rem;
+  vertical-align: bottom;
+  font: 600 0.7rem/1.25 var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: normal;
+  color: var(--muted);
+}
+td {
+  font: 0.92rem/1.3 var(--mono);
+}
+th:first-child,
+td:first-child,
+.text {
+  text-align: left;
+}
+tbody th {
+  font: 600 1rem/1.3 var(--text);
+}
+td.text {
+  font: 1rem/1.3 var(--text);
+}
+
+/* A route number, as it would be on the front of the bus. */
+.route {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border-radius: 0.8rem;
+  background: var(--c, var(--line));
+  color: #fff;
+  font: 700 0.82rem/1 var(--display);
+  letter-spacing: 0.02em;
+}
+
+.fine {
+  margin: 0.6rem 0 0;
+  font: 0.74rem/1.4 var(--mono);
+  color: var(--muted);
+}
+
+footer {
+  margin-top: clamp(3rem, 8vw, 5rem);
+  padding: 1.5rem 0 3rem;
+  border-top: 5px solid var(--line);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+footer p {
+  max-width: 40rem;
+  margin: 0;
+}
+
+@media (max-width: 46rem) {
+  .controls {
+    grid-template-columns: 1fr auto;
+  }
+  .controls .palette {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .swatches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem 0.4rem;
+  }
+  th,
+  td {
+    padding-inline: 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch input::before {
+    transition: none;
+  }
+}
