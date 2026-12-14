@@ -5,7 +5,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { getReader } from "./reader.svelte.ts";
-  import { shading } from "./shading.ts";
+  import { shading } from "./shading.svelte.ts";
 
   const { children }: { children: Snippet } = $props();
   const reader = getReader();

@@ -24,10 +24,14 @@ ship. If you change the library, run `npm run build` in `library/` and reload.
   `createHandler`. The key comes from `$app/env/private`, which only server
   code can import, so it never reaches the browser. SvelteKit 3 asks you to
   declare each variable first, and [`src/env.ts`](src/env.ts) does that.
-- [`src/lib/shading.ts`](src/lib/shading.ts) is the attachment. It calls
-  `shade()` for every table inside an element and `unshade()` when the element
-  goes away. It keeps the judgment, so a change of palette or theme repaints
-  without another request.
+- [`src/lib/shading.svelte.ts`](src/lib/shading.svelte.ts) is the
+  attachment. It calls `shade()` for every table inside an element and keeps
+  what that returns. When the palette or the theme changes, it calls
+  `repaint()`, which paints from the judgment the page already has, so there
+  is no second request. When the element goes away, it calls `unshade()`.
+- [`src/lib/Controls.svelte`](src/lib/Controls.svelte) builds the palette
+  picker from the library's `PALETTES` and `paletteStops()`, so the swatches
+  show the colors the tables get.
 - [`src/routes/plain/+page.server.ts`](src/routes/plain/+page.server.ts)
   calls `judge` and `cellStyles` and sends the colors as HTML. That page has
   `csr = false`, so it ships no JavaScript.

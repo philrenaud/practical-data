@@ -4,7 +4,11 @@
  * the keyboard, that each shaded header has its legend as a description,
  * that unshading leaves no trace, and that the `data-pd` attributes of the
  * fourth table are honored. Runs again with forced colors, where the browser
- * drops the shading. The model answers from test/recordings.
+ * drops the shading. Then, on a page of its own, checks that text is read
+ * as written under `text-transform`, that a handle from `shade` acts only on
+ * its own paint, that `repaint` follows a theme change without a request,
+ * and that the script-tag build exports the palettes. The model answers
+ * from test/recordings.
  * Screenshots go to artifacts/.
  */
 import assert from "node:assert/strict";
@@ -16,6 +20,8 @@ declare global {
   interface Window {
     /** The script-tag build. */
     readonly PracticalData: typeof import("../src/dom.ts");
+    /** A handle that a check keeps between two steps. */
+    kept?: import("../src/dom.ts").Shaded;
   }
 }
 
@@ -52,6 +58,9 @@ const phonesSent = {
 };
 /** Text that is only in the excluded columns and the excluded row of the fourth table. */
 const EXCLUDED = /Margin|Stock|Foldable|1,799|38%|47%|1,204|253 g/;
+
+/** The fills of the first table's measures in each color scheme, with the default palette. */
+const phoneFills: { light?: string[][]; dark?: string[][] } = {};
 
 const browser = await chromium.launch();
 try {
@@ -151,6 +160,7 @@ try {
       assert.notEqual(runtime[3]![1], runtime[1]![1]);
       // Server rendering is told the page color; the browser reads it. On this page they agree.
       assert.deepEqual(rendered, runtime, `${run}: server-rendered colors differ from the browser's`);
+      phoneFills[colorScheme] = runtime;
     }
 
     // A legend opens from a shaded header.
@@ -438,6 +448,305 @@ try {
     await page.close();
     console.log(`✓ ${run}`);
   }
+
+  // The checks below run once, on a page of their own, with tables they add to it.
+  const page = await browser.newPage({ viewport: { width: 900, height: 1100 } });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  /** The body of every request to an endpoint. */
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) sent.push(request.postData() ?? "");
+  });
+  await page.goto(`http://localhost:${PORT}/`);
+  await page.waitForFunction(() => {
+    const d = document.documentElement.dataset;
+    return d["runtime"] === "done" && d["global"] === "done" && d["hooks"] !== undefined;
+  });
+  sent.length = 0;
+  const add = (html: string) =>
+    page.evaluate((markup) => document.querySelector("main")!.insertAdjacentHTML("beforeend", markup), html);
+  const cells = (tag: string, row: readonly string[]) => row.map((text) => `<${tag}>${text}</${tag}>`).join("");
+  /** The phones table as markup, with an id of its own. */
+  const phonesHtml = (id: string) =>
+    `<table id="${id}"><caption>${phonesSent.title}</caption><thead><tr>${cells("th", phonesSent.headers)}</tr></thead>` +
+    `<tbody>${phonesSent.rows.map((row) => `<tr>${cells("td", row)}</tr>`).join("")}</tbody></table>`;
+
+  // Text is read as the author wrote it, whatever `text-transform` does to its case on screen.
+  await add(
+    `<style>
+      :is(#cased, #quirks) :is(th, caption) { text-transform: uppercase; }
+      :is(#cased, #quirks) td { text-transform: capitalize; }
+      #quirks .narrow { display: none; }
+    </style>` +
+      phonesHtml("cased") +
+      // What the extractor relies on `innerText` for: hidden sort keys, line breaks, blocks, and hidden cells.
+      `<table id="quirks">
+        <caption>Lines <span style="display: none">sorted </span>ridden</caption>
+        <thead><tr>
+          <th>Line<br />name</th>
+          <th>Weekday riders<sup><a href="#note">[1]</a></sup></th>
+          <th><button>Fare</button></th>
+          <th class="narrow">Short name</th>
+          <th>Straße <span style="visibility: hidden">▲</span></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><div>north</div><div>line</div></td>
+            <td><span style="display: none">0042</span>42 thousand</td>
+            <td>$2<sup>a</sup></td>
+            <td class="narrow">n</td>
+            <td>hauptstraße</td>
+          </tr>
+          <tr>
+            <td>east line</td>
+            <td><span style="display: none">0007</span>7 thousand</td>
+            <td>$3</td>
+            <td class="narrow">e</td>
+            <td>am ring</td>
+          </tr>
+          <tr>
+            <td>iPhone line</td>
+            <td><span style="display: none">0019</span>19 thousand</td>
+            <td>$4</td>
+            <td class="narrow">i</td>
+            <td>o'neil-weg</td>
+          </tr>
+        </tbody>
+      </table>`,
+  );
+  // The page does show the transformed text, so the check below is not vacuous.
+  assert.equal(await page.locator("#cased thead th:nth-child(2)").innerText(), "PRICE");
+  assert.equal(await page.locator("#cased tbody tr:nth-child(2) td:first-child").innerText(), "IPhone 18");
+  const [cased, quirks] = await page.evaluate(() => window.PracticalData.snapshot("#cased, #quirks"));
+  assert.deepEqual(cased, { ...phonesSent, id: "cased" }, "text-transform changed the text that is read");
+  assert.deepEqual(
+    quirks,
+    {
+      id: "quirks",
+      title: "Lines ridden",
+      headers: ["Line name", "Weekday riders", "Fare", "", "Straße"],
+      rows: [
+        ["north line", "42 thousand", "$2", "", "hauptstraße"],
+        ["east line", "7 thousand", "$3", "", "am ring"],
+        ["iPhone line", "19 thousand", "$4", "", "o'neil-weg"],
+      ],
+    },
+    "hidden text, line breaks, footnote marks or hidden cells are read differently",
+  );
+  // The model is sent the authored text, so the recorded answers match, and the legend names the column as written.
+  await page.evaluate(() => window.PracticalData.shade("#cased", { endpoint: "/api/shade" }));
+  assert.deepEqual((JSON.parse(sent[0] ?? "{}") as { tables?: unknown[] }).tables, [{ ...phonesSent, id: "cased" }]);
+  await page.locator("#cased").scrollIntoViewIfNeeded();
+  await page.hover("#cased thead th:nth-child(2)");
+  const legend = await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll("[data-pd-card]"), (host) => host.shadowRoot?.querySelector(".card.open"))
+      .find((card) => card != null)
+      ?.textContent?.trim(),
+  );
+  assert.match(
+    String(await legend.jsonValue()),
+    /^Price.*Lower is better/,
+    "the legend does not name the column as its author wrote it",
+  );
+  await page.mouse.move(0, 0);
+  console.log("✓ authored text");
+
+  // A handle from `shade` undoes its own paint and no later one.
+  await add(phonesHtml("twice"));
+  const handles = await page.evaluate(async () => {
+    const { shade, unshade } = window.PracticalData;
+    const table = document.querySelector<HTMLTableElement>("#twice")!;
+    const state = () =>
+      `${table.dataset["pdShaded"] ?? "unshaded"}, ${table.querySelectorAll("[style]").length} styled`;
+    const first = await shade(table, { endpoint: "/api/shade" });
+    const second = await shade(table, { judgment: first.judgment });
+    first.unshade();
+    const afterStale = state();
+    second.unshade();
+    const afterOwn = state();
+    // The function for a target still removes whatever is there, and a handle used after it does nothing.
+    const third = await shade(table, { judgment: first.judgment });
+    unshade("#twice");
+    const afterGlobal = state();
+    third.unshade();
+    return { afterStale, afterOwn, afterGlobal, judgment: first.judgment };
+  });
+  // Four shaded headers and four shaded cells in each of five rows.
+  assert.deepEqual(
+    { ...handles, judgment: null },
+    {
+      afterStale: "columns, 24 styled",
+      afterOwn: "unshaded, 0 styled",
+      afterGlobal: "unshaded, 0 styled",
+      judgment: null,
+    },
+    "a handle removed a later call's shading, or left its own",
+  );
+
+  // A call that is still waiting for its endpoint when a later call paints leaves that table to the later call.
+  const late = await page.evaluate(async (judgment) => {
+    const { shade } = window.PracticalData;
+    const [twice, cased] = ["#twice", "#cased"].map((id) => document.querySelector<HTMLTableElement>(id)!);
+    const fill = () => getComputedStyle(twice!.querySelector("tbody td:nth-child(2)")!).backgroundColor;
+    // The endpoint here is a stand-in that answers when it is told to, with the first judgment for both tables.
+    const { fetch } = window;
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const both = { ...judgment, tables: ["twice", "cased"].map((id) => ({ ...judgment.tables[0]!, id })) };
+    window.fetch = async () => {
+      await held;
+      return Response.json(both);
+    };
+    const slow = shade([twice!, cased!], { endpoint: "/api/held", palette: "vivid" });
+    const quick = await shade(twice!, { judgment });
+    const before = fill();
+    release();
+    const answered = await slow;
+    window.fetch = fetch;
+    const after = fill();
+    answered.unshade();
+    return {
+      kept: before === after,
+      // The slow call asked about both tables, and painted the one that no later call took.
+      judged: answered.judgment.tables.map((t) => t.id),
+      painted: answered.tables.map((t) => t.id),
+      twice: twice!.dataset["pdShaded"] ?? "unshaded",
+      cased: cased!.dataset["pdShaded"] ?? "unshaded",
+      quick: quick.tables.map((t) => t.id),
+    };
+  }, handles.judgment);
+  assert.deepEqual(
+    late,
+    {
+      kept: true,
+      judged: ["twice", "cased"],
+      painted: ["cased"],
+      twice: "columns",
+      cased: "unshaded",
+      quick: ["twice"],
+    },
+    "a call that was answered late painted over a later call, or its handle removed the later call's shading",
+  );
+  console.log("✓ handles");
+
+  // `repaint` paints a handle's tables again from the judgment it has, with the page's colors as they are now.
+  /** The background of every body cell of the table the checks shade twice. */
+  const fills = () =>
+    page.$$eval("#twice tbody tr", (rows) =>
+      rows.map((row) => Array.from(row.children, (cell) => getComputedStyle(cell).backgroundColor)),
+    );
+  const requests = sent.length;
+  await page.evaluate(async (judgment) => {
+    window.kept = await window.PracticalData.shade("#twice", { judgment });
+  }, handles.judgment);
+  assert.deepEqual(await fills(), phoneFills.light);
+  await page.emulateMedia({ colorScheme: "dark" });
+  const stale = await fills();
+  await page.evaluate(() => window.kept!.repaint());
+  assert.notDeepEqual(stale, phoneFills.dark, "the fills followed the theme without a repaint");
+  assert.deepEqual(await fills(), phoneFills.dark, "a repaint did not read the page's new colors");
+  // A palette given to `repaint` stays for the repaints after it. The table's own attribute is ahead of both.
+  const palettes = await page.evaluate(() => {
+    const table = document.querySelector<HTMLTableElement>("#twice")!;
+    const fill = () => getComputedStyle(table.querySelector("tbody tr:nth-child(4) td:nth-child(2)")!).backgroundColor;
+    const calm = fill();
+    window.kept!.repaint({ palette: "vivid" });
+    const vivid = fill();
+    window.kept!.repaint();
+    const kept = fill();
+    table.dataset["pdPalette"] = "teal";
+    window.kept!.repaint({ palette: "calm" });
+    const teal = fill();
+    delete table.dataset["pdPalette"];
+    window.kept!.repaint();
+    return {
+      vivid: vivid !== calm,
+      kept: kept === vivid,
+      teal: teal !== calm && teal !== vivid,
+      back: fill() === calm,
+    };
+  });
+  assert.deepEqual(palettes, { vivid: true, kept: true, teal: true, back: true }, "the palette of a repaint");
+  // The table is not read again. A repaint colors the cells that `shade` read by the values the judgment
+  // has, so new text changes nothing, a new row stays plain, and a removed row is no error.
+  const changed = await page.evaluate(() => {
+    const body = document.querySelector<HTMLTableSectionElement>("#twice tbody")!;
+    body.rows[3]!.cells[1]!.textContent = "$9,999";
+    body.append(body.rows[0]!.cloneNode(true));
+    body.rows[5]!.removeAttribute("style");
+    for (const cell of body.rows[5]!.cells) cell.removeAttribute("style");
+    const removed = body.rows[4]!;
+    removed.remove();
+    window.kept!.repaint();
+    const added = body.rows[4]!;
+    return {
+      added: added.querySelectorAll("[style]").length,
+      descriptions: document.querySelectorAll("#twice [aria-describedby]").length,
+    };
+  });
+  assert.deepEqual(changed, { added: 0, descriptions: 4 });
+  assert.deepEqual((await fills()).slice(0, 4), phoneFills.dark!.slice(0, 4), "a repaint read the table again");
+  // A handle whose paint is gone does not repaint: after a later call shaded the table, and after its own unshade.
+  const superseded = await page.evaluate(async (judgment) => {
+    const table = document.querySelector<HTMLTableElement>("#twice")!;
+    const fill = () => getComputedStyle(table.querySelector("tbody td:nth-child(2)")!).backgroundColor;
+    const later = await window.PracticalData.shade(table, { judgment, palette: "vivid" });
+    const before = fill();
+    window.kept!.repaint({ palette: "teal" });
+    const untouched = fill() === before;
+    // A repaint is the handle's own paint, so its unshade still removes it.
+    later.repaint({ palette: "earth" });
+    const repainted = fill() !== before;
+    later.unshade();
+    const cleared = table.querySelectorAll("[style]").length;
+    later.repaint();
+    window.kept!.repaint();
+    return { untouched, repainted, cleared, after: table.dataset["pdShaded"] ?? "unshaded" };
+  }, handles.judgment);
+  assert.deepEqual(
+    superseded,
+    { untouched: true, repainted: true, cleared: 0, after: "unshaded" },
+    "a handle repainted a table it no longer shades",
+  );
+  assert.equal(sent.length, requests, "a repaint asked the endpoint");
+  await page.emulateMedia({ colorScheme: "light" });
+  console.log("✓ repaint");
+
+  // The script-tag build lists the palettes and gives a picker their colors.
+  const exported = await page.evaluate(() => {
+    const { DEFAULT_PALETTE, PALETTES, isPaletteId, paletteStops } = window.PracticalData;
+    return {
+      ids: Object.keys(PALETTES),
+      calm: PALETTES.calm,
+      fallback: DEFAULT_PALETTE,
+      known: [isPaletteId("teal"), isPaletteId("neon"), isPaletteId(undefined)],
+      stops: paletteStops("calm"),
+      dark: paletteStops("calm", "dark").length,
+      // The bar on the header of the first table's battery column, where higher is better.
+      bar: getComputedStyle(document.querySelector("#runtime thead th:nth-child(3)")!).backgroundImage,
+    };
+  });
+  assert.deepEqual(
+    { ...exported, stops: null, bar: null },
+    {
+      ids: ["brewer", "calm", "earth", "vivid", "teal", "colorblind"],
+      calm: { label: "Calm", note: "Rose and green; middling values stay plain" },
+      fallback: "calm",
+      known: [true, false, false],
+      stops: null,
+      dark: 9,
+      bar: null,
+    },
+    "the palettes on the global",
+  );
+  // A swatch drawn from `paletteStops` has the colors the page was painted with.
+  assert.deepEqual(exported.stops, exported.bar.match(/rgb\(\d+, \d+, \d+\)/g), "a swatch differs from a header's bar");
+  console.log("✓ palettes");
+
+  assert.deepEqual(errors, [], "the page logged errors");
+  await page.close();
 } finally {
   await browser.close();
   server.kill();

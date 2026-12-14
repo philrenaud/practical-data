@@ -24,12 +24,11 @@ file in this folder as `TYPESAFE_API_KEY=...`. That file is git-ignored, and
 - [`worker.ts`](worker.ts) is the server. It mounts `createHandler` at
   `/api/shade` and hands every other request to the static files.
 - [`public/site.js`](public/site.js) calls `PracticalData.shade()` once with
-  the endpoint, then keeps the judgment it gets back. Changing the palette or
-  the theme repaints from that judgment, so the server is only asked once for
-  each page view.
+  the endpoint and keeps what it returns. When you change the palette or the
+  theme, it calls `repaint()` on that, which paints from the judgment the
+  page already has, so the server is only asked once for each page view. The
+  palette picker is built from `PracticalData.PALETTES` and `paletteStops()`,
+  so its swatches show the colors the tables get.
 - [`wrangler.jsonc`](wrangler.jsonc) has an `alias` block that points
   `practical-data` at `../../dist`, because the package isn't on npm yet. On
   your own site you would install the package and delete the alias.
-
-The script-tag build doesn't export the list of palettes, so `site.js` keeps
-its own copy for the picker.
