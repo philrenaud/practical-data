@@ -3,10 +3,14 @@
  *
  *   <article {@attach shading(() => ({ on, palette, scheme }))}>
  *
- * It shades every `table[data-shade]` in one call, so that tables holding
- * the same measure can share a scale. It repaints when the palette or the
- * color scheme changes and removes the shading when the element leaves the
- * page.
+ * It shades the tables that opted in with a `data-pd` attribute, in one
+ * call, so that tables holding the same measure can share a scale. It
+ * repaints when the palette or the color scheme changes and removes the
+ * shading when the element leaves the page.
+ *
+ * `shade` with no target finds `table[data-pd]` in the whole document. The
+ * attachment passes the same tables as elements, so that it only touches
+ * the ones inside its own element.
  */
 import { shade, type Judgment, type PaletteId, type Shaded } from "practical-data/dom";
 import type { Attachment } from "svelte/attachments";
@@ -38,7 +42,7 @@ const judgments = new Map<string, Judgment>();
 export const shading =
   (options: () => ShadingOptions): Attachment<HTMLElement> =>
   (container) => {
-    const tables = Array.from(container.querySelectorAll<HTMLTableElement>("table[data-shade]"));
+    const tables = Array.from(container.querySelectorAll<HTMLTableElement>("table[data-pd]"));
     const key = tables.map((table) => table.id).join(" ");
     /** Set while shading is on. Aborting it cancels a request that is still out. */
     let abort: AbortController | undefined;

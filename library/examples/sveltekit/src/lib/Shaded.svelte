@@ -1,5 +1,5 @@
 <!--
-  Shades every `table[data-shade]` inside it with the reader's settings, and
+  Shades every `table[data-pd]` inside it with the reader's settings, and
   reports what happened to the line under the controls.
 -->
 <script lang="ts">
