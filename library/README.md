@@ -66,17 +66,93 @@ dark themes work without extra configuration. If a fill would leave the text
 hard to read, the text color is changed too, to keep the contrast at 5:1 or
 better.
 
+### Choosing what gets shaded in your HTML
+
+You can leave the selector out and mark the tables in your markup instead.
+When `shade` gets no selector, it only shades tables that have a `data-pd`
+attribute. It doesn't read any other table, so adding the script to a page
+can't send a table to the model by accident.
+
+```html
+<table data-pd data-pd-palette="teal">
+  <colgroup>
+    <col span="4" />
+    <col data-pd="off" />
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Plan</th>
+      <th>Price</th>
+      <th data-pd="off">Our cost</th>
+      <th data-pd-legend="off">Seats</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- more rows -->
+    <tr data-pd="off">
+      <td>Total</td>
+      <!-- more cells -->
+    </tr>
+  </tbody>
+</table>
+```
+
+```ts
+await shade({ endpoint: "/api/shade" });
+```
+
+| Attribute              | Where you put it                                             | What it does                                                           |
+| ---------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `data-pd`              | `<table>`                                                    | Opts the table in, so `shade` with no selector shades it               |
+| `data-pd="off"`        | `<table>`, or any element around it                          | Leaves the table alone, even when your selector matches it             |
+| `data-pd="off"`        | A `<th>` in the header, a `<col>`, or a `<colgroup>`         | Leaves that column out                                                 |
+| `data-pd="off"`        | `<tr>`, `<thead>`, `<tbody>`                                 | Leaves those rows out                                                  |
+| `data-pd="off"`        | A `<td>`, or a `<th>` in the body                            | Treats that one cell as empty                                          |
+| `data-pd-palette`      | `<table>`                                                    | Picks the table's palette, ahead of the `palette` option               |
+| `data-pd-legend="off"` | `<table>`, `<th>`                                            | Shades as usual but doesn't open the legend, and keeps the header bar  |
+
+Anything you mark `data-pd="off"` is removed before the table's text leaves
+the page. It isn't sent to your endpoint, so it can't reach the model, and it
+isn't shaded. Use it for a column you'd rather not share, such as an internal
+cost.
+
+Mark a totals or averages row `data-pd="off"` when it shouldn't be compared
+with the rows above it. An excluded row doesn't count toward a column's
+range, so a large total can't flatten the colors of the other rows. The model
+usually spots these rows without help, and the attribute makes it certain.
+
+A selector or an element still works on a table that has no `data-pd`
+attribute, so `shade("table.stats", options)` behaves as before. `snapshot()`
+and `unshade()` follow the same rule as `shade` when you leave the selector
+out. `unshade` removes only what `shade` added, so your `data-pd` attributes
+are still there afterwards.
+
+The palettes are `brewer`, `calm` (the default), `earth`, `vivid`, `teal` and
+`colorblind`. A `data-pd-palette` value that isn't one of these is ignored.
+
+The model never sees an excluded column, so the column numbers in a judgment
+count only the columns that were sent. If you save judgments and reuse them
+with `shade(target, { judgment })`, make a new judgment after you add or
+remove `data-pd="off"` on a column or a row. Otherwise the saved judgment
+describes a table with a different shape, and the colors land on the wrong
+cells.
+
 ### If you don't use a bundler
 
-There's a single-file build that defines a `PracticalData` global. It's 12 kB
-gzipped. You still need the server route.
+There's a single-file build that defines a `PracticalData` global. It's about
+13 kB gzipped. You still need the server route.
 
 ```html
 <script src="https://your.cdn/practical-data.global.js"></script>
 <script>
-  PracticalData.shade("table", { endpoint: "/api/shade" });
+  PracticalData.shade({ endpoint: "/api/shade" });
 </script>
 ```
+
+That call shades the tables that have a `data-pd` attribute. Pass a selector
+first, as in `PracticalData.shade("table", options)`, to shade tables you
+haven't marked.
 
 ### If you'd rather not run any script on the page
 
@@ -156,6 +232,9 @@ sample of values from each column, the distinct labels in label columns, and
 the first and last two rows. It goes straight from your server to the
 provider, using your key. None of it goes to practicaldata.dev.
 
+A table, column, row or cell that you mark `data-pd="off"` is left out before
+the browser sends anything, so your endpoint never receives it either.
+
 ## Known limitations
 
 - A table needs at least 3 rows and 2 columns, or it's skipped.
@@ -197,7 +276,7 @@ The code in `read`, `judge` and `color` began as a copy of the extension's
 [`src/core`](../src/core) and [`src/decide`](../src/decide). The main
 difference is that the extension uses D3 for its color scales and this
 package does the same math itself, which is most of why the browser build is
-12 kB gzipped rather than 28. The build fails if it goes over 13.
+12.7 kB gzipped rather than 28. The build fails if it goes over 13.
 
 For now there are two copies, and `npm run parity` checks that they still
 agree. It runs both over the 61 corpus pages in `fixtures/` and compares the
@@ -216,7 +295,7 @@ Install from the repository root, then run things from this folder.
 npm install           # in the repository root
 cd library
 npm run check         # types, tests, build, the example page in Chromium, parity
-npm test              # 180 unit tests, well under a second
+npm test              # 186 unit tests, well under a second
 npm run example       # http://localhost:4173 (needs TYPESAFE_API_KEY)
 ```
 

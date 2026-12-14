@@ -5,7 +5,7 @@
  *    the TypeScript compiler. Nothing is bundled, so the published code reads
  *    like the source and a bundler keeps only what an app imports.
  *  - dist/practical-data.global.js, the browser entry as one minified file
- *    for a <script> tag: `PracticalData.shade("table", { endpoint })`.
+ *    for a <script> tag: `PracticalData.shade({ endpoint })`.
  *
  * Fails when the script-tag file is over its size budget.
  */
