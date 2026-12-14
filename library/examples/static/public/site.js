@@ -1,11 +1,10 @@
-// Shades every table on the page and wires up the three controls. This is
-// plain script, with no build step. `PracticalData` is the global that
-// practical-data.global.js defines.
+// Shades the tables that have a `data-pd` attribute and wires up the three
+// controls. This is plain script, with no build step. `PracticalData` is the
+// global that practical-data.global.js defines.
 
 /* global PracticalData */
 
 const ENDPOINT = "/api/shade";
-const TABLES = "table.data";
 
 const { DEFAULT_PALETTE, PALETTES, isPaletteId, paletteStops } = PracticalData;
 
@@ -53,8 +52,21 @@ const say = (text, state = "ok") => {
 let shaded = null;
 // True while the tables carry that call's shading.
 let showing = false;
+// The palette the tables were last painted with.
+let painted = settings.palette;
 
 const columns = () => shaded.judgment.tables.reduce((n, t) => n + t.encodings.length, 0);
+
+// A sentence for the status line after the picker changed, when a table on
+// the page names its own palette. The library reads `data-pd-palette` ahead
+// of the `palette` option, so the picker does not change that table.
+const pinned = () => {
+  const count = shaded.tables.filter((table) => isPaletteId(table.dataset.pdPalette)).length;
+  if (count === 0) return "";
+  return count === 1
+    ? " One table names its own palette in its markup, so it kept that one."
+    : ` ${count} tables name their own palette in their markup, so they kept those.`;
+};
 
 const update = async () => {
   form.querySelector(".switch span").textContent = settings.shading ? "On" : "Off";
@@ -67,15 +79,22 @@ const update = async () => {
   if (showing) {
     // The palette or the theme changed. `repaint` reads the page's colors again and makes no request.
     shaded.repaint({ palette: settings.palette });
-    say(`Repainted ${columns()} columns from the judgment this page already had. No request was made.`);
+    const picked = settings.palette !== painted;
+    painted = settings.palette;
+    say(
+      `Repainted ${columns()} columns from the judgment this page already had. No request was made.` +
+        (picked ? pinned() : ""),
+    );
     return;
   }
   try {
     // Shading that was turned off and on again comes back from the judgment of the first call.
     const first = shaded === null;
     const source = first ? { endpoint: ENDPOINT } : { judgment: shaded.judgment };
-    shaded = await PracticalData.shade(TABLES, { ...source, palette: settings.palette });
+    // No selector: `shade` reads the tables that have a `data-pd` attribute and no others.
+    shaded = await PracticalData.shade({ ...source, palette: settings.palette });
     showing = true;
+    painted = settings.palette;
     say(
       first
         ? `Shaded ${columns()} columns in ${shaded.tables.length} tables. ` +

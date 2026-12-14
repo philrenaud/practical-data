@@ -28,9 +28,10 @@
         <p class="kicker">Service report, autumn quarter</p>
         <h1>How the network ran this autumn</h1>
         <p class="lede">
-          This page is plain HTML with one script tag. A single call to <code>PracticalData.shade()</code> sends the
-          tables below to a small Worker, and a decision model works out which columns are worth comparing and which end
-          of each is the good one. Hover a column header to see its legend, or press and hold it on a touch screen.
+          This page is plain HTML with one script tag. Each table below has a <code>data-pd</code> attribute, and a
+          single call to <code>PracticalData.shade()</code> sends the tables that have one to a small Worker. A decision
+          model works out which columns are worth comparing and which end of each is the good one. Hover a column header
+          to see its legend, or press and hold it on a touch screen.
         </p>
       </div>
 
@@ -61,8 +62,16 @@
           Each row is a route. Notice that the route number is left alone, because a higher route number is not a better
           one, while a long wait and a high cost per ride are both shaded as bad.
         </p>
+        <p class="markup">
+          <code>data-pd="off"</code>
+          <span>
+            The last row is the whole network, and its 152,440 riders would stretch that column's scale until the routes
+            all looked alike. I've put <code>data-pd="off"</code> on its <code>&lt;tr&gt;</code>, so the row isn't sent
+            to the model and isn't shaded.
+          </span>
+        </p>
         <div class="scroll">
-          <table class="data" id="routes">
+          <table id="routes" data-pd>
             <caption hidden>
               Route performance, autumn quarter
             </caption>
@@ -150,6 +159,15 @@
                 <td>16</td>
                 <td>$6.75</td>
               </tr>
+              <tr class="total" data-pd="off">
+                <td>All</td>
+                <td class="text">Whole network</td>
+                <td>152,440</td>
+                <td>89.4%</td>
+                <td>6.9 min</td>
+                <td>18</td>
+                <td>$2.60</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -161,8 +179,16 @@
           The model reads each column on its own terms. Here an older vehicle is worse and a longer distance between
           breakdowns is better, even though both are large numbers.
         </p>
+        <p class="markup">
+          <code>data-pd-palette</code>
+          <span>
+            This table names its own palette with <code>data-pd-palette="colorblind"</code>, which is Red–blue in the
+            picker. The attribute comes ahead of the picker, so choosing a palette above changes the routes table and
+            leaves this one as it is.
+          </span>
+        </p>
         <div class="scroll">
-          <table class="data" id="fleet">
+          <table id="fleet" data-pd data-pd-palette="colorblind">
             <caption hidden>
               The fleet, by vehicle type
             </caption>
