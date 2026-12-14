@@ -579,7 +579,8 @@ const attachCard = (header: HTMLElement, sections: readonly CardSection[], table
 /**
  * Shades the encoded columns of one table and attaches a legend card to each
  * shaded header. With `onRange`, the card of a number column has a slider
- * that previews and sets the column's range.
+ * that previews and sets the column's range. Returns each shaded column's
+ * legend gradient stops, keyed by column index.
  */
 export const paintTable = (
   table: ExtractedTable,
@@ -587,7 +588,8 @@ export const paintTable = (
   palette: Palette,
   groupSizes: ReadonlyMap<string, number>,
   onRange?: RangeHandlers,
-) => {
+): ReadonlyMap<number, readonly string[]> => {
+  const stops = new Map<number, readonly string[]>();
   const excluded = new Set(judgment.aggregateRows);
   const aggregates = judgment.aggregateRows.map((r) => table.snapshot.rows[r]?.[0] ?? "").filter((x) => x !== "");
   // A spanning header can be over several shaded columns. It gets one card with a section for each.
@@ -608,6 +610,7 @@ export const paintTable = (
             preview: (range: ScaleRange) => onRange.preview(e.col, range),
             set: (range: ScaleRange | null) => onRange.set(e.col, range),
           };
+    stops.set(e.col, legend.stops);
     byHeader.set(header, [...(byHeader.get(header) ?? []), { legend, col: e.col, edit }]);
   }
   const inks = [...byHeader.keys()].map((el) => ({ el, ink: resolveColor(getComputedStyle(el).color).rgb }));
@@ -623,6 +626,7 @@ export const paintTable = (
       e.kind === "quantitative" ? `${e.col}:${e.polarity}:${e.transform}` : `${e.col}:ordinal:${e.order.join(">")}`,
     )
     .join("|");
+  return stops;
 };
 
 /**

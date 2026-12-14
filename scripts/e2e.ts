@@ -20,8 +20,8 @@
  * - Turning shading off restores the original markup exactly.
  * - A table marked `data-e2e-skip` (an app list) is not judged.
  *
- * Then it runs three scenarios: page lifecycle, per-table controls, and the
- * popup. Screenshots go to artifacts/screens/.
+ * Then it runs scenarios for the page lifecycle, the per-table controls and
+ * their Why panel, and the popup. Screenshots go to artifacts/screens/.
  */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -715,6 +715,81 @@ const isolateScenario = async (): Promise<string[]> => {
     )
     .catch(() => undefined);
   if ((await fill()) !== before) problems.push("isolate: sharing again should restore the shared tint");
+  await page.close();
+  return problems;
+};
+
+// ── The Why panel: each column's judgment in words ──────────────────────────
+
+const whyScenario = async (): Promise<string[]> => {
+  const problems: string[] = [];
+  const page = await context.newPage();
+  await page.goto(`${base}/synthetic/edge-cases.html`, { waitUntil: "domcontentloaded" });
+  const wine = page.locator("#wine");
+  await wine.scrollIntoViewIfNeeded();
+  await page
+    .waitForFunction(
+      () =>
+        ["#wine", "#store-a"].every((id) => (document.querySelector(id)?.getAttribute("data-pd-encoded") ?? "") !== ""),
+      undefined,
+      { timeout: 15_000, polling: 100 },
+    )
+    .catch(() => undefined);
+  const hover = async (locator: ReturnType<typeof page.locator>) => {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(450);
+    const box = (await locator.boundingBox())!;
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.waitForTimeout(200);
+  };
+  const panelText = () =>
+    page
+      .locator("[data-pd-controls]")
+      .evaluate((h) => h.shadowRoot?.querySelector(".why")?.textContent ?? null)
+      .catch(() => null);
+  const layout = () =>
+    page.evaluate(() => {
+      const r = document.querySelector("#wine")!.getBoundingClientRect();
+      return `${r.x},${r.y},${r.width},${r.height},${document.documentElement.scrollHeight},${scrollY}`;
+    });
+
+  if ((await panelText()) !== null) problems.push("why: the panel should not exist before the bar opens it");
+  await hover(wine);
+  if ((await panelText()) !== null) problems.push("why: opening the bar should not open the panel");
+  const before = await layout();
+  const why = page.locator("[data-pd-controls] button", { hasText: "Why" });
+  if ((await why.count()) === 0) {
+    problems.push("why: a shaded table's bar should offer Why");
+    await page.close();
+    return problems;
+  }
+  await why.click();
+  const text = (await panelText()) ?? "";
+  // The wine table's judgment, recorded: two label columns ordered, the price an amount, the names ignored.
+  for (const want of [
+    "SweetnessOrdered labelsDry → Off-dry → Sweet",
+    "BodyOrdered labelsLight → Medium → Full",
+    "GlassAmountlower is better · linear",
+    "RegionIgnoredlabels with no natural order",
+  ])
+    if (!text.includes(want)) problems.push(`why: the wine panel should say "${want}", got "${text}"`);
+  if ((await why.getAttribute("aria-expanded")) !== "true") problems.push("why: the open chip should be expanded");
+  if ((await layout()) !== before) problems.push("why: opening the panel moved the table or the page");
+  await page.screenshot({ path: "artifacts/screens/why.png" });
+  await page.keyboard.press("Escape");
+  if ((await panelText()) !== null) problems.push("why: Escape should close the panel");
+
+  // A table on a shared scale says so, and the panel closes with the bar.
+  const storeA = page.locator("#store-a");
+  await storeA.scrollIntoViewIfNeeded();
+  await hover(storeA);
+  await why.click();
+  const shared = (await panelText()) ?? "";
+  if (!shared.includes("Price (USD)Amountlower is better · linear · shared scale"))
+    problems.push(`why: Store A's price should read as a shared scale, got "${shared}"`);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(600);
+  if ((await panelText()) !== null) problems.push("why: the panel should close when the bar does");
   await page.close();
   return problems;
 };
@@ -1478,6 +1553,11 @@ console.log(`${isolateProblems.length === 0 ? "✓" : "✗"} isolate: a table le
 for (const p of isolateProblems) console.log(`    - ${p}`);
 if (isolateProblems.length > 0) failed++;
 
+const whyProblems = await whyScenario();
+console.log(`${whyProblems.length === 0 ? "✓" : "✗"} why: the bar explains each column's judgment`);
+for (const p of whyProblems) console.log(`    - ${p}`);
+if (whyProblems.length > 0) failed++;
+
 const rangeProblems = await rangeScenario();
 console.log(`${rangeProblems.length === 0 ? "✓" : "✗"} range: a column's range is set, saved, isolated, and reset`);
 for (const p of rangeProblems) console.log(`    - ${p}`);
@@ -1503,7 +1583,7 @@ await writeFile("artifacts/e2e.json", JSON.stringify(results, null, 1));
 // Those requests fail without effect, and the request for the full set of tables replays.
 if (args.offline && replayMisses > 0) console.log(`\n${replayMisses} intermediate API requests had no recording.`);
 console.log(
-  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 15 scenarios checked. Screenshots: artifacts/screens/`,
+  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 16 scenarios checked. Screenshots: artifacts/screens/`,
 );
 await context.close();
 server.close();
