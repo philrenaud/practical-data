@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>practical-data: three ways to shade a table</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: light-dark(#fbfaf7, #14161a);
+        --ink: light-dark(#1d1c1a, #e9e7e2);
+        --rule: light-dark(#d9d5cc, #33373e);
+      }
+      body {
+        margin: 0;
+        padding: 2rem 1rem 4rem;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          16px/1.5 "Iowan Old Style",
+          "Palatino Linotype",
+          Palatino,
+          Georgia,
+          serif;
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 2.5rem 0 0.25rem;
+      }
+      p {
+        margin: 0 0 0.75rem;
+      }
+      code {
+        font:
+          0.85em ui-monospace,
+          "SF Mono",
+          Menlo,
+          monospace;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      caption {
+        text-align: left;
+        font-style: italic;
+        padding-bottom: 0.25rem;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 0.4rem 0.7rem;
+        border-bottom: 1px solid var(--rule);
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Three ways to shade a table</h1>
+      <p>
+        The same table three times. The model decided that a lower price and weight are better, and that a higher
+        battery life and camera score are better.
+      </p>
+
+      <h2>1. In the browser, through your endpoint</h2>
+      <p><code>shade("#runtime", { endpoint: "/api/shade" })</code>. Hover a header for its legend.</p>
+      <div class="scroll"><!--runtime--></div>
+
+      <h2>2. On the server, with no script</h2>
+      <p>The server called <code>cellStyles(table, judgment)</code> and wrote the colors into the HTML.</p>
+      <div class="scroll"><!--server--></div>
+
+      <h2>3. With a script tag</h2>
+      <p><code>PracticalData.shade("#global", { endpoint: "/api/shade" })</code></p>
+      <div class="scroll"><!--global--></div>
+    </main>
+    <script type="module">
+      import { shade } from "/dist/dom.js";
+      await shade("#runtime", { endpoint: "/api/shade" });
+      document.documentElement.dataset.runtime = "done";
+    </script>
+    <script src="/dist/practical-data.global.js"></script>
+    <script>
+      PracticalData.shade("#global", { endpoint: "/api/shade" }).then(() => {
+        document.documentElement.dataset.global = "done";
+      });
+    </script>
+  </body>
+</html>

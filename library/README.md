@@ -1,0 +1,235 @@
+# practical-data, the library
+
+This is [Practical Data](https://practicaldata.dev) for your own website. The
+Chrome extension shades the comparable columns of whatever tables a reader
+comes across. This package does the same thing for the tables you publish, so
+your readers get the shading without installing anything.
+
+You don't write a formatting rule for each column. A decision model looks at
+the table and decides which columns are worth comparing and which direction is
+the good one. A price is better when it's low and battery life is better when
+it's high. A jersey number isn't better either way, so it gets left alone.
+
+It's at version 0.1.0 and isn't on npm yet. I expect the API to change.
+
+## Before you start
+
+You'll need two things.
+
+- An API key for a decision model. I use [TypeSafe's Jev](https://typesafe.ai),
+  which costs about $0.04 per million input tokens. For a sense of scale,
+  judging all 61 pages in the extension's test corpus comes to roughly 5
+  cents. If you'd rather use another provider, write a `DecisionModel` for it.
+  That's an object with one `evaluate` function.
+- A place on your server to keep that key. The model call has to happen
+  there, or in a build script, because anything you ship to the browser is
+  readable by whoever opens the page.
+
+The package has no dependencies.
+
+## Setting it up
+
+There are two halves. A route on your server asks the model about a table,
+and a few lines in the page send it the table's text and apply the colors
+that come back.
+
+First the route. This one is SvelteKit, but a Cloudflare Worker or a Next.js
+route handler looks about the same, because the handler takes a standard
+`Request` and returns a `Response`.
+
+```ts
+// src/routes/api/shade/+server.ts
+import { jev } from "practical-data";
+import { createHandler, memoryCache } from "practical-data/server";
+import { TYPESAFE_API_KEY } from "$env/static/private";
+
+const handle = createHandler({ model: jev(TYPESAFE_API_KEY, { cache: memoryCache() }) });
+export const POST = ({ request }) => handle(request);
+```
+
+Then the page:
+
+```ts
+import { shade } from "practical-data/dom";
+
+const { unshade } = await shade("table.stats", { endpoint: "/api/shade" });
+```
+
+Every shaded column gets a thin gradient bar on its header. Hovering the
+header (or pressing and holding it on a touch screen) opens a legend that
+says what the scale is and which end is better. The legend is rendered in a
+shadow root, so your CSS won't restyle it and its CSS won't leak into your
+page.
+
+The colors are blended over whatever background your page already has, so
+dark themes work without extra configuration. If a fill would leave the text
+hard to read, the text color is changed too, to keep the contrast at 5:1 or
+better.
+
+### If you don't use a bundler
+
+There's a single-file build that defines a `PracticalData` global. It's 12 kB
+gzipped. You still need the server route.
+
+```html
+<script src="https://your.cdn/practical-data.global.js"></script>
+<script>
+  PracticalData.shade("table", { endpoint: "/api/shade" });
+</script>
+```
+
+### If you'd rather not run any script on the page
+
+You can do the whole thing on the server. `judge` takes a table as plain
+data and `cellStyles` gives you back a color for each cell, which you write
+into your HTML however you normally would.
+
+```ts
+import { cellStyles, jev, judge } from "practical-data";
+
+const table = {
+  title: "Laptops compared",
+  headers: ["Model", "Price", "Battery life"],
+  rows: [
+    ["Aero 13", "$1,299", "18 h"],
+    ["Brick 15", "$749", "7 h"],
+    ["Cirrus 14", "$999", "12 h"],
+  ],
+};
+
+const judgment = await judge(table, { model: jev(process.env.TYPESAFE_API_KEY) });
+const styles = cellStyles(table, judgment.tables[0], { background: "#ffffff", text: "#1d1c1a" });
+// styles[row][column] is { background, color? }, or null for a cell that isn't shaded.
+```
+
+A few things to know about doing it this way:
+
+- Pass cells the way the page displays them, such as `"$1,299"` or `"18 h"`.
+  Plain numbers work, but the unit in the text is a useful hint for the model.
+- The judgment is plain JSON. If you save it alongside your data, you only
+  pay for each table once.
+- The server has no idea whether the reader is in dark mode. If your site has
+  both themes, call `cellStyles` once with each theme's colors and combine the
+  results with CSS `light-dark()`. [`examples/serve.ts`](examples/serve.ts)
+  shows how.
+- The `background` and `text` options have to be hex or `rgb()` colors. Named
+  colors and `hsl()` throw a `TypeError`.
+
+## The three entry points
+
+| Import                  | Where it runs                          | What's in it                   |
+| ----------------------- | -------------------------------------- | ------------------------------ |
+| `practical-data`        | Node, Workers, build scripts           | `judge`, `cellStyles`, `jev`   |
+| `practical-data/server` | Anything with `Request` and `Response` | `createHandler`, `memoryCache` |
+| `practical-data/dom`    | The browser                            | `shade`, `unshade`, `snapshot` |
+
+## Keeping the endpoint from being abused
+
+The route you set up is reachable by anyone, and each call to the model
+costs you a little money. So the handler turns away requests it can tell are
+wrong before it calls the model.
+
+| Request                                                                              | Response |
+| ------------------------------------------------------------------------------------ | -------- |
+| Comes from an origin that isn't in `allowOrigin`, if you set one                     | 403      |
+| Isn't a POST or an OPTIONS                                                           | 405      |
+| Has a body that isn't JSON, or isn't a list of tables                                | 400      |
+| Is bigger than 2 MB, 20 tables, 1,000 rows, 60 columns, or 300 characters in a cell  | 413      |
+| Is fine, but the model call fails                                                    | 502      |
+
+You can change those sizes with the `limits` option. A 400 says which field
+was wrong. A 502 says what kind of failure it was but doesn't pass along the
+provider's error message, since that message can quote the request.
+
+Two things the handler doesn't do for you:
+
+- It has no rate limiting. Use what your host provides.
+- `memoryCache()` forgets everything when the process restarts, which on
+  Workers is often. The same table always produces the same request, so a
+  cache backed by a key-value store will answer repeat visits without calling
+  the model. To write one, implement the two-method `AnswerCache` interface.
+
+## What gets sent to the model
+
+For each table, the model provider receives the title, the column headers, a
+sample of values from each column, the distinct labels in label columns, and
+the first and last two rows. It goes straight from your server to the
+provider, using your key. None of it goes to practicaldata.dev.
+
+## Known limitations
+
+- A table needs at least 3 rows and 2 columns, or it's skipped.
+- `shade` looks at the table once. If rows are added later, call it again.
+- The legend can cover the first few rows of its own column while it's open.
+- If you judge a table from data but your HTML arranges it differently (merged
+  cells, an extra header row), the colors won't line up with the right cells.
+  In that case use the endpoint, which reads the table from the page itself.
+
+## Finding your way around the code
+
+A table passes through four steps, and each has a folder in `src`. A folder
+only imports from the ones above it in this list.
+
+| Folder       | What it does                                                              |
+| ------------ | ------------------------------------------------------------------------- |
+| `src/read/`  | Parses cell text into numbers and dates and summarizes each column        |
+| `src/judge/` | Writes the questions, calls the model, and turns answers into a judgment  |
+| `src/color/` | Turns a judgment into a color for each cell, plus the legend text         |
+| `src/dom/`   | Reads tables out of the page and applies styles that can be removed again |
+
+`src/index.ts`, `src/server.ts` and `src/dom.ts` are the three entry points.
+
+If you want to read some of it, these are the files I'd start with:
+
+- [`src/judge/questions.ts`](src/judge/questions.ts) has every question the
+  model gets asked.
+- [`src/judge/judge.ts`](src/judge/judge.ts) has the thresholds for acting on
+  the model's answers, in `DEFAULT_POLICY`.
+- [`src/color/color.ts`](src/color/color.ts) is the color math, in under 200
+  lines.
+- [`src/dom/extract.ts`](src/dom/extract.ts) deals with tables as they
+  appear on real pages, with spanning cells, repeated header rows and
+  footnote marks.
+
+## How this relates to the extension
+
+The code in `read`, `judge` and `color` began as a copy of the extension's
+[`src/core`](../src/core) and [`src/decide`](../src/decide). The main
+difference is that the extension uses D3 for its color scales and this
+package does the same math itself, which is most of why the browser build is
+12 kB gzipped rather than 28. The build fails if it goes over 13.
+
+For now there are two copies, and `npm run parity` checks that they still
+agree. It runs both over the 61 corpus pages in `fixtures/` and compares the
+judgments, then compares about 30,000 cell colors across every palette. I'd
+like the extension to use this code directly at some point.
+
+Some extension features aren't here because a site owner doesn't need them.
+Those are the range slider in the legend, the free hosted endpoint, and
+support for Cloudflare's Clef model.
+
+## Working on it
+
+Install from the repository root, then run things from this folder.
+
+```
+npm install           # in the repository root
+cd library
+npm run check         # types, tests, build, the example page in Chromium, parity
+npm test              # 180 unit tests, well under a second
+npm run example       # http://localhost:4173 (needs TYPESAFE_API_KEY)
+```
+
+The tests don't need an API key. Model answers are recorded in
+`test/recordings` and replayed. If you write a test that asks the model
+something new, run it once with `TYPESAFE_API_KEY` set and it will record the
+answer. Without a key, that test fails.
+
+## Credits
+
+- [ColorBrewer](https://colorbrewer2.org) by Cynthia Brewer, for four of the
+  color schemes
+- [D3](https://d3js.org) by Mike Bostock, whose color arithmetic this follows
+  so that the library and the extension produce identical colors
+
+Details are in [NOTICE.md](NOTICE.md). The license is MIT.

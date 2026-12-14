@@ -295,6 +295,7 @@ has the details.
 | [src/decide](src/decide/README.md) | Questions for the model, the judge, and the provider transports |
 | [src/ext](src/ext/README.md) | Content script, service worker, popup, options page, and settings |
 | [src/api](src/api/README.md) | The free endpoint, a Cloudflare Worker |
+| [library](library/README.md) | The same shading as an npm package, for tables on your own site (not published yet) |
 | [scripts](scripts/README.md) | Build, package, eval, e2e, and screenshot scripts |
 | [test](test/README.md) | Unit tests |
 | [web](web/README.md) | The site at practicaldata.dev |
