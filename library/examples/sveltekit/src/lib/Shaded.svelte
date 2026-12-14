@@ -1,5 +1,5 @@
 <!--
-  Shades every `table[data-shade]` inside it with the reader's settings, and
+  Shades every `table[data-pd]` inside it with the reader's settings, and
   reports what happened to the line under the controls.
 -->
 <script lang="ts">
@@ -23,7 +23,7 @@
           : `Repainted ${count} from the judgment this page already had, without a request.`;
     },
     onerror: (error: unknown) => {
-      reader.report = `${error instanceof Error ? error.message : String(error)}. Check that TYPESAFE_API_KEY was set when the server started.`;
+      reader.report = `${error instanceof Error ? error.message : String(error)}. The server log says why. Usually PD_API_KEY, or another PD_ value, was missing when the server started.`;
     },
   });
 </script>

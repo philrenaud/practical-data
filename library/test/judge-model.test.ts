@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  clef,
   DecisionError,
   jev,
+  modelFromConfig,
+  PROVIDERS,
   validateAnswers,
   type DecisionResponse,
   type Question,
@@ -27,13 +30,17 @@ const ok = {
   },
 };
 
-/** Replaces `fetch` while `run` runs, and returns the requests it received. */
-const withFetch = async (respond: () => Response, run: () => Promise<void>): Promise<Request[]> => {
+/** Replaces `fetch` while `run` runs, and returns the requests it received. `respond` gets a copy of each request. */
+const withFetch = async (
+  respond: (request: Request) => Response | Promise<Response>,
+  run: () => Promise<void>,
+): Promise<Request[]> => {
   const requests: Request[] = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
-    requests.push(new Request(input, init));
-    return respond();
+    const request = new Request(input, init);
+    requests.push(request);
+    return respond(request.clone());
   };
   try {
     await run();
@@ -290,3 +297,207 @@ test("a signal that aborts during a wait ends the wait, and no retry is sent", a
   assert.equal(requests.length, 1);
   assert.equal(delays.length, 1);
 });
+
+// ── Clef ────────────────────────────────────────────────────────────────────
+
+const ACCOUNT = "0123456789abcdef0123456789abcdef";
+const CLEF_URL = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/@cf/cloudflare`;
+
+/** Answers as Workers AI does: the System One response sits under `result`. */
+const enveloped = () => Response.json({ result: ok, success: true, errors: [], messages: [] });
+
+/** Answers every noul question in the request with 0.5, under `result`. */
+const answerAll = async (request: Request): Promise<Response> => {
+  const body = (await request.json()) as { readonly model: string; readonly questions: Record<string, unknown> };
+  const answers = Object.fromEntries(Object.keys(body.questions).map((id) => [id, { type: "noul", noul: 0.5 }]));
+  return Response.json({ result: { model: body.model, usage: { input_tokens: 1 }, answers } });
+};
+
+test("Clef gets the request at the account's Workers AI URL, with the token as a bearer token", async () => {
+  const requests = await withFetch(enveloped, async () => {
+    const model = clef(ACCOUNT, "token");
+    assert.equal(model.name, "clef");
+    const response = await model.evaluate({ state: { n: 1 }, questions });
+    assert.deepEqual(response.answers, ok.answers);
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]!.url, `${CLEF_URL}/clef`);
+  assert.equal(requests[0]!.method, "POST");
+  assert.equal(requests[0]!.headers.get("authorization"), "Bearer token");
+  assert.deepEqual(await requests[0]!.json(), { model: "clef", state: { n: 1 }, questions });
+});
+
+test("Clef's model option names the model in the URL and in the body", async () => {
+  const requests = await withFetch(enveloped, async () => {
+    await clef(ACCOUNT, "token", { model: "clef-flash" }).evaluate({ state: {}, questions });
+  });
+  assert.equal(requests[0]!.url, `${CLEF_URL}/clef-flash`);
+  assert.equal(((await requests[0]!.json()) as { model: string }).model, "clef-flash");
+});
+
+test("an account ID that is not 32 hex characters cannot change the URL path", async () => {
+  const requests = await withFetch(enveloped, async () => {
+    await clef("../../user/tokens?x=", "token").evaluate({ state: {}, questions });
+  });
+  assert.equal(
+    requests[0]!.url,
+    "https://api.cloudflare.com/client/v4/accounts/..%2F..%2Fuser%2Ftokens%3Fx%3D/ai/run/@cf/cloudflare/clef",
+  );
+});
+
+test("Clef is asked 64 questions at a time, and the answers come back as one response", async () => {
+  const many: Record<string, Question> = Object.fromEntries(
+    Array.from({ length: 130 }, (_, i) => [`q${i}`, { type: "noul", instructions: "?" }]),
+  );
+  let response: DecisionResponse | undefined;
+  const requests = await withFetch(answerAll, async () => {
+    response = await clef(ACCOUNT, "token").evaluate({ state: { many: true }, questions: many });
+  });
+  const sizes = await Promise.all(
+    requests.map(async (r) => Object.keys(((await r.json()) as { questions: object }).questions).length),
+  );
+  assert.deepEqual(
+    sizes.sort((a, b) => b - a),
+    [64, 64, 2],
+  );
+  assert.equal(Object.keys(response!.answers).length, 130);
+  assert.equal(response!.usage.input_tokens, 3);
+});
+
+test("a Clef response with no System One answer under result fails as decode", async () => {
+  await withFetch(
+    () => Response.json({ result: { response: "hello" }, success: true }),
+    async () => {
+      await assert.rejects(
+        clef(ACCOUNT, "token").evaluate({ state: {}, questions }),
+        (e: unknown) => e instanceof DecisionError && e.reason === "decode",
+      );
+    },
+  );
+});
+
+test("Clef retries a 503 with the sleep it was given", async (t) => {
+  t.mock.method(Math, "random", () => 0.5);
+  const { delays, sleep } = fakeSleep();
+  const requests = await withFetch(inTurn(status(503), enveloped), async () => {
+    await clef(ACCOUNT, "token", { sleep }).evaluate({ state: { retried: true }, questions });
+  });
+  assert.equal(requests.length, 2);
+  assert.deepEqual(delays, [250]);
+});
+
+// ── A model from config ─────────────────────────────────────────────────────
+
+/** Runs one `evaluate` on the model for `config`, and returns the request it sent. */
+const requestFor = async (config: Parameters<typeof modelFromConfig>[0], state: unknown): Promise<Request> => {
+  const requests = await withFetch(
+    (request) => (request.url.includes("cloudflare") ? enveloped() : Response.json(ok)),
+    async () => {
+      const response = await modelFromConfig(config).evaluate({ state, questions });
+      assert.deepEqual(response.answers, ok.answers);
+    },
+  );
+  assert.equal(requests.length, 1);
+  return requests[0]!;
+};
+
+test("the providers are jev and clef", () => {
+  assert.deepEqual(PROVIDERS, ["jev", "clef"]);
+});
+
+test("a config with only a key is Jev at jev-latest", async () => {
+  const model = modelFromConfig({ apiKey: "secret" });
+  assert.equal(model.name, "jev-latest");
+  const request = await requestFor({ apiKey: "secret" }, { config: 1 });
+  assert.equal(request.url, "https://api.typesafe.ai/v1/systemone");
+  assert.equal(request.headers.get("authorization"), "Bearer secret");
+  assert.equal(((await request.json()) as { model: string }).model, "jev-latest");
+});
+
+test("a config's model replaces the provider's default", async () => {
+  const request = await requestFor({ provider: "jev", model: "jev-1.14.0", apiKey: "secret" }, { config: 2 });
+  assert.equal(((await request.json()) as { model: string }).model, "jev-1.14.0");
+});
+
+test("a clef config is Clef, with apiKey as the token", async () => {
+  const config = { provider: "clef", apiKey: "token", accountId: ACCOUNT };
+  assert.equal(modelFromConfig(config).name, "clef");
+  const request = await requestFor(config, { config: 3 });
+  assert.equal(request.url, `${CLEF_URL}/clef`);
+  assert.equal(request.headers.get("authorization"), "Bearer token");
+  const flash = await requestFor({ ...config, model: "clef-flash" }, { config: 4 });
+  assert.equal(flash.url, `${CLEF_URL}/clef-flash`);
+});
+
+test("config values are trimmed, an empty one counts as not set, and the provider's case is ignored", async () => {
+  const request = await requestFor(
+    { provider: " Clef\n", model: "  ", apiKey: " token ", accountId: ` ${ACCOUNT} ` },
+    { config: 5 },
+  );
+  assert.equal(request.url, `${CLEF_URL}/clef`);
+  assert.equal(request.headers.get("authorization"), "Bearer token");
+  assert.equal(modelFromConfig({ provider: "", model: "", apiKey: "secret" }).name, "jev-latest");
+  assert.equal(modelFromConfig({ provider: "JEV", apiKey: "secret" }).name, "jev-latest");
+});
+
+test("a model from config uses the cache and the sleep it was given", async (t) => {
+  t.mock.method(Math, "random", () => 0.5);
+  const stored = new Map<string, DecisionResponse>();
+  const cache = {
+    get: async (key: string) => stored.get(key),
+    set: async (key: string, value: DecisionResponse) => void stored.set(key, value),
+  };
+  const { delays, sleep } = fakeSleep();
+  const requests = await withFetch(
+    inTurn(status(503), () => Response.json(ok)),
+    async () => {
+      const model = modelFromConfig({ apiKey: "secret" }, { cache, sleep });
+      await model.evaluate({ state: { config: 6 }, questions });
+      await model.evaluate({ state: { config: 6 }, questions });
+    },
+  );
+  assert.equal(requests.length, 2);
+  assert.deepEqual(delays, [250]);
+  assert.equal(stored.size, 1);
+});
+
+for (const [name, config, reason, message] of [
+  [
+    "an unknown provider",
+    { provider: "openai", apiKey: "k" },
+    "bad_request",
+    'Unknown provider "openai". The providers are jev and clef.',
+  ],
+  ["no key for Jev", {}, "auth", "The jev provider needs apiKey, the TypeSafe API key."],
+  [
+    "an empty key for Jev",
+    { provider: "jev", apiKey: "  " },
+    "auth",
+    "The jev provider needs apiKey, the TypeSafe API key.",
+  ],
+  [
+    "no token for Clef",
+    { provider: "clef", accountId: ACCOUNT },
+    "auth",
+    "The clef provider needs apiKey, the Cloudflare API token.",
+  ],
+  [
+    "no account ID for Clef",
+    { provider: "clef", apiKey: "token" },
+    "auth",
+    "The clef provider needs accountId, the Cloudflare account ID.",
+  ],
+] as const) {
+  test(`${name} throws when the model is made, before any request`, async () => {
+    const requests = await withFetch(
+      () => Response.json(ok),
+      async () => {
+        assert.throws(
+          () => modelFromConfig(config),
+          (e: unknown) => e instanceof DecisionError && e.reason === reason && e.message === message,
+        );
+      },
+    );
+    assert.equal(requests.length, 0);
+  });
+}
