@@ -3,7 +3,7 @@
  * extension made for it. scripts/demo-data.ts writes them to demo/data.json.
  * The site never calls a model.
  */
-import { isDateUnit } from "../../../src/core/dates.ts";
+import { isDateUnit } from "../../../library/src/read/dates.ts";
 import { isTemperature } from "../../../src/core/scale.ts";
 import type { ColumnEncoding, PageJudgment, PageSnapshot, SkippedColumn } from "../../../src/core/types.ts";
 import data from "../../../demo/data.json";

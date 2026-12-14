@@ -1,4 +1,4 @@
-import { isDateUnit } from "../../../../src/core/dates.ts";
+import { isDateUnit } from "../../../../library/src/read/dates.ts";
 import type { TableJudgment } from "../../../../src/core/types.ts";
 import { plainReason, POLARITY } from "../demo.ts";
 import type { Check } from "./types.ts";

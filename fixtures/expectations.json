@@ -2664,6 +2664,33 @@
       }
     }
   },
+  "nameless-rows": {
+    "t0": {
+      "@orientation": "columns",
+      "aggregateRows": [],
+      "Model A": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "Model B": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "All models": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      }
+    },
+    "t1": {
+      "@orientation": "rows"
+    }
+  },
   "score-qualifiers": {
     "t0": {
       "@orientation": "rows",
@@ -2815,7 +2842,6 @@
       }
     }
   },
-
   "weather-temperatures": {
     "t0": {
       "Hour": "none",
@@ -2848,7 +2874,6 @@
       }
     }
   },
-
   "temperature-direction": {
     "t0": {
       "Comfort: Feels Like": {
@@ -2928,6 +2953,169 @@
         ]
       },
       "Price": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      }
+    }
+  },
+  "blank-header-names": {
+    "t1": {
+      "PTS": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "REB": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "AST": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "TO": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "STL": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "BLK": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "PF": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better",
+          "neutral"
+        ]
+      }
+    },
+    "t3": {
+      "Zone": "none",
+      "Made": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "Pct": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      }
+    }
+  },
+  "signed-changes": {
+    "t0": {
+      "%±": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better",
+          "neutral"
+        ]
+      }
+    },
+    "t1": {
+      "Club": "none",
+      "GD": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "Pts": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      }
+    },
+    "t2": {
+      "Lake": "none",
+      "Surface elevation (m)": {
+        "kind": "quantitative",
+        "polarity": [
+          "neutral"
+        ]
+      }
+    }
+  },
+  "short-box-score-totals": {
+    "t1": {
+      "aggregateRows": [
+        3
+      ],
+      "CAR": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better",
+          "neutral"
+        ]
+      },
+      "YDS": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "AVG": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "TD": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "LONG": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      }
+    },
+    "t2": {
+      "aggregateRows": [],
+      "Team": "none",
+      "W": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "L": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "Goals for": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "Goals against": {
         "kind": "quantitative",
         "polarity": [
           "lower_is_better"

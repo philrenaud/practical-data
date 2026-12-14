@@ -17,8 +17,8 @@
  */
 import { isolateJudgment } from "../core/isolate.ts";
 import { applyRanges, EMPTY_RANGES, rangeTableKey, setRange, type PageRanges } from "../core/range.ts";
-import { transposeSnapshot, type Orientation } from "../core/orient.ts";
-import { conventionForLang, normalizeLabel, parseNumber, stripNoise } from "../core/parse.ts";
+import { transposeSnapshot, type Orientation } from "../../library/src/read/orient.ts";
+import { conventionForLang, normalizeLabel, parseNumber, stripNoise } from "../../library/src/read/parse.ts";
 import { toCSV } from "../core/tabular.ts";
 import { attachControls, detachControls, type SortControlState, type SortOption } from "../dom/controls.ts";
 import { extractPage, transposeExtracted, type ExtractedTable } from "../dom/extract.ts";
