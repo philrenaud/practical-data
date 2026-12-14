@@ -24,14 +24,16 @@ export { describeColumn, paletteStops } from "./color/legend.ts";
 export type { Legend, LegendContext } from "./color/legend.ts";
 export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
 export type { PaletteId } from "./color/palettes.ts";
-export { DecisionError, jev } from "./judge/model.ts";
+export { clef, DecisionError, jev, modelFromConfig, PROVIDERS } from "./judge/model.ts";
 export type {
   Answer,
   AnswerCache,
   DecisionModel,
   DecisionRequest,
   DecisionResponse,
+  ModelConfig,
   ModelOptions,
+  ProviderName,
   Question,
   Sleep,
 } from "./judge/model.ts";
@@ -63,7 +65,7 @@ export interface TableInput {
 }
 
 export interface JudgeOptions {
-  /** The decision model, such as `jev(apiKey)`. */
+  /** The decision model, such as `modelFromConfig({ apiKey })` or `jev(apiKey)`. */
   readonly model: DecisionModel;
   /** The page's language ("de", "pt-BR"). It decides how "1.234,5" is read. */
   readonly lang?: string;

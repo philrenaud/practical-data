@@ -1,9 +1,10 @@
 /**
  * The provider layer for the decision model. A decision model takes a state
  * and a set of typed questions about it, and returns a probability for each
- * answer. TypeSafe calls this request format System One. A provider is a
- * `Transport` with a per-request question limit. Code outside this file sees
- * only decoded and validated answers.
+ * answer. TypeSafe calls this request format System One. TypeSafe's Jev and
+ * Cloudflare's Clef take the same request and return the same answers. A
+ * provider is a `Transport` with a per-request question limit. Code outside
+ * this file sees only decoded and validated answers.
  */
 import type { FailureReason } from "../types.ts";
 import { mapConcurrent, sleep as timerSleep } from "./concurrency.ts";
@@ -130,7 +131,7 @@ const reasonForStatus = (status: number): FailureReason =>
 
 /** The decision model: one provider, with its cache. */
 export interface DecisionModel {
-  /** The provider's model name, such as "jev-latest". */
+  /** The provider's model name, such as "jev-latest" or "clef". */
   readonly name: string;
   /**
    * Asks every question in `request`. Splits them into requests of the
@@ -183,6 +184,8 @@ interface Transport {
   /** The most questions in one request. Larger requests are split. */
   readonly maxQuestions: number;
   readonly send: (body: unknown, signal: AbortSignal) => Promise<Response>;
+  /** Removes the provider's envelope. Workers AI puts the answer under `result`. */
+  readonly unwrap: (json: unknown) => unknown;
   /** Waits for Retry-After and for the backoff between retries. */
   readonly sleep: Sleep;
 }
@@ -304,7 +307,7 @@ const sendOnce = async (transport: Transport, body: unknown, signal?: AbortSigna
   } catch (e) {
     throw new DecisionError({ reason: "decode", message: String(e) });
   }
-  const decoded = decodeDecisionResponse(json);
+  const decoded = decodeDecisionResponse(transport.unwrap(json));
   if (decoded === null) throw new DecisionError({ reason: "decode", message: "unexpected response shape" });
   return decoded;
 };
@@ -362,7 +365,10 @@ const makeModel = (transport: Transport, cache: AnswerCache = noCache): Decision
 // ── Providers ───────────────────────────────────────────────────────────────
 
 export interface ModelOptions {
-  /** The provider's model name. Defaults to "jev-latest". Pin a version ("jev-1.14.0") for stable judgments. */
+  /**
+   * The provider's model name. Defaults to "jev-latest" for Jev and "clef"
+   * for Clef. Pin a version ("jev-1.14.0") for stable judgments.
+   */
   readonly model?: string;
   /** Checked before each request, and given each new response. */
   readonly cache?: AnswerCache;
@@ -385,7 +391,129 @@ export const jev = (apiKey: string, options: ModelOptions = {}): DecisionModel =
       name: options.model ?? "jev-latest",
       maxQuestions: 200,
       send: (body, signal) => postJson("https://api.typesafe.ai/v1/systemone", apiKey, body, signal),
+      unwrap: (json) => json,
       sleep: options.sleep ?? timerSleep,
     },
     options.cache,
   );
+
+/**
+ * Cloudflare's Clef on Workers AI. `apiToken` is a Cloudflare API token that
+ * can run Workers AI for the account. The API caps a request at 64
+ * questions. The model is "clef" or "clef-flash".
+ */
+export const clef = (accountId: string, apiToken: string, options: ModelOptions = {}): DecisionModel => {
+  const model = options.model ?? "clef";
+  // Account IDs are 32 hex characters. Encode anything else so that it cannot change the URL path.
+  const account = /^[0-9a-f]{32}$/i.test(accountId) ? accountId : encodeURIComponent(accountId);
+  const url = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/cloudflare/${encodeURIComponent(model)}`;
+  return makeModel(
+    {
+      name: model,
+      maxQuestions: 64,
+      send: (body, signal) => postJson(url, apiToken, body, signal),
+      unwrap: (json) => (isRecord(json) && "result" in json ? json["result"] : json),
+      sleep: options.sleep ?? timerSleep,
+    },
+    options.cache,
+  );
+};
+
+// ── A model from config ─────────────────────────────────────────────────────
+
+/**
+ * The values that select a provider and its credentials. They are loose
+ * strings because they come from environment variables and secrets.
+ * `modelFromConfig` trims each one and treats an empty one as not set.
+ */
+export interface ModelConfig {
+  /** "jev" or "clef", in any case. Defaults to "jev". */
+  readonly provider?: string | undefined;
+  /** The provider's model name. Each provider has a default. */
+  readonly model?: string | undefined;
+  /** The TypeSafe key for jev. The Cloudflare API token for clef. */
+  readonly apiKey?: string | undefined;
+  /** The Cloudflare account ID. Only clef needs it. */
+  readonly accountId?: string | undefined;
+}
+
+/** A `ModelConfig` value that holds a credential. */
+type Credential = "apiKey" | "accountId";
+
+/** Makes one provider's model from config values that are trimmed and not empty. */
+type Provider = (config: ModelConfig, options: ModelOptions) => DecisionModel;
+
+/**
+ * Returns a `Provider` that needs the credentials in `needs`. Each entry
+ * maps a credential to the words that name it in an error. `make` gets
+ * those credentials. The provider throws an `auth` error for the first one
+ * that is not set.
+ */
+const provider =
+  <K extends Credential>(
+    name: string,
+    needs: Readonly<Record<K, string>>,
+    make: (credentials: Readonly<Record<K, string>>, options: ModelOptions) => DecisionModel,
+  ): Provider =>
+  (config, options) => {
+    const credentials = Object.fromEntries(
+      (Object.entries(needs) as [K, string][]).map(([key, words]) => {
+        const value = config[key];
+        if (value === undefined)
+          throw new DecisionError({ reason: "auth", message: `The ${name} provider needs ${key}, ${words}.` });
+        return [key, value];
+      }),
+    ) as Record<K, string>;
+    return make(credentials, options);
+  };
+
+/** The providers `modelFromConfig` can make, by name. To add a provider, add an entry. */
+const PROVIDER_TABLE = {
+  jev: provider("jev", { apiKey: "the TypeSafe API key" }, ({ apiKey }, options) => jev(apiKey, options)),
+  clef: provider(
+    "clef",
+    { apiKey: "the Cloudflare API token", accountId: "the Cloudflare account ID" },
+    ({ apiKey, accountId }, options) => clef(accountId, apiKey, options),
+  ),
+} as const satisfies Record<string, Provider>;
+
+/** The name of a provider that `modelFromConfig` can make. */
+export type ProviderName = keyof typeof PROVIDER_TABLE;
+
+/** The provider names that `ModelConfig.provider` accepts. The first is the default. */
+export const PROVIDERS = Object.keys(PROVIDER_TABLE) as readonly ProviderName[];
+
+const isProviderName = (name: string): name is ProviderName => Object.hasOwn(PROVIDER_TABLE, name);
+
+/** Trims `value`. Returns undefined for a value that is missing or blank. */
+const setting = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim();
+  return trimmed === undefined || trimmed === "" ? undefined : trimmed;
+};
+
+/**
+ * Returns the `DecisionModel` that `config` describes, so that an app can
+ * choose its provider with environment variables. `options.cache` and
+ * `options.sleep` go to the provider. `config.model` is used in place of
+ * `options.model`.
+ *
+ * Throws a `DecisionError` at once, before any request: `bad_request` for a
+ * provider that is not in `PROVIDERS`, and `auth` for a credential that the
+ * provider needs and `config` does not set. The message names the value.
+ */
+export const modelFromConfig = (
+  config: ModelConfig,
+  options: Pick<ModelOptions, "cache" | "sleep"> = {},
+): DecisionModel => {
+  const name = setting(config.provider)?.toLowerCase() ?? "jev";
+  if (!isProviderName(name))
+    throw new DecisionError({
+      reason: "bad_request",
+      message: `Unknown provider ${JSON.stringify(name)}. The providers are ${PROVIDERS.join(" and ")}.`,
+    });
+  const model = setting(config.model);
+  return PROVIDER_TABLE[name](
+    { apiKey: setting(config.apiKey), accountId: setting(config.accountId) },
+    { ...options, ...(model === undefined ? {} : { model }) },
+  );
+};
