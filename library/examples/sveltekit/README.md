@@ -68,14 +68,12 @@ attributes.
   it keeps that palette whatever you choose in the picker, because the
   library reads the attribute ahead of the `palette` option.
 
-The library's `shade` can find `table[data-pd]` by itself when you call it
-with no selector. I don't call it that way here. An attachment is given one
-element, and I wanted it to shade only the tables inside that element, so
-that two `<Shaded>` blocks on a page can't take each other's tables. `shade`
-looks through the whole document when it gets no target, so the attachment
-finds the `data-pd` tables under its own element and passes those in. The
-markup is the same as it would be for a plain `shade({ endpoint })` call, and
-that call is all you need if one call for the whole page suits you.
+The library's `shade` finds `table[data-pd]` by itself when you call it with
+no selector, and it looks through the whole document. An attachment is given
+one element, and I wanted it to shade only the tables inside that element, so
+that two `<Shaded>` blocks on a page can't take each other's tables. So the
+attachment passes its element as `root`. If one call for the whole page
+suits you, a plain `shade({ endpoint })` is all you need.
 
 ## Finding your way around the files
 

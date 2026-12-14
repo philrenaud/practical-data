@@ -9,8 +9,8 @@
  * shading when the element leaves the page.
  *
  * `shade` with no target finds `table[data-pd]` in the whole document. The
- * attachment passes the same tables as elements, so that it only touches
- * the ones inside its own element.
+ * attachment passes its element as `root`, so that it only touches the
+ * tables inside it.
  */
 import { shade, type Judgment, type PaletteId, type Shaded } from "practical-data/dom";
 import type { Attachment } from "svelte/attachments";
@@ -42,8 +42,8 @@ const judgments = new Map<string, Judgment>();
 export const shading =
   (options: () => ShadingOptions): Attachment<HTMLElement> =>
   (container) => {
-    const tables = Array.from(container.querySelectorAll<HTMLTableElement>("table[data-pd]"));
-    const key = tables.map((table) => table.id).join(" ");
+    /** The ids of the tables `shade` will find. They name the judgment to reuse. */
+    const key = Array.from(container.querySelectorAll("table[data-pd]"), (table) => table.id).join(" ");
     /** Set while shading is on. Aborting it cancels a request that is still out. */
     let abort: AbortController | undefined;
     /** What `shade` returned, once it has. */
@@ -56,10 +56,9 @@ export const shading =
       const known = judgments.get(key);
       painted = asked;
       shade(
-        tables,
         known === undefined
-          ? { endpoint: ENDPOINT, palette: asked.palette, signal }
-          : { judgment: known, palette: asked.palette },
+          ? { endpoint: ENDPOINT, palette: asked.palette, root: container, signal }
+          : { judgment: known, palette: asked.palette, root: container },
       )
         .then((handle) => {
           // Shading was turned off, or the element left the page, while the endpoint was answering.
