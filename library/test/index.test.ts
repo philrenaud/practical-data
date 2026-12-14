@@ -65,6 +65,26 @@ test("cellStyles follows the page: a dark background gives darker fills", async 
   assert.notEqual(light.background, dark.background);
 });
 
+test("cellStyles takes the page colors as hex, rgb() or hsl()", async () => {
+  const judgment = await judge(laptops, { model: recordedModel(), now: NOW });
+  const table = judgment.tables[0]!;
+  const hex = cellStyles(laptops, table, { background: "#336699", text: "#ffffff" });
+  assert.deepEqual(cellStyles(laptops, table, { background: "hsl(210 50% 40%)", text: "hsl(0 0% 100%)" }), hex);
+  assert.deepEqual(cellStyles(laptops, table, { background: "rgb(20% 40% 60% / 50%)", text: "#ffff" }), hex);
+});
+
+test("cellStyles rejects a color name, at compile time when it is written in place", async () => {
+  const judgment = await judge(laptops, { model: recordedModel(), now: NOW });
+  const table = judgment.tables[0]!;
+  const fromConfig: string = "tomato";
+  assert.throws(() => cellStyles(laptops, table, { background: fromConfig }), /got "tomato"/);
+  assert.throws(() => cellStyles(laptops, table, { text: fromConfig }), /got "tomato"/);
+  // @ts-expect-error A color name is not a CssColor.
+  assert.throws(() => cellStyles(laptops, table, { background: "tomato" }), TypeError);
+  // @ts-expect-error Nor is a function other than rgb() and hsl().
+  assert.throws(() => cellStyles(laptops, table, { text: "oklch(60% 0.1 20)" }), TypeError);
+});
+
 test("a table too small to judge is left out, not failed", async () => {
   const judgment = await judge({ headers: ["a", "b"], rows: [["x", 1]] }, { model: recordedModel(), now: NOW });
   assert.deepEqual(judgment.tables, []);

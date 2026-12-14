@@ -112,8 +112,9 @@ A few things to know about doing it this way:
   both themes, call `cellStyles` once with each theme's colors and combine the
   results with CSS `light-dark()`. [`examples/serve.ts`](examples/serve.ts)
   shows how.
-- The `background` and `text` options have to be hex or `rgb()` colors. Named
-  colors and `hsl()` throw a `TypeError`.
+- The `background` and `text` options have to be hex, `rgb()` or `hsl()`
+  colors, in any syntax CSS gives those three. Named colors and other
+  functions, such as `oklch()`, throw a `TypeError`.
 
 ## The three entry points
 
@@ -129,13 +130,13 @@ The route you set up is reachable by anyone, and each call to the model
 costs you a little money. So the handler turns away requests it can tell are
 wrong before it calls the model.
 
-| Request                                                                              | Response |
-| ------------------------------------------------------------------------------------ | -------- |
-| Comes from an origin that isn't in `allowOrigin`, if you set one                     | 403      |
-| Isn't a POST or an OPTIONS                                                           | 405      |
-| Has a body that isn't JSON, or isn't a list of tables                                | 400      |
-| Is bigger than 2 MB, 20 tables, 1,000 rows, 60 columns, or 300 characters in a cell  | 413      |
-| Is fine, but the model call fails                                                    | 502      |
+| Request                                                                             | Response |
+| ----------------------------------------------------------------------------------- | -------- |
+| Comes from an origin that isn't in `allowOrigin`, if you set one                    | 403      |
+| Isn't a POST or an OPTIONS                                                          | 405      |
+| Has a body that isn't JSON, or isn't a list of tables                               | 400      |
+| Is bigger than 2 MB, 20 tables, 1,000 rows, 60 columns, or 300 characters in a cell | 413      |
+| Is fine, but the model call fails                                                   | 502      |
 
 You can change those sizes with the `limits` option. A 400 says which field
 was wrong. A 502 says what kind of failure it was but doesn't pass along the
