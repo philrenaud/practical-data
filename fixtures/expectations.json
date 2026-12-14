@@ -2664,6 +2664,33 @@
       }
     }
   },
+  "nameless-rows": {
+    "t0": {
+      "@orientation": "columns",
+      "aggregateRows": [],
+      "Model A": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "Model B": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      },
+      "All models": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      }
+    },
+    "t1": {
+      "@orientation": "rows"
+    }
+  },
   "score-qualifiers": {
     "t0": {
       "@orientation": "rows",
@@ -2995,31 +3022,39 @@
       }
     }
   },
-  "nameless-rows": {
+  "signed-changes": {
     "t0": {
-      "@orientation": "columns",
-      "aggregateRows": [],
-      "Model A": {
+      "%±": {
         "kind": "quantitative",
         "polarity": [
-          "lower_is_better"
-        ]
-      },
-      "Model B": {
-        "kind": "quantitative",
-        "polarity": [
-          "lower_is_better"
-        ]
-      },
-      "All models": {
-        "kind": "quantitative",
-        "polarity": [
-          "lower_is_better"
+          "higher_is_better",
+          "neutral"
         ]
       }
     },
     "t1": {
-      "@orientation": "rows"
+      "Club": "none",
+      "GD": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "Pts": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      }
+    },
+    "t2": {
+      "Lake": "none",
+      "Surface elevation (m)": {
+        "kind": "quantitative",
+        "polarity": [
+          "neutral"
+        ]
+      }
     }
   }
 }

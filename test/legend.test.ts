@@ -236,3 +236,23 @@ test("a column of percentages written without the sign still offers 0 to 100", (
   assert.deepEqual(presets("FG pct"), ["From zero", "0 to 100"]);
   assert.deepEqual(presets("Wins"), ["From zero"]);
 });
+
+test("a change column that runs from loss to gain says it is centered on zero", () => {
+  const e: ColumnEncoding = {
+    kind: "quantitative",
+    col: 3,
+    header: "Change",
+    polarity: "higher_is_better",
+    transform: "linear",
+    unit: "%",
+    domain: [-19.5, 75],
+    values: [],
+    group: null,
+    evidence,
+  };
+  const { status, lo, hi, facts } = describeColumn(e, "calm", false, { sharedWith: 1, aggregates: [] });
+  assert.deepEqual(
+    { status, lo, hi, facts },
+    { status: "Higher is better · Linear scale", lo: "-19.5%", hi: "75%", facts: ["Centered on zero"] },
+  );
+});

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { divergingColor, isPaletteId, PALETTES, type PaletteId } from "../src/core/palettes.ts";
-import { isTemperature, legendStops, positions, schemeColor } from "../src/core/scale.ts";
+import { centersOnZero, isTemperature, legendStops, positions, schemeColor } from "../src/core/scale.ts";
 import type { ColumnEncoding } from "../src/core/types.ts";
 
 const evidence = {
@@ -139,4 +139,61 @@ test("a temperature legend reads cold to warm", () => {
   assert.ok(warmth(stops[0]!) < 0 && warmth(stops.at(-1)!) > 0);
   const dark = legendStops(temperature("Temp.", "°", [2, 5]), "calm", true, "#3a3840");
   assert.ok(warmth(dark[0]!) < 0 && warmth(dark.at(-1)!) > 0);
+});
+
+const change = (
+  polarity: "higher_is_better" | "lower_is_better" | "neutral",
+  domain: [number, number],
+): ColumnEncoding => ({
+  kind: "quantitative",
+  col: 3,
+  header: "Change",
+  polarity,
+  transform: "linear",
+  unit: "%",
+  domain,
+  values: [domain[0], -2, 0, 4, domain[1]],
+  group: null,
+  evidence,
+});
+
+test("a directional column that runs from loss to gain turns at zero, not halfway", () => {
+  assert.equal(centersOnZero(change("higher_is_better", [-20, 80])), true);
+  const [worst, loss, zero, gain, best] = positions(change("higher_is_better", [-20, 80]));
+  assert.equal(worst, 0);
+  assert.equal(zero, 0.5);
+  assert.equal(best, 1);
+  assert.ok(loss! < 0.5, "a small loss is on the bad side");
+  assert.ok(gain! > 0.5, "a small gain is on the good side");
+  assert.ok(Math.abs(loss! - 0.45) < 1e-9);
+  assert.ok(Math.abs(gain! - 0.525) < 1e-9);
+});
+
+test("lower-is-better changes turn at zero too, with gains on the bad side", () => {
+  const [worst, loss, zero, gain, best] = positions(change("lower_is_better", [-20, 80]));
+  assert.equal(worst, 1);
+  assert.equal(zero, 0.5);
+  assert.equal(best, 0);
+  assert.ok(loss! > 0.5);
+  assert.ok(gain! < 0.5);
+});
+
+test("columns that stay on one side of zero, or have no better end, keep a straight scale", () => {
+  assert.equal(centersOnZero(change("higher_is_better", [1, 80])), false);
+  assert.equal(centersOnZero(change("higher_is_better", [0, 80])), false);
+  assert.equal(centersOnZero(change("higher_is_better", [-80, -1])), false);
+  assert.equal(centersOnZero(change("neutral", [-20, 80])), false);
+  const [, loss] = positions(change("neutral", [-20, 80]));
+  assert.ok(Math.abs(loss! - 0.18) < 1e-9);
+});
+
+test("the legend of a zero-centered column fades at zero's place on the gradient", () => {
+  // -20 to 80 in 11 stops puts zero at the third stop.
+  const stops = legendStops(change("higher_is_better", [-20, 80]), "calm", false, "#e9e6df", 11);
+  const straight = legendStops(change("higher_is_better", [1, 80]), "calm", false, "#e9e6df", 11);
+  assert.equal(stops[2], "rgb(233, 230, 223)");
+  assert.notEqual(stops[5], "rgb(233, 230, 223)");
+  assert.equal(straight[5], "rgb(233, 230, 223)");
+  assert.equal(stops[0], straight[0]);
+  assert.equal(stops[10], straight[10]);
 });

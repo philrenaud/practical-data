@@ -5,7 +5,10 @@
  *
  * Schemes:
  *  - Quantitative with a preferred direction: a diverging palette (see
- *    palettes.ts), oriented so the good end is always the "good" color.
+ *    palettes.ts), oriented so the good end is always the "good" color. When
+ *    the values run from below zero to above it, as a change or a margin
+ *    does, zero takes the palette's middle, so every loss is on one side and
+ *    every gain on the other. See `centersOnZero`.
  *  - Quantitative with no preferred direction: sequential yellow, green, and
  *    blue, because red and green would imply a judgment the data does not have.
  *  - Temperatures with no preferred direction: cool to warm, blue for the
@@ -60,10 +63,22 @@ const temperatureColor = (t: number, dark: boolean): { color: string; weight: nu
   };
 };
 
-/** Maps a value to 0–1 with D3's linear or log scale. */
+/**
+ * True when a directional number column's scale runs from below zero to above
+ * it. Its diverging palette then turns at zero instead of halfway between the
+ * ends: each side of zero spreads over its own half of the palette, so a
+ * column of changes from -19% to +75% shows every decline on the bad side and
+ * every rise on the good side. A column without a better end keeps its
+ * sequential scale, because zero is not a turning point there.
+ */
+export const centersOnZero = (e: ColumnEncoding): boolean =>
+  e.kind === "quantitative" && e.polarity !== "neutral" && e.domain[0] < 0 && e.domain[1] > 0;
+
+/** Maps a value to 0–1 with D3's linear or log scale, or in two halves that meet at zero. */
 const normalizer = (e: Extract<ColumnEncoding, { kind: "quantitative" }>): ((v: number) => number) => {
   const [lo, hi] = e.domain;
   if (lo === hi) return () => 0.5;
+  if (centersOnZero(e)) return (v) => Math.min(1, Math.max(0, v < 0 ? 0.5 - (0.5 * v) / lo : 0.5 + (0.5 * v) / hi));
   const scale =
     e.transform === "log" && lo > 0
       ? scaleSequentialLog((t) => t)
@@ -116,6 +131,16 @@ export const legendStops = (e: ColumnEncoding, palette: PaletteId, dark = false,
       return weight === 1 ? color : interpolateLab(mid, color)(weight);
     });
   if (e.polarity === "neutral") return Array.from({ length: n }, (_, i) => SEQUENTIAL(i / (n - 1)));
+  if (centersOnZero(e)) {
+    // Stops sit evenly between the ends of the domain, so each takes the color of its value.
+    const [lo, hi] = e.domain;
+    const values = Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
+    const ts = positions({ ...e, values } as ColumnEncoding);
+    return ts.map((t) => {
+      const { color, weight } = divergingColor(palette, t!, dark);
+      return interpolateLab(mid, color)(weight);
+    });
+  }
   const stops = divergingStops(palette, dark, mid, n);
   return e.polarity === "lower_is_better" ? stops.reverse() : stops;
 };
