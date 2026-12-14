@@ -412,6 +412,18 @@ try {
       `${run}: an excluded cell is painted, or one beside it is not`,
     );
 
+    // A legend writes its ends the way the cells write theirs: the same decimals, and the unit as close.
+    await page.evaluate(async (judgment) => {
+      for (const td of document.querySelectorAll("#hooks tbody td:nth-child(4)"))
+        td.textContent = (td.textContent ?? "").replace(" h", ".0h");
+      await window.PracticalData.shade("#hooks", { judgment });
+    }, again);
+    assert.equal(
+      (await descriptions("hooks"))[3],
+      "Shaded: higher is better, linear scale, from 24.0h to 33.0h.",
+      `${run}: the ends of a legend are not written as the cells are`,
+    );
+
     // Which tables are read: opted-in ones by default, any table by selector, and never one marked off.
     const read = await page.evaluate(() => {
       const ids = (target?: string) => window.PracticalData.snapshot(target).map((t) => t.id);
