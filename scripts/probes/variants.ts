@@ -1,47 +1,91 @@
 /**
- * Probe. Checks whether per-label row counts or sibling headers in the state
- * improve the pairwise order. Calls Jev live, so it needs TYPESAFE_API_KEY.
+ * Probe. Checks whether per-label row counts, sibling headers, or the whole
+ * table in the state change the pairwise order of an ordinal column. Each
+ * column gets one request per state. Run it with `npm run probes`.
+ *
+ * The full-table state is a reconstruction. The October 2026 version that
+ * produced C < M < U < R was never committed.
  */
-import { readFile } from "node:fs/promises";
-import { profileTable, type CategoricalProfile } from "../../src/core/profile.ts";
 import { orderFromPairs } from "../../src/core/order.ts";
-import type { PageSnapshot } from "../../src/core/types.ts";
-import { categoricalQuestions, categoricalState } from "../../src/decide/questions.ts";
-import { jev } from "../../src/decide/model.ts";
+import type { DecisionModel } from "../../src/decide/model.ts";
+import { pairQuestions } from "../../src/decide/questions.ts";
+import type { ProbeColumn } from "./columns.ts";
+import { fmt, range, type Section } from "./report.ts";
 
-const cases: [string, string, string][] = [
-  ["scryfall-blb-checklist", "t0", "R"],
-  ["mtggoldfish-modern-price-index", "t1", "Rarity"],
-  ["wiki-costliest-atlantic-hurricanes", "t1", "Storm classification at peak intensity"],
-  ["edge-cases", "t0", "Size"],
-  ["edge-cases", "t3", "Priority"],
-  ["edge-cases", "t9", "Sweetness"],
-  ["edge-cases", "t9", "Body"],
-  ["dark-theme", "t0", "Tier"],
-  ["github-copilot-pricing", "t0", "Category"],
-];
-const model = jev(process.env["TYPESAFE_API_KEY"]!);
+const STATES = ["base", "counts", "headers", "full_table"] as const;
 
-for (const [slug, tableId, header] of cases) {
-  const page = JSON.parse(await readFile(`fixtures/snapshots/${slug}.json`, "utf8")) as PageSnapshot;
-  const table = page.tables.find((t) => t.id === tableId)!;
-  const p = profileTable(table).find((c) => c.header === header) as CategoricalProfile;
-  const base = categoricalState({ page: page.title, table: table.title }, p, []);
-  const counts = p.levels.map((l) => p.values.filter((v) => v === l).length);
-  const variants: Record<string, unknown> = {
-    base,
-    counts: {
-      ...base,
-      column: { ...base.column, rows_per_value: Object.fromEntries(p.levels.map((l, i) => [p.display[l], counts[i]])) },
-    },
-    headers: { ...base, other_columns: table.headers.filter((h) => h !== header && h !== "") },
+/** The most rows the full-table state carries. */
+const MAX_ROWS = 40;
+
+/** What decisions.md cited for each state after the October 2026 run. */
+const CITED: Record<(typeof STATES)[number], string> = {
+  base: "",
+  counts: "",
+  headers: "",
+  full_table: "orders got worse, such as C < M < U < R",
+};
+
+const LABELS: Record<(typeof STATES)[number], string> = {
+  base: "Titles and labels only",
+  counts: "Plus rows per label",
+  headers: "Plus the other headers (the extension)",
+  full_table: `Plus the whole table, up to ${MAX_ROWS} rows (reconstructed)`,
+};
+
+/** Runs the probe on the ordinal columns of `columns` that have a table, and returns its section of the results. */
+export const variantsProbe = async (model: DecisionModel, columns: readonly ProbeColumn[]): Promise<Section> => {
+  const targets = columns.filter((c) => c.ordinal && c.table !== null);
+  const readings = await Promise.all(
+    targets.map(async (c) => {
+      const t = c.table!;
+      const pairs = pairQuestions("c0", `the column \`column\` ("${c.header}")`, c.labels);
+      const base = c.state(c.labels);
+      const states = {
+        base,
+        counts: {
+          ...base,
+          column: {
+            ...(base["column"] as object),
+            rows_per_value: Object.fromEntries(c.labels.map((l, i) => [l, t.counts[i]])),
+          },
+        },
+        headers: { ...base, other_columns: t.siblings },
+        full_table: {
+          ...base,
+          other_columns: t.siblings,
+          table: { headers: t.headers, rows: t.rows.slice(0, MAX_ROWS) },
+        },
+      };
+      const results = await Promise.all(
+        STATES.map(async (s) => {
+          const r = await model.evaluate({ state: states[s], questions: pairs.questions });
+          return orderFromPairs(c.labels, pairs.read(r.answers));
+        }),
+      );
+      return {
+        column: c,
+        results: Object.fromEntries(STATES.map((s, i) => [s, results[i]!])) as Record<
+          (typeof STATES)[number],
+          (typeof results)[number]
+        >,
+      };
+    }),
+  );
+  const known = readings.filter((r) => r.column.order !== null);
+  return {
+    title: "State variants for the pairwise order",
+    script: "scripts/probes/variants.ts",
+    about:
+      "Each state asks the extension's pairwise questions, both orders. The score counts columns whose order matches the hand label exactly, then the range of agreement, the mean probability of the chosen direction of each pair.",
+    rows: STATES.map((s) => ({
+      design: LABELS[s],
+      score: `${known.filter((r) => r.results[s].order.join("|") === r.column.order!.join("|")).length} of ${known.length} in order; agreement ${range(readings.map((r) => r.results[s].confidence))}`,
+      n: `${readings.length} ordinal, ${known.length} with an order`,
+      cited: CITED[s],
+    })),
+    details: readings.map(
+      (r) =>
+        `${r.column.id}: ${STATES.map((s) => `${s} ${r.results[s].order.join(" < ")} (${fmt(r.results[s].confidence)})`).join("; ")}`,
+    ),
   };
-  const out: string[] = [];
-  for (const [name, state] of Object.entries(variants)) {
-    const q = categoricalQuestions(p);
-    const r = await model.evaluate({ state, questions: q.questions });
-    const { order, confidence } = orderFromPairs(p.levels, q.read(r.answers).lower);
-    out.push(`${name}: ${order.join("<")} (${confidence.toFixed(2)})`);
-  }
-  console.log(`${header.slice(0, 14).padEnd(14)} ${out.join("   ")}`);
-}
+};
