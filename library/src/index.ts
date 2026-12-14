@@ -40,6 +40,7 @@ export type {
   Question,
   Sleep,
 } from "./judge/model.ts";
+export { FAILURES } from "./types.ts";
 export type {
   ColumnEncoding,
   Evidence,

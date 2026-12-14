@@ -13,13 +13,14 @@
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "./color/palettes.ts";
 import { extractTable, transposeExtracted, type ExtractedTable } from "./dom/extract.ts";
 import { carries, paintTable, unpaintTable, type Paint } from "./dom/paint.ts";
-import type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
+import { FAILURES, type FailureReason, type Judgment, type TableJudgment, type TableSnapshot } from "./types.ts";
 
 // For a palette picker: the ids with a label and a note for each, and the colors of a swatch.
 export { paletteStops } from "./color/legend.ts";
 export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
 export type { PaletteId } from "./color/palettes.ts";
-export type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
+export { FAILURES } from "./types.ts";
+export type { FailureReason, Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
 /** A selector, one table, or several. */
 export type Target = string | HTMLTableElement | Iterable<HTMLTableElement>;
@@ -112,6 +113,24 @@ const extractAll = (elements: readonly HTMLTableElement[]): ExtractedTable[] => 
 export const snapshot = (target: Target = OPTED_IN, root: ParentNode = document): TableSnapshot[] =>
   extractAll(resolve(target, root)).map((t) => t.snapshot);
 
+/**
+ * What `shade` rejects with when the endpoint answers with an error status.
+ * The message says what went wrong in words for a developer. It never holds
+ * the provider's message, which the endpoint keeps on the server.
+ */
+export class ShadeError extends Error {
+  /** The HTTP status of the endpoint's answer. */
+  readonly status: number;
+  /** Why the model failed, when the endpoint answered 502 and said so. */
+  readonly reason: FailureReason | undefined;
+  constructor(message: string, status: number, reason?: FailureReason) {
+    super(message);
+    this.name = "ShadeError";
+    this.status = status;
+    this.reason = reason;
+  }
+}
+
 const NOTHING_JUDGED: Judgment = { model: "", tables: [], failed: [], usage: { inputTokens: 0, requests: 0 } };
 
 const fetchJudgment = async (
@@ -125,7 +144,23 @@ const fetchJudgment = async (
     body: JSON.stringify({ tables, lang: document.documentElement.lang.trim(), title: document.title }),
     ...(signal === undefined ? {} : { signal }),
   });
-  if (!response.ok) throw new Error(`practical-data: ${String(endpoint)} answered ${response.status}`);
+  if (!response.ok) {
+    // A `createHandler` endpoint answers in JSON. Anything else, such as a host's own error page, has no reason to read.
+    const body: unknown = await response.json().catch(() => null);
+    const { error, reason } = (body ?? {}) as { readonly error?: unknown; readonly reason?: unknown };
+    const known = typeof reason === "string" && Object.hasOwn(FAILURES, reason) ? (reason as FailureReason) : undefined;
+    const said =
+      response.status >= 500
+        ? `. ${known === undefined ? "" : `${FAILURES[known]} `}The server's log has the details.`
+        : typeof error === "string"
+          ? `: ${error}.`
+          : ".";
+    throw new ShadeError(
+      `practical-data: ${String(endpoint)} answered ${response.status}${said}`,
+      response.status,
+      known,
+    );
+  }
   // The endpoint is the site's own, so its answer is trusted to be a judgment.
   return (await response.json()) as Judgment;
 };
@@ -155,7 +190,9 @@ const latest = new WeakMap<HTMLTableElement, object>();
  * Shades the comparable columns of the targets and puts a legend on each
  * shaded header. With no target, the targets are the tables that have a
  * `data-pd` attribute. Shading a table again replaces its earlier shading.
- * Rejects when the endpoint fails; the tables are then left as they were.
+ * Rejects with a `ShadeError` when the endpoint answers with an error
+ * status, and with the error of `fetch` when it cannot be reached. The
+ * tables are then left as they were.
  *
  * The latest call for a table owns it. When two calls overlap, the earlier
  * one leaves that table alone once its endpoint answers: it still resolves

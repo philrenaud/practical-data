@@ -1,6 +1,7 @@
 /**
- * Shared data shapes. Every type is plain JSON, so a judgment can be sent
- * from a server to a browser, cached, or written to disk at build time.
+ * Shared data shapes, and the words for a failure. Every type is plain JSON,
+ * so a judgment can be sent from a server to a browser, cached, or written
+ * to disk at build time.
  */
 
 /** A table read from the DOM, reduced to text. */
@@ -100,6 +101,16 @@ export interface TableJudgment {
 
 /** Why a table's judgment failed. `rate_limited`, `overloaded` and `network` failures were retried first. */
 export type FailureReason = "auth" | "rate_limited" | "overloaded" | "bad_request" | "network" | "decode";
+
+/** What each `FailureReason` means, as a sentence to show a developer. */
+export const FAILURES: Readonly<Record<FailureReason, string>> = {
+  auth: "The model's key is missing, or the provider refused it.",
+  rate_limited: "The provider is rate limiting the key.",
+  overloaded: "The provider is overloaded or down.",
+  bad_request: "The provider turned the request down. The model name may be wrong, or the account out of credit.",
+  network: "The server couldn't reach the provider.",
+  decode: "The provider's answer wasn't one the library could read.",
+};
 
 /** The judgment of every table in one call to `judge`. */
 export interface Judgment {
