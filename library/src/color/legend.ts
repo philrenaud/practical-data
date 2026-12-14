@@ -5,7 +5,8 @@
  * `paletteStops` to draw a palette picker.
  */
 import { formatDate, isDateUnit } from "../read/dates.ts";
-import type { ColumnEncoding, Polarity } from "../types.ts";
+import { stripNoise } from "../read/parse.ts";
+import type { ColumnEncoding, Polarity, QuantitativeEncoding } from "../types.ts";
 import { parseColor, toCss } from "./color.ts";
 import { divergingStops, isTemperature, legendStops } from "./scale.ts";
 import type { PaletteId } from "./palettes.ts";
@@ -30,6 +31,12 @@ export interface LegendContext {
   readonly sharedWith?: number;
   /** First-cell labels of rows left out as totals ("World", "Total"). */
   readonly aggregates?: readonly string[];
+  /**
+   * The text of the column's cells, one for each of the encoding's `values`.
+   * The ends of the scale are then written the way the cells write their
+   * numbers ("$7.50", "3°C", "7,50 €") instead of as short numbers ("$7.5").
+   */
+  readonly cells?: readonly string[];
 }
 
 /** The page color that a fading palette's middle shows in a legend. */
@@ -47,11 +54,6 @@ export const paletteStops = (palette: PaletteId, scheme: "light" | "dark" = "lig
 
 const CURRENCY = /^[$€£¥₹₩₽₺]$|\$$/;
 
-const formatNumber = (v: number): string =>
-  Math.abs(v) >= 1e4 || (Math.abs(v) < 0.01 && v !== 0)
-    ? new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 }).format(v)
-    : new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 }).format(v);
-
 const pad = (n: number): string => String(Math.round(n)).padStart(2, "0");
 
 /** Formats a base-60 duration as a clock time. 179 is "2:59" and 3723 is "1:02:03". */
@@ -60,15 +62,68 @@ const clock = (v: number): string =>
     ? `${Math.floor(v / 3600)}:${pad(Math.floor((v % 3600) / 60))}:${pad(v % 60)}`
     : `${Math.floor(v / 60)}:${pad(v % 60)}`;
 
-/** Formats a value with its column's unit, for a legend. */
-export const withUnit = (v: number, unit: string | null, now: number = Date.now()): string => {
+/** The first number in a cell, with its separators: "1,299.00", "7,50", "1 234". */
+const NUMBER = /\d[\d., ]*\d|\d/;
+
+/**
+ * Formats a value with its column's unit, for a legend. `cell` is the text
+ * of a cell of the column and `parsed` is that cell's value. The value is
+ * then written the way the cell writes its own: the same decimals and
+ * separators, the same "K" or "million" after it, and the unit on the same
+ * side with the same spacing. A value of 10,000 or more that the cell writes
+ * in full is shortened anyway ("12.5K"), because the card is narrow. Without
+ * a cell the value is a short number, with a currency before it and any
+ * other unit after.
+ */
+export const withUnit = (
+  v: number,
+  unit: string | null,
+  cell: string = "",
+  parsed: number = 0,
+  now: number = Date.now(),
+): string => {
   if (unit === ":") return clock(v);
   if (unit === "streak") return v > 0 ? `W${v}` : v < 0 ? `L${-v}` : "0";
   if (isDateUnit(unit)) return formatDate(v, unit, now);
-  const n = formatNumber(v);
-  if (unit === null) return n;
-  if (CURRENCY.test(unit)) return v < 0 ? `-${unit}${n.slice(1)}` : `${unit}${n}`;
-  return unit === "%" || unit === "x" ? `${n}${unit}` : `${n} ${unit}`;
+  const text = stripNoise(cell);
+  const found = NUMBER.exec(text);
+  const token = found?.[0] ?? "";
+  const before = text.slice(0, found?.index);
+  const rest = text.slice(before.length + token.length);
+
+  // How far the parsed value is from the cell's digits, in powers of ten: 0 for "7.50", 3 for "1,234" and "1.2K".
+  const places = /[.,](\d+)$/.exec(token)?.[1]?.length ?? 0;
+  const shift = Math.round(Math.log10((Math.abs(parsed) * 10 ** places) / Number(token.replace(/\D/g, "")))) || 0;
+  // "K", "M", "bn" or "million" after a number that was scaled up. A range ("2 to 3,998") has a second number.
+  const word = shift > 0 && !/\d/.test(rest) ? (/^ ?[kmbt][a-z]*/i.exec(rest)?.[0] ?? "") : "";
+  const after = rest.slice(word.length);
+  const fraction = word !== "" || shift === 0 ? places : 0;
+  const separators = token.match(/\D/g) ?? [];
+  const decimal = fraction > 0 ? (separators.at(-1) ?? ".") : separators[0] === "." ? "," : ".";
+  const group = separators.find((c) => c !== decimal) ?? (/^\d{4}/.test(token) ? "" : decimal === "," ? "." : ",");
+
+  const abs = Math.abs(v) / (word === "" ? 1 : 10 ** shift);
+  const n = new Intl.NumberFormat(
+    "en-US",
+    abs >= 1e4 && word === ""
+      ? { notation: "compact", maximumSignificantDigits: 3 }
+      : {
+          // Four significant digits at most, or three under 0.01, but never fewer decimals than the cell has.
+          minimumFractionDigits: fraction,
+          maximumFractionDigits: Math.max(fraction, Math.min(20, (abs < 0.01 ? 2 : 3) - Math.floor(Math.log10(abs)))),
+        },
+  )
+    .format(abs)
+    .replace(/[.,]/g, (c) => (c === "." ? decimal : group));
+  const sign = v < 0 ? (text.includes("−") ? "−" : "-") : "";
+
+  if (unit === null) return sign + n + word;
+  const gaps = ["", " "];
+  const trailing = gaps.find((gap) => after.startsWith(gap + unit));
+  const leading = gaps.find((gap) => before.endsWith(unit + gap)) ?? (CURRENCY.test(unit) ? "" : undefined);
+  return trailing === undefined && leading !== undefined
+    ? sign + unit + leading + n + word
+    : sign + n + word + (trailing ?? (unit === "%" || unit === "x" ? "" : " ")) + unit;
 };
 
 const DIRECTION: Readonly<Record<Polarity, string>> = {
@@ -90,7 +145,13 @@ const status = (e: ColumnEncoding): string => {
 
 /** The legend for one shaded column. */
 export const describeColumn = (e: ColumnEncoding, palette: PaletteId, context: LegendContext = {}): Legend => {
-  const { dark = false, sharedWith = 1, aggregates = [] } = context;
+  const { dark = false, sharedWith = 1, aggregates = [], cells = [] } = context;
+  /** An end of the scale, written like the cell that has that value, or else like the column's first number. */
+  const end = (q: QuantitativeEncoding, v: number): string => {
+    const at = q.values.indexOf(v);
+    const row = at < 0 ? q.values.findIndex((x) => x !== null) : at;
+    return withUnit(v, q.unit, cells[row], q.values[row] ?? 0);
+  };
   const facts: string[] = [];
   if (e.kind === "quantitative" && e.transform === "log" && e.domain[0] > 0) facts.push(spread(...e.domain));
   if (sharedWith > 1) facts.push(`Found in ${sharedWith} tables`);
@@ -99,8 +160,8 @@ export const describeColumn = (e: ColumnEncoding, palette: PaletteId, context: L
     title: e.header || "Untitled column",
     status: status(e),
     stops: legendStops(e, palette, dark, dark ? MID.dark : MID.light).map(toCss),
-    lo: e.kind === "quantitative" ? withUnit(e.domain[0], e.unit) : (e.labels[0] ?? ""),
-    hi: e.kind === "quantitative" ? withUnit(e.domain[1], e.unit) : (e.labels.at(-1) ?? ""),
+    lo: e.kind === "quantitative" ? end(e, e.domain[0]) : (e.labels[0] ?? ""),
+    hi: e.kind === "quantitative" ? end(e, e.domain[1]) : (e.labels.at(-1) ?? ""),
     facts,
   };
 };

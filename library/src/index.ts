@@ -12,7 +12,8 @@
  *   color/  a judgment → a color for each cell, and a legend
  *   dom/    table elements → text, and colors → inline styles
  */
-import { parseColor, toCss, type Rgb } from "./color/color.ts";
+import { toCss, type Rgb } from "./color/color.ts";
+import { parseCssColor, type CssColorInput } from "./color/css.ts";
 import { DEFAULT_PALETTE, type PaletteId } from "./color/palettes.ts";
 import { positions, schemeTint } from "./color/scale.ts";
 import { cellFill, isDark } from "./color/tint.ts";
@@ -20,6 +21,7 @@ import { judgePage } from "./judge/judge.ts";
 import type { DecisionModel } from "./judge/model.ts";
 import type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
+export type { CssColor } from "./color/css.ts";
 export { describeColumn, paletteStops } from "./color/legend.ts";
 export type { Legend, LegendContext } from "./color/legend.ts";
 export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
@@ -103,7 +105,10 @@ export interface CellStyle {
 
 export interface StyleOptions {
   readonly palette?: PaletteId;
-  /** The color behind the table, as "#rrggbb" or "rgb(r, g, b)". Fills are blended over it. Defaults to white. */
+  /**
+   * The color behind the table, as hex, `rgb()` or `hsl()`. Fills are blended
+   * over it, and an alpha value is ignored. Defaults to white.
+   */
   readonly background?: string;
   /** The table's text color, in the same forms. Defaults to near black on a light background and near white on a dark one. */
   readonly text?: string;
@@ -116,16 +121,18 @@ const DEFAULT_TEXT = { light: [17, 17, 17], dark: [232, 232, 232] } as const sat
  * `styles[row][column]`, aligned with `table.rows` and `table.headers`.
  * Cells that are not shaded are null. Use it to render shading on the
  * server or in a component, with no script on the page. Throws a
- * `TypeError` for a color option that is not hex or rgb().
+ * `TypeError` for a color option that is not hex, `rgb()` or `hsl()`. A
+ * color name written in place, such as `background: "white"`, is also a
+ * compile-time error; a `string` variable is checked only when it is parsed.
  */
-export const cellStyles = (
+export const cellStyles = <B extends string = string, T extends string = string>(
   table: TableInput,
   judgment: TableJudgment,
-  options: StyleOptions = {},
+  options: StyleOptions & { readonly background?: CssColorInput<B>; readonly text?: CssColorInput<T> } = {},
 ): (CellStyle | null)[][] => {
-  const page = parseColor(options.background ?? "#ffffff");
+  const page = parseCssColor(options.background ?? "#ffffff");
   const dark = isDark(page);
-  const pageText = options.text === undefined ? DEFAULT_TEXT[dark ? "dark" : "light"] : parseColor(options.text);
+  const pageText = options.text === undefined ? DEFAULT_TEXT[dark ? "dark" : "light"] : parseCssColor(options.text);
   const palette = options.palette ?? DEFAULT_PALETTE;
   const styles: (CellStyle | null)[][] = table.rows.map(() => table.headers.map(() => null));
   const excludedRows = new Set(judgment.aggregateRows);

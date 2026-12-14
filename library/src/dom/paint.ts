@@ -213,6 +213,7 @@ export const paintTable = (
       dark: isDark(backgroundBehind(header, rows)),
       sharedWith: encoding.group === null ? 1 : (groupSizes.get(encoding.group) ?? 1),
       aggregates,
+      cells: table.snapshot.rows.map((row) => row[encoding.col] ?? ""),
     });
     legends.set(header, [...(legends.get(header) ?? []), legend]);
   }
