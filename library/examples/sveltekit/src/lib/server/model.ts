@@ -2,7 +2,7 @@
  * The decision model, chosen by environment variables and made once for the
  * process. The endpoint and the server-rendered page share its cache.
  */
-import { PD_ACCOUNT_ID, PD_API_KEY, PD_MODEL, PD_PROVIDER, TYPESAFE_API_KEY } from "$app/env/private";
+import { PD_ACCOUNT_ID, PD_API_KEY, PD_MAX_QUESTIONS, PD_MODEL, PD_PROVIDER, TYPESAFE_API_KEY } from "$app/env/private";
 import { modelFromConfig, type DecisionModel } from "practical-data";
 import { memoryCache } from "practical-data/server";
 
@@ -21,6 +21,7 @@ export const model = (): DecisionModel =>
       // TYPESAFE_API_KEY is Jev's key, so it stands in only when no provider is named. It is never sent to another provider.
       apiKey: PD_API_KEY || (PD_PROVIDER === "" ? TYPESAFE_API_KEY : ""),
       accountId: PD_ACCOUNT_ID,
+      maxQuestions: PD_MAX_QUESTIONS,
     },
     { cache: memoryCache() },
   ));

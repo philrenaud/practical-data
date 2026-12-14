@@ -19,8 +19,9 @@ You'll need two things.
 - An API key for a decision model. I use [TypeSafe's Jev](https://typesafe.ai),
   which costs about $0.04 per million input tokens. For a sense of scale,
   judging all 61 pages in the extension's test corpus comes to roughly 5
-  cents. Cloudflare's Clef works too, and [choosing a model from
-  config](#choosing-a-model-from-config) covers how to pick between them.
+  cents. Cloudflare's Clef and the decision models on OpenRouter work too,
+  and [choosing a model from config](#choosing-a-model-from-config) covers
+  how to pick one.
 - A place on your server to keep that key. The model call has to happen
   there, or in a build script, because anything you ship to the browser is
   readable by whoever opens the page.
@@ -39,14 +40,20 @@ about the same, because the handler takes a standard `Request` and returns a
 
 ```ts
 // src/routes/api/shade/+server.ts
-import { PD_ACCOUNT_ID, PD_API_KEY, PD_MODEL, PD_PROVIDER } from "$app/env/private";
+import { PD_ACCOUNT_ID, PD_API_KEY, PD_MAX_QUESTIONS, PD_MODEL, PD_PROVIDER } from "$app/env/private";
 import { modelFromConfig } from "practical-data";
 import { createHandler, memoryCache } from "practical-data/server";
 
 const handle = createHandler({
   model: () =>
     modelFromConfig(
-      { provider: PD_PROVIDER, model: PD_MODEL, apiKey: PD_API_KEY, accountId: PD_ACCOUNT_ID },
+      {
+        provider: PD_PROVIDER,
+        model: PD_MODEL,
+        apiKey: PD_API_KEY,
+        accountId: PD_ACCOUNT_ID,
+        maxQuestions: PD_MAX_QUESTIONS,
+      },
       { cache: memoryCache() },
     ),
 });
@@ -75,10 +82,11 @@ import { defineEnvVars } from "@sveltejs/kit/env";
 const optional = (value: string | undefined) => value ?? "";
 
 export const variables = defineEnvVars({
-  PD_PROVIDER: { description: 'The provider, "jev" or "clef".', schema: optional },
+  PD_PROVIDER: { description: 'The provider: "jev", "clef" or "openrouter".', schema: optional },
   PD_MODEL: { description: "The provider's model name.", schema: optional },
   PD_API_KEY: { description: "The provider's key or token.", schema: optional },
   PD_ACCOUNT_ID: { description: "The Cloudflare account ID, for clef.", schema: optional },
+  PD_MAX_QUESTIONS: { description: "The most questions in one request.", schema: optional },
 });
 ```
 
@@ -98,6 +106,7 @@ interface Env {
   readonly PD_MODEL?: string;
   readonly PD_API_KEY?: string;
   readonly PD_ACCOUNT_ID?: string;
+  readonly PD_MAX_QUESTIONS?: string;
 }
 
 let handle: Handler | undefined;
@@ -107,7 +116,13 @@ export default {
     handle ??= createHandler({
       model: () =>
         modelFromConfig(
-          { provider: env.PD_PROVIDER, model: env.PD_MODEL, apiKey: env.PD_API_KEY, accountId: env.PD_ACCOUNT_ID },
+          {
+            provider: env.PD_PROVIDER,
+            model: env.PD_MODEL,
+            apiKey: env.PD_API_KEY,
+            accountId: env.PD_ACCOUNT_ID,
+            maxQuestions: env.PD_MAX_QUESTIONS,
+          },
           { cache: memoryCache() },
         ),
     });
@@ -376,20 +391,21 @@ A few things to know about doing it this way:
 
 ## Choosing a model from config
 
-`modelFromConfig` takes four plain values and gives you back a model. I'd
+`modelFromConfig` takes five plain values and gives you back a model. I'd
 fill them from environment variables or secrets, so that the provider is
 something you set where you deploy and your code never names one.
 
-| Value       | What it is                                                             |
-| ----------- | ---------------------------------------------------------------------- |
-| `provider`  | `"jev"` or `"clef"`. If you leave it out, you get Jev.                 |
-| `model`     | The provider's model name. The defaults are `jev-latest` and `clef`.   |
-| `apiKey`    | Your TypeSafe key for Jev, or a Cloudflare API token for Clef.         |
-| `accountId` | Your Cloudflare account ID. Only Clef needs it.                        |
+| Value          | What it is                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `provider`     | `"jev"`, `"clef"` or `"openrouter"`. If you leave it out, you get Jev.                             |
+| `model`        | The provider's model name. Jev defaults to `jev-latest` and Clef to `clef`. OpenRouter needs one.  |
+| `apiKey`       | Your TypeSafe key for Jev, a Cloudflare API token for Clef, or your OpenRouter key.                |
+| `accountId`    | Your Cloudflare account ID. Only Clef needs it.                                                    |
+| `maxQuestions` | The most questions to send in one request. You only need it for a model that takes fewer than the default. |
 
-The names `PD_PROVIDER`, `PD_MODEL`, `PD_API_KEY` and `PD_ACCOUNT_ID` in the
-setup above are only the ones I picked for the examples. The library doesn't
-read the environment itself, so you can call your variables anything.
+The `PD_` names in the setup above are only the ones I picked for the
+examples. The library doesn't read the environment itself, so you can call
+your variables anything.
 
 Every value is a string that might be missing, because that's what an
 environment variable is. Spaces around a value are trimmed, an empty string
@@ -397,6 +413,7 @@ counts as not set, and `Clef` works as well as `clef`. If the provider isn't
 one it knows, or the provider you chose needs a value you didn't give it,
 `modelFromConfig` throws a `DecisionError` as soon as you call it, before
 any request goes to the provider. The message says which value is missing.
+It throws the same way for a `maxQuestions` that isn't a whole number.
 
 The second argument takes a `cache`, as in the setup above. `PROVIDERS` is
 the list of provider names, in case you want to check a setting yourself.
@@ -424,11 +441,55 @@ colors the table backwards. I'd stay on `clef` until that's sorted out.
 Clef also takes at most 64 questions in a request, where Jev gets 200, so a
 wide table means more requests.
 
+### Using a model on OpenRouter
+
+[OpenRouter](https://openrouter.ai) has a Decisions API that reaches decision
+models from several companies with one key, so you can try a few of them
+without opening an account with each. Set the provider to `openrouter`, the
+key to your OpenRouter key, and the model to the model's id on OpenRouter.
+There's no default model for this provider, so `modelFromConfig` throws if
+you leave it out. With the variable names from the examples, the settings
+look like this.
+
+```
+PD_PROVIDER=openrouter
+PD_MODEL=perplexity/pplx-decider-v1.2
+PD_API_KEY=sk-or-...
+```
+
+The models don't all accept the same number of questions in one request, and
+OpenRouter doesn't publish their limits. The library sends 64 at a time
+unless you tell it otherwise. `nace-ai/drex-max` takes 16 at most and answers
+a bigger request with a 422, so for that model you'd also set
+`PD_MAX_QUESTIONS=16`, which the examples pass to `modelFromConfig` as
+`maxQuestions`. A smaller number means more requests for a wide table.
+
+The library doesn't find the limit for you, and it doesn't retry with a
+smaller request. When a provider turns a request down, the `DecisionError`
+that `judge` rejects with has the provider's own words in its message, which
+for Drex Max are "questions must be an object of 1..16 questions". The
+handler in `practical-data/server` logs that message on your server. It
+doesn't send it to the browser, which only gets a 502 with the reason
+`bad_request`. A 402 means your OpenRouter account is out of credit, and the
+message says that too.
+
+Two things are worse than going to a provider directly. Each request passes
+through OpenRouter on its way to the model, which adds time, so if the model
+you want is Jev, use the `jev` provider. And the thresholds were tuned on
+Jev, as the Clef section says, so every other model here is running on
+settings that weren't made for it. The
+[model comparison](https://practicaldata.dev/tests/models) has each model's
+scores on this project's eval.
+
+OpenRouter calls this API alpha, so it may change.
+
 ### Naming the provider in code
 
-`jev(apiKey, options)` and `clef(accountId, apiToken, options)` are still
-exported, and `modelFromConfig` calls them. Use one directly when you know
-which provider you want and would rather your code said so.
+`jev(apiKey, options)`, `clef(accountId, apiToken, options)` and
+`openrouter(apiKey, model, options)` are exported as well, and
+`modelFromConfig` calls them. Use one directly when you know which provider
+you want and would rather your code said so. Their options take
+`maxQuestions` as a number.
 
 ```ts
 import { jev } from "practical-data";
@@ -446,8 +507,8 @@ Anything that fits the `DecisionModel` interface works as the `model`
 option. It's an object with a `name` and one function, `evaluate`, which
 takes a state and a set of questions and resolves to a probability for each
 answer. The request and response types are `DecisionRequest` and
-`DecisionResponse`, and [`src/judge/model.ts`](src/judge/model.ts) has both
-providers to copy from.
+`DecisionResponse`, and [`src/judge/model.ts`](src/judge/model.ts) has the
+built-in providers to copy from.
 
 ```ts
 import type { DecisionModel } from "practical-data";
@@ -476,9 +537,9 @@ interface.
 
 | Import                  | Where it runs                          | What's in it                                  |
 | ----------------------- | -------------------------------------- | --------------------------------------------- |
-| `practical-data`        | Node, Workers, build scripts           | `judge`, `cellStyles`, `modelFromConfig`, `jev`, `clef`, the palettes |
-| `practical-data/server` | Anything with `Request` and `Response` | `createHandler`, `memoryCache`                                        |
-| `practical-data/dom`    | The browser                            | `shade`, `unshade`, `snapshot`, the palettes                          |
+| `practical-data`        | Node, Workers, build scripts           | `judge`, `cellStyles`, `modelFromConfig`, `jev`, `clef`, `openrouter`, the palettes |
+| `practical-data/server` | Anything with `Request` and `Response` | `createHandler`, `memoryCache`                                                      |
+| `practical-data/dom`    | The browser                            | `shade`, `unshade`, `snapshot`, the palettes                                        |
 
 ## Keeping the endpoint from being abused
 
@@ -595,7 +656,9 @@ because the judgment only keeps the reason.
 For each table, the model provider receives the title, the column headers, a
 sample of values from each column, the distinct labels in label columns, and
 the first and last two rows. It goes straight from your server to the
-provider, using your key. None of it goes to practicaldata.dev.
+provider, using your key. None of it goes to practicaldata.dev. If the
+provider is OpenRouter, it goes to OpenRouter and from there to the company
+whose model you chose.
 
 A table, column, row or cell that you mark `data-pd="off"` is left out before
 the browser sends anything, so your endpoint never receives it either.

@@ -10,19 +10,23 @@ const optional = (value: string | undefined): string => value ?? "";
  */
 export const variables = defineEnvVars({
   PD_PROVIDER: {
-    description: 'The decision model\'s provider: "jev" or "clef". Defaults to "jev".',
+    description: 'The decision model\'s provider: "jev", "clef" or "openrouter". Defaults to "jev".',
     schema: optional,
   },
   PD_MODEL: {
-    description: "The provider's model name. Each provider has a default.",
+    description: "The provider's model name. jev and clef have a default, and openrouter needs one.",
     schema: optional,
   },
   PD_API_KEY: {
-    description: "The TypeSafe key for jev, or the Cloudflare API token for clef.",
+    description: "The TypeSafe key for jev, the Cloudflare API token for clef, or the OpenRouter key for openrouter.",
     schema: optional,
   },
   PD_ACCOUNT_ID: {
     description: "The Cloudflare account ID. Only clef needs it.",
+    schema: optional,
+  },
+  PD_MAX_QUESTIONS: {
+    description: "The most questions in one request, for a model that accepts fewer than the provider's default.",
     schema: optional,
   },
   TYPESAFE_API_KEY: {

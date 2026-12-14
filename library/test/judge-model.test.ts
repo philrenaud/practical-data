@@ -5,6 +5,7 @@ import {
   DecisionError,
   jev,
   modelFromConfig,
+  openrouter,
   PROVIDERS,
   validateAnswers,
   type DecisionResponse,
@@ -401,8 +402,8 @@ const requestFor = async (config: Parameters<typeof modelFromConfig>[0], state: 
   return requests[0]!;
 };
 
-test("the providers are jev and clef", () => {
-  assert.deepEqual(PROVIDERS, ["jev", "clef"]);
+test("the providers are jev, clef and openrouter", () => {
+  assert.deepEqual(PROVIDERS, ["jev", "clef", "openrouter"]);
 });
 
 test("a config with only a key is Jev at jev-latest", async () => {
@@ -466,7 +467,7 @@ for (const [name, config, reason, message] of [
     "an unknown provider",
     { provider: "openai", apiKey: "k" },
     "bad_request",
-    'Unknown provider "openai". The providers are jev and clef.',
+    'Unknown provider "openai". The providers are jev, clef and openrouter.',
   ],
   ["no key for Jev", {}, "auth", "The jev provider needs apiKey, the TypeSafe API key."],
   [
@@ -487,6 +488,36 @@ for (const [name, config, reason, message] of [
     "auth",
     "The clef provider needs accountId, the Cloudflare account ID.",
   ],
+  [
+    "no key for OpenRouter",
+    { provider: "openrouter", model: "perplexity/pplx-decider-v1.2" },
+    "auth",
+    "The openrouter provider needs apiKey, the OpenRouter API key.",
+  ],
+  [
+    "no model for OpenRouter",
+    { provider: "openrouter", apiKey: "sk-or-test", model: " " },
+    "bad_request",
+    'The openrouter provider needs model, an OpenRouter model id such as "perplexity/pplx-decider-v1.2".',
+  ],
+  [
+    "a question limit that is not a number",
+    { apiKey: "secret", maxQuestions: "sixteen" },
+    "bad_request",
+    'maxQuestions must be a whole number of 1 or more, and "sixteen" is not.',
+  ],
+  [
+    "a question limit of zero",
+    { provider: "openrouter", apiKey: "sk-or-test", model: "nace-ai/drex-max", maxQuestions: "0" },
+    "bad_request",
+    'maxQuestions must be a whole number of 1 or more, and "0" is not.',
+  ],
+  [
+    "a question limit with a fraction",
+    { apiKey: "secret", maxQuestions: "1.5" },
+    "bad_request",
+    'maxQuestions must be a whole number of 1 or more, and "1.5" is not.',
+  ],
 ] as const) {
   test(`${name} throws when the model is made, before any request`, async () => {
     const requests = await withFetch(
@@ -501,3 +532,288 @@ for (const [name, config, reason, message] of [
     assert.equal(requests.length, 0);
   });
 }
+
+// ── OpenRouter ──────────────────────────────────────────────────────────────
+
+const OPENROUTER_URL = "https://openrouter.ai/api/alpha/decisions";
+
+/** The question keys of each request, in the order the requests were sent. */
+const keysSent = (requests: readonly Request[]): Promise<string[][]> =>
+  Promise.all(requests.map(async (r) => Object.keys(((await r.json()) as { questions: object }).questions)));
+
+/** The number of questions in each request, largest first. */
+const sizesSent = async (requests: readonly Request[]): Promise<number[]> =>
+  (await keysSent(requests)).map((keys) => keys.length).sort((a, b) => b - a);
+
+/** Answers every noul question in the request with 0.5, as a provider with no envelope does. */
+const answerNouls = async (request: Request): Promise<Response> => {
+  const body = (await request.json()) as { readonly model: string; readonly questions: Record<string, unknown> };
+  const answers = Object.fromEntries(Object.keys(body.questions).map((id) => [id, { type: "noul", noul: 0.5 }]));
+  return Response.json({ model: body.model, usage: { input_tokens: 1 }, answers });
+};
+
+/** Returns `count` noul questions, keyed "q0", "q1", and so on. */
+const nouls = (count: number): Record<string, Question> =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) => [`q${i}`, { type: "noul", instructions: "?" }]));
+
+/** The `DecisionError` that `promise` rejects with. Fails the test if it resolves or rejects with anything else. */
+const rejection = (promise: Promise<unknown>): Promise<DecisionError> =>
+  promise.then(
+    () => assert.fail("expected a DecisionError"),
+    (e: unknown) => {
+      assert.ok(e instanceof DecisionError, String(e));
+      return e;
+    },
+  );
+
+test("OpenRouter gets the System One body at its decisions endpoint, with the model id and a bearer key", async () => {
+  const requests = await withFetch(
+    () => Response.json({ ...ok, id: "gen-dec-1", provider: "Perplexity", model: "perplexity/pplx-decider-v1.2-1201" }),
+    async () => {
+      const model = openrouter("sk-or-test", "perplexity/pplx-decider-v1.2");
+      assert.equal(model.name, "perplexity/pplx-decider-v1.2");
+      const response = await model.evaluate({ state: { table: 1 }, questions });
+      assert.equal(response.model, "perplexity/pplx-decider-v1.2-1201");
+      assert.deepEqual(response.answers, ok.answers);
+    },
+  );
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]!.url, OPENROUTER_URL);
+  assert.equal(requests[0]!.method, "POST");
+  assert.equal(requests[0]!.headers.get("authorization"), "Bearer sk-or-test");
+  assert.deepEqual(await requests[0]!.json(), {
+    model: "perplexity/pplx-decider-v1.2",
+    state: { table: 1 },
+    questions,
+  });
+});
+
+test("OpenRouter answers without probabilities or confidence get them from the answer itself", async () => {
+  const asked: Record<string, Question> = {
+    role: questions["role"]!,
+    order: { type: "score", instructions: "?", criteria: ["low", "mid", "high"] },
+    keep: { type: "choice", instructions: "?", criteria: { yes: null, no: null } },
+  };
+  await withFetch(
+    () =>
+      Response.json({
+        model: "m",
+        usage: { input_tokens: 3, output_tokens: 0 },
+        answers: {
+          role: { type: "choice", choice: "measure" },
+          order: { type: "score", score: 1.6, legend: { "0": "low", "1": "mid", "2": "high" } },
+          keep: { type: "choice", choice: "yes", probabilities: { yes: 0.7, no: 0.3 } },
+        },
+      }),
+    async () => {
+      const { answers, usage } = await openrouter("k", "m").evaluate({ state: { fill: 1 }, questions: asked });
+      assert.deepEqual(answers["role"], {
+        type: "choice",
+        choice: "measure",
+        probabilities: { measure: 1 },
+        confidence: 1,
+      });
+      assert.deepEqual(answers["order"], { type: "score", score: 1.6, probabilities: { "2": 1 }, confidence: 1 });
+      assert.deepEqual(answers["keep"], {
+        type: "choice",
+        choice: "yes",
+        probabilities: { yes: 0.7, no: 0.3 },
+        confidence: 0.7,
+      });
+      assert.deepEqual(usage, { input_tokens: 3 });
+    },
+  );
+});
+
+test("a question that OpenRouter's provider refuses fails the request and names the question", async () => {
+  const requests = await withFetch(
+    () => Response.json({ ...ok, answers: { role: ok.answers.role, log: { type: "refusal" } } }),
+    async () => {
+      const error = await rejection(openrouter("k", "m").evaluate({ state: { refused: 1 }, questions }));
+      assert.equal(error.reason, "decode");
+      assert.equal(error.message, "log: refused");
+    },
+  );
+  assert.equal(requests.length, 1);
+});
+
+test("Google models on OpenRouter get question keys without dots, and the answers come back under the original ids", async () => {
+  const asked = {
+    "c0.relation": questions["log"]!,
+    "table.orientation": questions["role"]!,
+    "a-b c": questions["log"]!,
+    plain_1: questions["log"]!,
+  };
+  const requests = await withFetch(
+    async (request) => {
+      const body = (await request.json()) as { questions: Record<string, Question> };
+      return Response.json({
+        model: "google/gemini-decision-1",
+        usage: { input_tokens: 1 },
+        answers: Object.fromEntries(
+          Object.entries(body.questions).map(([id, q]) => [id, q.type === "noul" ? ok.answers.log : ok.answers.role]),
+        ),
+      });
+    },
+    async () => {
+      const { answers } = await openrouter("k", "google/gemini-decision-1").evaluate({ state: {}, questions: asked });
+      assert.deepEqual(Object.keys(answers).sort(), ["a-b c", "c0.relation", "plain_1", "table.orientation"]);
+      assert.deepEqual(answers["table.orientation"], ok.answers.role);
+      assert.deepEqual(answers["a-b c"], ok.answers.log);
+    },
+  );
+  const [sent] = await keysSent(requests);
+  assert.deepEqual(sent, ["c0-2Erelation", "table-2Eorientation", "a-2Db-20c", "plain_1"]);
+});
+
+test("other OpenRouter models get the question ids unchanged", async () => {
+  const requests = await withFetch(
+    () => Response.json({ model: "m", usage: { input_tokens: 1 }, answers: { "c0.relation": ok.answers.log } }),
+    async () => {
+      await openrouter("k", "typesafe/jev-1.14").evaluate({
+        state: {},
+        questions: { "c0.relation": questions["log"]! },
+      });
+    },
+  );
+  assert.deepEqual(await keysSent(requests), [["c0.relation"]]);
+});
+
+test("OpenRouter is asked 64 questions at a time unless you say otherwise", async () => {
+  let response: DecisionResponse | undefined;
+  const requests = await withFetch(answerNouls, async () => {
+    response = await openrouter("k", "m").evaluate({ state: { many: 1 }, questions: nouls(150) });
+  });
+  assert.deepEqual(await sizesSent(requests), [64, 64, 22]);
+  assert.equal(Object.keys(response!.answers).length, 150);
+  assert.equal(response!.usage.input_tokens, 3);
+});
+
+test("maxQuestions: 16 sends OpenRouter 16 questions at a time", async () => {
+  let response: DecisionResponse | undefined;
+  const requests = await withFetch(answerNouls, async () => {
+    response = await openrouter("k", "nace-ai/drex-max", { maxQuestions: 16 }).evaluate({
+      state: { many: 2 },
+      questions: nouls(40),
+    });
+  });
+  assert.deepEqual(await sizesSent(requests), [16, 16, 8]);
+  assert.equal(Object.keys(response!.answers).length, 40);
+});
+
+test("maxQuestions can raise OpenRouter's 64, which is a default and not the provider's limit", async () => {
+  const requests = await withFetch(answerNouls, async () => {
+    await openrouter("k", "typesafe/jev-1.14", { maxQuestions: 100 }).evaluate({
+      state: { many: 3 },
+      questions: nouls(150),
+    });
+  });
+  assert.deepEqual(await sizesSent(requests), [100, 50]);
+});
+
+test("maxQuestions applies to Jev too", async () => {
+  const requests = await withFetch(answerNouls, async () => {
+    await jev("secret", { maxQuestions: 16 }).evaluate({ state: { many: 4 }, questions: nouls(40) });
+  });
+  assert.deepEqual(await sizesSent(requests), [16, 16, 8]);
+});
+
+test("a maxQuestions above Clef's limit of 64 is cut to 64, and one below it is used", async () => {
+  const over = await withFetch(answerAll, async () => {
+    await clef(ACCOUNT, "token", { maxQuestions: 200 }).evaluate({ state: { many: 5 }, questions: nouls(130) });
+  });
+  assert.deepEqual(await sizesSent(over), [64, 64, 2]);
+  const under = await withFetch(answerAll, async () => {
+    await clef(ACCOUNT, "token", { maxQuestions: 50 }).evaluate({ state: { many: 6 }, questions: nouls(130) });
+  });
+  assert.deepEqual(await sizesSent(under), [50, 50, 30]);
+});
+
+for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+  test(`maxQuestions: ${value} throws when the model is made`, () => {
+    for (const make of [
+      () => jev("secret", { maxQuestions: value }),
+      () => clef(ACCOUNT, "token", { maxQuestions: value }),
+      () => openrouter("k", "m", { maxQuestions: value }),
+    ])
+      assert.throws(
+        make,
+        (e: unknown) =>
+          e instanceof DecisionError &&
+          e.reason === "bad_request" &&
+          e.message === `maxQuestions must be a whole number of 1 or more, and ${value} is not.`,
+      );
+  });
+}
+
+test("an openrouter config is OpenRouter at the model it names, with apiKey as the key", async () => {
+  const config = { provider: "OpenRouter", model: " perplexity/pplx-decider-v1.2 ", apiKey: " sk-or-test " };
+  assert.equal(modelFromConfig(config).name, "perplexity/pplx-decider-v1.2");
+  const request = await requestFor(config, { config: 7 });
+  assert.equal(request.url, OPENROUTER_URL);
+  assert.equal(request.headers.get("authorization"), "Bearer sk-or-test");
+  assert.equal(((await request.json()) as { model: string }).model, "perplexity/pplx-decider-v1.2");
+});
+
+test("a config's maxQuestions is read as a number, for any provider", async () => {
+  const drex = await withFetch(answerNouls, async () => {
+    await modelFromConfig({
+      provider: "openrouter",
+      model: "nace-ai/drex-max",
+      apiKey: "sk-or-test",
+      maxQuestions: " 16 ",
+    }).evaluate({ state: { config: 8 }, questions: nouls(40) });
+  });
+  assert.deepEqual(await sizesSent(drex), [16, 16, 8]);
+  const viaJev = await withFetch(answerNouls, async () => {
+    await modelFromConfig({ apiKey: "secret", maxQuestions: "10" }).evaluate({
+      state: { config: 9 },
+      questions: nouls(25),
+    });
+  });
+  assert.deepEqual(await sizesSent(viaJev), [10, 10, 5]);
+  const unset = await withFetch(answerNouls, async () => {
+    await modelFromConfig({ apiKey: "secret", maxQuestions: "" }).evaluate({
+      state: { config: 10 },
+      questions: nouls(25),
+    });
+  });
+  assert.deepEqual(await sizesSent(unset), [25]);
+});
+
+// ── Messages for failures you can fix ───────────────────────────────────────
+
+test("a 402 fails at once as bad_request, and the message says the account is out of credit", async () => {
+  const { delays, sleep } = fakeSleep();
+  const requests = await withFetch(
+    () => Response.json({ error: { message: "Insufficient credits", code: 402 } }, { status: 402 }),
+    async () => {
+      const error = await rejection(
+        openrouter("k", "perplexity/pplx-decider-v1.2", { sleep }).evaluate({ state: { paid: 0 }, questions }),
+      );
+      assert.equal(error.reason, "bad_request");
+      assert.equal(
+        error.message,
+        'perplexity/pplx-decider-v1.2 402: the provider reports that the account is out of credit. {"error":{"message":"Insufficient credits","code":402}}',
+      );
+    },
+  );
+  assert.equal(requests.length, 1);
+  assert.deepEqual(delays, []);
+});
+
+test("a 422 for too many questions fails at once, and the message keeps the provider's text with its limit", async () => {
+  const { delays, sleep } = fakeSleep();
+  const requests = await withFetch(
+    () => Response.json({ detail: "questions must be an object of 1..16 questions" }, { status: 422 }),
+    async () => {
+      const error = await rejection(
+        openrouter("k", "nace-ai/drex-max", { sleep }).evaluate({ state: { many: 7 }, questions: nouls(20) }),
+      );
+      assert.equal(error.reason, "bad_request");
+      assert.equal(error.message, 'nace-ai/drex-max 422: {"detail":"questions must be an object of 1..16 questions"}');
+    },
+  );
+  assert.equal(requests.length, 1);
+  assert.deepEqual(delays, []);
+});

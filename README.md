@@ -278,7 +278,10 @@ Each miss is listed with its reason under `$known` in
 To compare providers, set `CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN`, then run `node scripts/eval.ts --provider clef`.
 To score any decision model on OpenRouter, set `OPENROUTER_API_KEY`, then
-run `node scripts/eval.ts --provider openrouter --model <model id>`.
+run `node scripts/eval.ts --provider openrouter --model <model id>`. Some
+models take fewer than 64 questions in a request and answer a bigger one with
+a 422. Add `--max-questions <n>` for those, such as `--max-questions 16` for
+`nace-ai/drex-max`.
 
 ### Site
 

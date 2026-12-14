@@ -27,7 +27,7 @@ export type { Legend, LegendContext } from "./color/legend.ts";
 export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
 export type { PaletteId } from "./color/palettes.ts";
 export type { JudgeFailure } from "./judge/judge.ts";
-export { clef, DecisionError, jev, modelFromConfig, PROVIDERS } from "./judge/model.ts";
+export { clef, DecisionError, jev, modelFromConfig, openrouter, PROVIDERS } from "./judge/model.ts";
 export type {
   Answer,
   AnswerCache,
