@@ -11,7 +11,7 @@
  */
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
-import { profileTable } from "../src/core/profile.ts";
+import { profileTable } from "../library/src/read/profile.ts";
 import type { PageSnapshot } from "../src/core/types.ts";
 import { judgePage } from "../src/decide/judge.ts";
 import { recordedJev } from "./lib/cache.ts";

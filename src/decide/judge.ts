@@ -11,11 +11,11 @@
  *    share a scale. Shared columns get one domain or one order.
  */
 import { orderFromPairs, placeNumber, placeOrder } from "../core/order.ts";
-import { isDateUnit, parseDateColumn } from "../core/dates.ts";
-import { transposeSnapshot, type Orientation } from "../core/orient.ts";
-import type { CategoricalProfile, ColumnProfile, NumericProfile } from "../core/profile.ts";
-import { profileTable } from "../core/profile.ts";
-import { conventionForLang, normalizeLabel } from "../core/parse.ts";
+import { isDateUnit, parseDateColumn } from "../../library/src/read/dates.ts";
+import { transposeSnapshot, type Orientation } from "../../library/src/read/orient.ts";
+import type { CategoricalProfile, ColumnProfile, NumericProfile } from "../../library/src/read/profile.ts";
+import { profileTable } from "../../library/src/read/profile.ts";
+import { conventionForLang, normalizeLabel } from "../../library/src/read/parse.ts";
 import type {
   ColumnEncoding,
   PageJudgment,

@@ -4,8 +4,8 @@
  * same column on every row. It also keeps a grid of the cell elements for the
  * painter.
  */
-import { transposeSnapshot, type Orientation } from "../core/orient.ts";
-import { parseNumber } from "../core/parse.ts";
+import { transposeSnapshot, type Orientation } from "../../library/src/read/orient.ts";
+import { parseNumber } from "../../library/src/read/parse.ts";
 import type { PageSnapshot, TableSnapshot } from "../core/types.ts";
 
 export interface ExtractedTable {

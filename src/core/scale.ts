@@ -24,7 +24,7 @@ import { interpolateLab } from "d3-interpolate";
 import { scaleSequential, scaleSequentialLog } from "d3-scale";
 import { interpolatePurples, interpolateRdYlBu, interpolateYlGnBu } from "d3-scale-chromatic";
 import { divergingColor, divergingStops, type PaletteId } from "./palettes.ts";
-import { isTemperatureColumn } from "./temperature.ts";
+import { isTemperatureColumn } from "../../library/src/read/temperature.ts";
 import type { ColumnEncoding } from "./types.ts";
 
 export type { PaletteId as Palette } from "./palettes.ts";
