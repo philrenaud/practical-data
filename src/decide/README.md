@@ -31,6 +31,8 @@ Code in `src/core` does the parts that need no model: `profile.ts`,
    "every value is unique" or "dates or times". A latitude column and a
    longitude column in one table, with decimal values in range, are text
    with the reason "map coordinates".
+   A column in which every value is a weekday name, such as Monday or Thu,
+   is text with the reason "days of the week".
 3. `judgeColumns` sends one request for the table. Its state comes from
    `tableState`: the page and table titles, the row-label column, and one
    description per numeric column. `describeSpread` gives the spread in
@@ -200,6 +202,9 @@ first failed request aborts the table's other requests. `usage.requests` counts
   these questions.
 - **Code encodes dates.** A date column is always comparable and has no
   better direction, so a question could only add cost and errors.
+- **Code leaves weekday names plain.** A week is a cycle with no lowest
+  day, so the names are not grades of one property. The model called them
+  ordered levels anyway, and the order it gave depended on the first row.
 - **Code decides that ranks and brackets repeat the rows.** `followsRows` and
   `namesRows` are exact checks. The model sees only examples.
 - **Each categorical column gets its own request.** With the full table in

@@ -4,7 +4,7 @@
  * statistic. The decision model judges only meaning. docs/decisions.md
  * explains the split.
  */
-import { parseDate } from "./dates.ts";
+import { isWeekdayName, parseDate } from "./dates.ts";
 import { isDateLike, isMissing, normalizeLabel, parseNumber, stripNoise } from "./parse.ts";
 import type { NumberConvention } from "./parse.ts";
 import type { TableSnapshot } from "./types.ts";
@@ -361,6 +361,11 @@ const profileColumns = (table: TableSnapshot, convention: NumberConvention): rea
         return { kind: "text", col, header, reason: "constant", samples: cells.slice(0, 5) };
       }
       return numeric;
+    }
+    // Weekday names stay out of the model's requests, as dates do. A week is a
+    // cycle with no lowest day, so the names are not grades of one property.
+    if (filled.length > 0 && filled.every((c) => isWeekdayName(stripNoise(c)))) {
+      return { kind: "text", col, header, reason: "days of the week", samples: cells.slice(0, 5).map(stripNoise) };
     }
     const cat = profileCategorical(col, header, cells);
     if (typeof cat !== "string") return cat;
