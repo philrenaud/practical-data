@@ -13,6 +13,7 @@ decision logic, and the painting live in `src/dom`, `src/decide`, and
 | `popup.ts` | Toolbar popup | Shows what is shaded on the current tab and has the page and site switches. |
 | `options.ts` | Options page | Edits the provider, credentials, palette, and site list. **Test** sends one built-in sample table to the model. |
 | `settings.ts` | Worker, popup, and options | Reads and writes `chrome.storage`. `content.ts` imports only the `TableChoice` type. |
+| `problems.ts` | Popup and options | Turns a provider's error reason into a sentence the user can act on. |
 | `cache.ts` | Worker | The answer cache in `storage.local`. |
 | `pace.ts` | Content script | Limits the judge requests that page changes trigger. |
 | `allowance.ts` | Worker and popup | Merges the free endpoint's reported counts and builds the popup's allowance messages. |
@@ -53,7 +54,8 @@ never takes a switch from one.
 | --- | --- |
 | `storage` | Settings, the install id, the answer cache, and the session state. |
 | `activeTab` | The popup and the `toggle-page` shortcut need the current tab's id and URL. `activeTab` grants them only after a user gesture. The broader `tabs` permission would expose every tab's URL. |
-| `host_permissions` for the three API origins | The worker and the options page call `api.practicaldata.dev`, `api.typesafe.ai`, and `api.cloudflare.com`. The extension calls no other origin. |
+| `host_permissions` for three API origins | The worker and the options page call `api.practicaldata.dev`, `api.typesafe.ai`, and `api.cloudflare.com`. |
+| `optional_host_permissions` for `openrouter.ai` | The OpenRouter provider calls `openrouter.ai`. The options page asks for it with `chrome.permissions.request` when you save or test with OpenRouter selected, because Chrome only shows the prompt during a click. It's optional because a new required host can make Chrome turn the extension off for existing users until they accept it. Chrome already counts the content script's `https://*/*` match as host access, so the worker could reach `openrouter.ai` without the grant; it checks `chrome.permissions.contains` before every OpenRouter request instead, and if the grant is missing it sends nothing and the popup says how to allow it. The extension calls no other origin. |
 | `content_scripts` on `http://*/*`, `https://*/*` | Tables are shaded without a click. The content script makes no network requests. It sends table text only to the worker. |
 | `commands.toggle-page` | <kbd>Alt+Shift+H</kbd> pauses or resumes the current page. |
 

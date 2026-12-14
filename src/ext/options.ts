@@ -6,10 +6,13 @@ import { cellFill, isDark } from "../core/tint.ts";
 import type { ColumnEncoding, PageJudgment, PageSnapshot, TableJudgment } from "../core/types.ts";
 import { judgePage } from "../decide/judge.ts";
 import { DecisionError, modelFromConfig } from "../decide/model.ts";
+import { providerProblem } from "./problems.ts";
 import {
+  DEFAULT_OPENROUTER_MODEL,
   DEFAULT_SETTINGS,
   getInstallId,
   loadSettings,
+  OPENROUTER_ORIGIN,
   providerConfig,
   saveSettings,
   setSiteEnabledIn,
@@ -113,14 +116,47 @@ const setStatus = (text: string, error = false) => {
   statusEl.classList.toggle("error", error);
 };
 
+const PROVIDER_NAMES: Readonly<Record<Settings["provider"], string>> = {
+  hosted: "Free",
+  jev: "Jev",
+  clef: "Clef",
+  openrouter: "OpenRouter",
+};
+
+/**
+ * Returns the questions-per-request field as a number, null when it is
+ * empty, or undefined when it holds something other than a whole number of 1
+ * or more.
+ */
+const maxQuestionsField = (): number | null | undefined => {
+  const input = field<HTMLInputElement>("openrouterMaxQuestions");
+  if (input.validity.badInput) return undefined;
+  if (input.value.trim() === "") return null;
+  const n = Number(input.value);
+  return Number.isInteger(n) && n >= 1 ? n : undefined;
+};
+
+/**
+ * Asks Chrome for openrouter.ai when OpenRouter is picked, and resolves true
+ * when the extension may call it. Chrome only shows the prompt during a user
+ * gesture, so click handlers call this before their first await.
+ */
+const requestOpenRouterAccess = (): Promise<boolean> =>
+  radio("provider") === "openrouter"
+    ? chrome.permissions.request({ origins: [OPENROUTER_ORIGIN] }).catch(() => false)
+    : Promise.resolve(true);
+
 const read = (base: Settings): Settings => ({
   ...base,
-  provider: ((p) => (p === "clef" || p === "jev" ? p : "hosted"))(radio("provider")),
+  provider: ((p) => (p === "clef" || p === "jev" || p === "openrouter" ? p : "hosted"))(radio("provider")),
   palette: currentPalette(),
   typesafeApiKey: field("typesafeApiKey").value.trim(),
   cloudflareAccountId: field("cloudflareAccountId").value.trim(),
   cloudflareApiToken: field("cloudflareApiToken").value.trim(),
   clefModel: field("clefModel").value === "clef-flash" ? "clef-flash" : "clef",
+  openrouterApiKey: field("openrouterApiKey").value.trim(),
+  openrouterModel: field("openrouterModel").value.trim() || DEFAULT_OPENROUTER_MODEL,
+  openrouterMaxQuestions: maxQuestionsField() ?? null,
   mode: radio("mode") === "chosen" ? "chosen" : "everywhere",
 });
 
@@ -132,6 +168,9 @@ const write = (s: Settings) => {
   field("cloudflareAccountId").value = s.cloudflareAccountId;
   field("cloudflareApiToken").value = s.cloudflareApiToken;
   field("clefModel").value = s.clefModel;
+  field("openrouterApiKey").value = s.openrouterApiKey;
+  field("openrouterModel").value = s.openrouterModel;
+  field("openrouterMaxQuestions").value = s.openrouterMaxQuestions === null ? "" : String(s.openrouterMaxQuestions);
   syncProvider();
   renderHosts(s);
 };
@@ -244,10 +283,17 @@ const renderHosts = (s: Settings) => {
     );
 };
 
-const test = async () => {
-  const config = providerConfig(read(await loadSettings()), await getInstallId());
+const QUESTIONS_INVALID = "Questions per request has to be a whole number, 1 or more. Leave it empty for 64.";
+
+const test = async (access: Promise<boolean>) => {
+  const settings = read(await loadSettings());
+  const config = providerConfig(settings, await getInstallId());
   if (config === null) {
     setStatus("Add credentials first.", true);
+    return;
+  }
+  if (!(await access)) {
+    setStatus("The test needs your permission to reach openrouter.ai. Select Test again and allow it.", true);
     return;
   }
   setStatus("Asking the model…");
@@ -257,7 +303,16 @@ const test = async () => {
     result = await judgePage(modelFromConfig(config), SAMPLE);
   } catch (e) {
     if (!(e instanceof DecisionError)) throw e;
-    setStatus(`${e.reason}: ${e.message}`, true);
+    const sentence = providerProblem(e.reason, settings);
+    // A turned-down request's message has the provider's own words, which often name the limit it broke.
+    setStatus(
+      sentence === null
+        ? `${e.reason}: ${e.message}`
+        : e.reason === "bad_request"
+          ? `${sentence} (${e.message})`
+          : sentence,
+      true,
+    );
     return;
   }
   judgment = result.tables[0]!;
@@ -275,10 +330,32 @@ form.addEventListener("change", async () => {
   renderHosts(read(await loadSettings()));
 });
 document.querySelector("#save")!.addEventListener("click", async () => {
-  await saveSettings(read(await loadSettings()));
-  setStatus("Saved.");
+  if (radio("provider") === "openrouter" && maxQuestionsField() === undefined) {
+    setStatus(QUESTIONS_INVALID, true);
+    return;
+  }
+  const access = requestOpenRouterAccess();
+  const stored = await loadSettings();
+  const next = read(stored);
+  if (await access) {
+    await saveSettings(next);
+    setStatus("Saved.");
+    return;
+  }
+  // Without host access every request would fail, so keep the provider that works and save the rest.
+  await saveSettings({ ...next, provider: stored.provider });
+  setStatus(
+    `Saved, but you're still on ${PROVIDER_NAMES[stored.provider]}, because OpenRouter needs your permission to reach openrouter.ai. Select Save again and allow it to switch.`,
+    true,
+  );
 });
-document.querySelector("#test")!.addEventListener("click", () => void test());
+document.querySelector("#test")!.addEventListener("click", () => {
+  if (radio("provider") === "openrouter" && maxQuestionsField() === undefined) {
+    setStatus(QUESTIONS_INVALID, true);
+    return;
+  }
+  void test(requestOpenRouterAccess());
+});
 document.querySelector("#clear")!.addEventListener("click", async () => {
   const keys = Object.keys(await chrome.storage.local.get(null)).filter((k) => k.startsWith("answers:"));
   await chrome.storage.local.remove(keys);

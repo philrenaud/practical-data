@@ -6,6 +6,7 @@
   "homepage_url": "https://practicaldata.dev",
   "permissions": ["storage", "activeTab", "clipboardWrite"],
   "host_permissions": ["https://api.practicaldata.dev/*", "https://api.typesafe.ai/*", "https://api.cloudflare.com/*"],
+  "optional_host_permissions": ["https://openrouter.ai/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

@@ -198,6 +198,16 @@ h2 {
 .fields[hidden] {
   display: none;
 }
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 11rem;
+  gap: 12px;
+}
+@media (max-width: 480px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}
 .explain {
   margin: 0;
   max-width: 60ch;
@@ -214,6 +224,7 @@ h2 {
 }
 input[type="text"],
 input[type="password"],
+input[type="number"],
 select {
   font:
     14px/1.4 "IBM Plex Mono",
