@@ -118,13 +118,25 @@ export default {
 [`examples/static`](examples/static) has a Worker like this one that also
 serves a plain HTML site.
 
-Then the page:
+Then the page. Put a `data-pd` attribute on each table you want shaded, and
+call `shade` with the address of your route.
+
+```html
+<table data-pd>
+  <!-- your rows -->
+</table>
+```
 
 ```ts
 import { shade } from "practical-data/dom";
 
-const { unshade } = await shade("table.stats", { endpoint: "/api/shade" });
+const { unshade } = await shade({ endpoint: "/api/shade" });
 ```
+
+`shade` only reads the tables that have the attribute. [Choosing what gets
+shaded in your HTML](#choosing-what-gets-shaded-in-your-html) covers leaving
+out a column or a row, and shading by selector when you can't change the
+markup.
 
 Every shaded column gets a thin gradient bar on its header. Hovering the
 header (or pressing and holding it on a touch screen) opens a legend that
@@ -161,7 +173,7 @@ dark theme, the fills are wrong for the new background until they're painted
 again. The object that `shade` returns has a `repaint` function for this.
 
 ```ts
-const shaded = await shade("table.stats", { endpoint: "/api/shade" });
+const shaded = await shade({ endpoint: "/api/shade" });
 
 themeToggle.addEventListener("click", () => {
   document.documentElement.dataset.theme = nextTheme();
@@ -192,8 +204,8 @@ whoever shaded it, use the `unshade` function from `practical-data/dom`.
 
 ### Choosing what gets shaded in your HTML
 
-You can leave the selector out and mark the tables in your markup instead.
-When `shade` gets no selector, it only shades tables that have a `data-pd`
+Your markup says which tables get shaded and what's left out of them. When
+`shade` gets no selector, it only shades tables that have a `data-pd`
 attribute. It doesn't read any other table, so adding the script to a page
 can't send a table to the model by accident.
 
@@ -247,10 +259,10 @@ range, so a large total can't flatten the colors of the other rows. The model
 usually spots these rows without help, and the attribute makes it certain.
 
 A selector or an element still works on a table that has no `data-pd`
-attribute, so `shade("table.stats", options)` behaves as before. `snapshot()`
-and `unshade()` follow the same rule as `shade` when you leave the selector
-out. `unshade` removes only what `shade` added, so your `data-pd` attributes
-are still there afterwards.
+attribute, so `shade("table.stats", options)` shades whatever the selector
+matches. `snapshot()` and `unshade()` follow the same rule as `shade` when you
+leave the selector out. `unshade` removes only what `shade` added, so your
+`data-pd` attributes are still there afterwards.
 
 A header under `data-pd-legend="off"` keeps its gradient bar and its
 description for screen readers, because the description is how someone who
