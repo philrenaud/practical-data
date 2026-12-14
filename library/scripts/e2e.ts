@@ -757,6 +757,62 @@ try {
   assert.deepEqual(exported.stops, exported.bar.match(/rgb\(\d+, \d+, \d+\)/g), "a swatch differs from a header's bar");
   console.log("✓ palettes");
 
+  // `root` limits a selector, and the default targets, to one part of the page.
+  // A selector that finds no table warns once, because the call otherwise does nothing and says nothing.
+  const scoped = await page.evaluate(async (judgment) => {
+    const { shade, unshade } = window.PracticalData;
+    const source = document.querySelector<HTMLTableElement>("#twice")!;
+    unshade(source);
+    const section = (id: string) => {
+      const el = document.createElement("section");
+      const table = source.cloneNode(true) as HTMLTableElement;
+      table.id = id;
+      table.setAttribute("data-pd", "");
+      el.append(table);
+      document.body.append(el);
+      return el;
+    };
+    const [a, b] = [section("root-a"), section("root-b")];
+    const judged = judgment.tables.find((t) => t.id === "twice")!;
+    const both = {
+      ...judgment,
+      tables: [
+        { ...judged, id: "root-a" },
+        { ...judged, id: "root-b" },
+      ],
+    };
+    const warnings: string[] = [];
+    const warn = console.warn;
+    console.warn = (...args: unknown[]) => warnings.push(args.join(" "));
+    const inA = await shade({ judgment: both, root: a });
+    const state = (el: Element) => ("pdShaded" in el.querySelector("table")!.dataset ? "shaded" : "unshaded");
+    const afterA = { tables: inA.tables.map((t) => t.id), a: state(a), b: state(b), warnings: warnings.length };
+    unshade("table", b);
+    const stillA = state(a);
+    unshade(undefined, a);
+    const empty = document.createElement("div");
+    await shade({ judgment: both, root: empty });
+    await shade("#no-such-table", { judgment: both });
+    await shade([], { judgment: both });
+    console.warn = warn;
+    a.remove();
+    b.remove();
+    return { afterA, stillA, cleared: state(a), warnings };
+  }, handles.judgment);
+  assert.deepEqual(
+    { ...scoped, warnings: scoped.warnings.length },
+    {
+      afterA: { tables: ["root-a"], a: "shaded", b: "unshaded", warnings: 0 },
+      stillA: "shaded",
+      cleared: "unshaded",
+      warnings: 2,
+    },
+    "shade and unshade inside a root",
+  );
+  assert.match(scoped.warnings[0]!, /table\[data-pd\]/, "the warning names the default selector");
+  assert.match(scoped.warnings[1]!, /#no-such-table/, "the warning names the selector");
+  console.log("✓ root");
+
   assert.deepEqual(errors, [], "the page logged errors");
   await page.close();
 } finally {
