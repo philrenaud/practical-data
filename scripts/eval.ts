@@ -47,7 +47,7 @@ const config = (): ProviderConfig => {
     provider: "clef",
     accountId: process.env["CLOUDFLARE_ACCOUNT_ID"] ?? "",
     apiToken: process.env["CLOUDFLARE_API_TOKEN"] ?? "",
-    model: args.provider === "clef-flash" ? "clef-flash" : "clef",
+    model: args.provider === "clef-flash" ? "clef-flash" : args.provider === "clef-2" ? "clef-2" : "clef",
   };
 };
 

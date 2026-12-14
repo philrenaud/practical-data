@@ -386,7 +386,7 @@ export type ProviderConfig =
       readonly provider: "clef";
       readonly accountId: string;
       readonly apiToken: string;
-      readonly model?: "clef" | "clef-flash";
+      readonly model?: "clef" | "clef-flash" | "clef-2";
     }
   /** `model` is an OpenRouter model id, such as "typesafe/jev-1.14". */
   | { readonly provider: "openrouter"; readonly apiKey: string; readonly model: string };
@@ -467,7 +467,10 @@ export const hosted = (
 export const clef = (
   accountId: string,
   apiToken: string,
-  options: { readonly model?: "clef" | "clef-flash" | undefined; readonly cache?: AnswerCache | undefined } = {},
+  options: {
+    readonly model?: "clef" | "clef-flash" | "clef-2" | undefined;
+    readonly cache?: AnswerCache | undefined;
+  } = {},
 ) => {
   const model = options.model ?? "clef";
   // Account IDs are 32 hex characters. Encode anything else so that it cannot change the URL path.
