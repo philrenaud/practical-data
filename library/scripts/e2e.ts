@@ -16,6 +16,8 @@ declare global {
   interface Window {
     /** The script-tag build. */
     readonly PracticalData: typeof import("../src/dom.ts");
+    /** A handle that a check keeps between two steps. */
+    kept?: import("../src/dom.ts").Shaded;
   }
 }
 
@@ -52,6 +54,9 @@ const phonesSent = {
 };
 /** Text that is only in the excluded columns and the excluded row of the fourth table. */
 const EXCLUDED = /Margin|Stock|Foldable|1,799|38%|47%|1,204|253 g/;
+
+/** The fills of the first table's measures in each color scheme, with the default palette. */
+const phoneFills: { light?: string[][]; dark?: string[][] } = {};
 
 const browser = await chromium.launch();
 try {
@@ -151,6 +156,7 @@ try {
       assert.notEqual(runtime[3]![1], runtime[1]![1]);
       // Server rendering is told the page color; the browser reads it. On this page they agree.
       assert.deepEqual(rendered, runtime, `${run}: server-rendered colors differ from the browser's`);
+      phoneFills[colorScheme] = runtime;
     }
 
     // A legend opens from a shaded header.
@@ -620,6 +626,89 @@ try {
     "a call that was answered late painted over a later call, or its handle removed the later call's shading",
   );
   console.log("✓ handles");
+
+  // `repaint` paints a handle's tables again from the judgment it has, with the page's colors as they are now.
+  /** The background of every body cell of the table the checks shade twice. */
+  const fills = () =>
+    page.$$eval("#twice tbody tr", (rows) =>
+      rows.map((row) => Array.from(row.children, (cell) => getComputedStyle(cell).backgroundColor)),
+    );
+  const requests = sent.length;
+  await page.evaluate(async (judgment) => {
+    window.kept = await window.PracticalData.shade("#twice", { judgment });
+  }, handles.judgment);
+  assert.deepEqual(await fills(), phoneFills.light);
+  await page.emulateMedia({ colorScheme: "dark" });
+  const stale = await fills();
+  await page.evaluate(() => window.kept!.repaint());
+  assert.notDeepEqual(stale, phoneFills.dark, "the fills followed the theme without a repaint");
+  assert.deepEqual(await fills(), phoneFills.dark, "a repaint did not read the page's new colors");
+  // A palette given to `repaint` stays for the repaints after it. The table's own attribute is ahead of both.
+  const palettes = await page.evaluate(() => {
+    const table = document.querySelector<HTMLTableElement>("#twice")!;
+    const fill = () => getComputedStyle(table.querySelector("tbody tr:nth-child(4) td:nth-child(2)")!).backgroundColor;
+    const calm = fill();
+    window.kept!.repaint({ palette: "vivid" });
+    const vivid = fill();
+    window.kept!.repaint();
+    const kept = fill();
+    table.dataset["pdPalette"] = "teal";
+    window.kept!.repaint({ palette: "calm" });
+    const teal = fill();
+    delete table.dataset["pdPalette"];
+    window.kept!.repaint();
+    return {
+      vivid: vivid !== calm,
+      kept: kept === vivid,
+      teal: teal !== calm && teal !== vivid,
+      back: fill() === calm,
+    };
+  });
+  assert.deepEqual(palettes, { vivid: true, kept: true, teal: true, back: true }, "the palette of a repaint");
+  // The table is not read again. A repaint colors the cells that `shade` read by the values the judgment
+  // has, so new text changes nothing, a new row stays plain, and a removed row is no error.
+  const changed = await page.evaluate(() => {
+    const body = document.querySelector<HTMLTableSectionElement>("#twice tbody")!;
+    body.rows[3]!.cells[1]!.textContent = "$9,999";
+    body.append(body.rows[0]!.cloneNode(true));
+    body.rows[5]!.removeAttribute("style");
+    for (const cell of body.rows[5]!.cells) cell.removeAttribute("style");
+    const removed = body.rows[4]!;
+    removed.remove();
+    window.kept!.repaint();
+    const added = body.rows[4]!;
+    return {
+      added: added.querySelectorAll("[style]").length,
+      descriptions: document.querySelectorAll("#twice [aria-describedby]").length,
+    };
+  });
+  assert.deepEqual(changed, { added: 0, descriptions: 4 });
+  assert.deepEqual((await fills()).slice(0, 4), phoneFills.dark!.slice(0, 4), "a repaint read the table again");
+  // A handle whose paint is gone does not repaint: after a later call shaded the table, and after its own unshade.
+  const superseded = await page.evaluate(async (judgment) => {
+    const table = document.querySelector<HTMLTableElement>("#twice")!;
+    const fill = () => getComputedStyle(table.querySelector("tbody td:nth-child(2)")!).backgroundColor;
+    const later = await window.PracticalData.shade(table, { judgment, palette: "vivid" });
+    const before = fill();
+    window.kept!.repaint({ palette: "teal" });
+    const untouched = fill() === before;
+    // A repaint is the handle's own paint, so its unshade still removes it.
+    later.repaint({ palette: "earth" });
+    const repainted = fill() !== before;
+    later.unshade();
+    const cleared = table.querySelectorAll("[style]").length;
+    later.repaint();
+    window.kept!.repaint();
+    return { untouched, repainted, cleared, after: table.dataset["pdShaded"] ?? "unshaded" };
+  }, handles.judgment);
+  assert.deepEqual(
+    superseded,
+    { untouched: true, repainted: true, cleared: 0, after: "unshaded" },
+    "a handle repainted a table it no longer shades",
+  );
+  assert.equal(sent.length, requests, "a repaint asked the endpoint");
+  await page.emulateMedia({ colorScheme: "light" });
+  console.log("✓ repaint");
 
   assert.deepEqual(errors, [], "the page logged errors");
   await page.close();

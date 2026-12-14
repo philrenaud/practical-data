@@ -12,8 +12,8 @@
  */
 import { DEFAULT_PALETTE, isPaletteId, type PaletteId } from "./color/palettes.ts";
 import { extractTable, transposeExtracted, type ExtractedTable } from "./dom/extract.ts";
-import { paintTable, unpaintTable, type Paint } from "./dom/paint.ts";
-import type { Judgment, TableSnapshot } from "./types.ts";
+import { carries, paintTable, unpaintTable, type Paint } from "./dom/paint.ts";
+import type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
 export type { PaletteId } from "./color/palettes.ts";
 export type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
@@ -39,6 +39,11 @@ export type ShadeOptions = JudgmentSource & {
   readonly palette?: PaletteId;
 };
 
+export interface RepaintOptions {
+  /** Replaces the palette of the `shade` call, for this repaint and the ones after it. */
+  readonly palette?: PaletteId;
+}
+
 export interface Shaded {
   readonly judgment: Judgment;
   /**
@@ -51,6 +56,22 @@ export interface Shaded {
    * tables. A table that has been shaded again since keeps its newer shading.
    */
   readonly unshade: () => void;
+  /**
+   * Paints these tables again from `judgment`, without a request. Call it
+   * after the page's colors change, such as a switch to a dark theme: fills
+   * are blended over the background that was behind each cell when it was
+   * painted. A table's `data-pd-palette` and `data-pd-legend` attributes are
+   * read again.
+   *
+   * The table's text is not. A repaint colors the cells that `shade` read,
+   * with the values the judgment has for them. Rows added since stay plain,
+   * and `data-pd="off"` marks added since are not honored. Call `shade`
+   * again when the table's content changes.
+   *
+   * Does nothing for a table that no longer carries this call's shading,
+   * because it was unshaded or a later call shaded it.
+   */
+  readonly repaint: (options?: RepaintOptions) => void;
 }
 
 /** The tables that opted in. `shade`, `snapshot` and `unshade` use it when they get no target. */
@@ -149,20 +170,28 @@ export const shade = async (
             options.signal,
           );
   const sizes = groupSizes(judgment);
-  const paints = new Map<HTMLTableElement, Paint>();
+  let fallback = options.palette ?? DEFAULT_PALETTE;
+  const paint = (table: ExtractedTable, judged: TableJudgment): Paint =>
+    paintTable(table, judged, paletteOf(table.element, fallback), sizes);
+  /** What was painted on each table, and its current paint. */
+  const shaded = new Map<HTMLTableElement, { table: ExtractedTable; judged: TableJudgment; paint: Paint }>();
   for (const table of extracted) {
     if (latest.get(table.element) !== call) continue;
     const judged = judgment.tables.find((t) => t.id === table.snapshot.id);
     unpaintTable(table.element);
     if (judged === undefined || judged.encodings.length === 0) continue;
     const oriented = judged.orientation === "rows" ? transposeExtracted(table) : table;
-    const palette = paletteOf(table.element, options.palette ?? DEFAULT_PALETTE);
-    paints.set(table.element, paintTable(oriented, judged, palette, sizes));
+    shaded.set(table.element, { table: oriented, judged, paint: paint(oriented, judged) });
   }
   return {
     judgment,
-    tables: [...paints.keys()],
-    unshade: () => paints.forEach((paint, element) => unpaintTable(element, paint)),
+    tables: [...shaded.keys()],
+    unshade: () => shaded.forEach((entry, element) => unpaintTable(element, entry.paint)),
+    repaint: (next = {}) => {
+      fallback = next.palette ?? fallback;
+      for (const [element, entry] of shaded)
+        if (carries(element, entry.paint)) entry.paint = paint(entry.table, entry.judged);
+    },
   };
 };
 

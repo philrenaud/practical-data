@@ -163,6 +163,9 @@ const markHeader = (
   );
 };
 
+/** True when `table` still carries `paint`: nothing has painted it again or unpainted it since. */
+export const carries = (table: HTMLTableElement, paint: Paint): boolean => painted.get(table) === paint;
+
 /**
  * Removes the shading, header marks and legend cards that `paintTable` put
  * on `table`. With `only`, it does nothing unless the table still carries
@@ -170,7 +173,7 @@ const markHeader = (
  */
 export const unpaintTable = (table: HTMLTableElement, only?: Paint): void => {
   const state = painted.get(table);
-  if (state === undefined || (only !== undefined && state !== only)) return;
+  if (state === undefined || (only !== undefined && !carries(table, only))) return;
   painted.delete(table);
   state.detach.forEach((detach) => detach());
   state.styled.forEach(restoreStyles);
