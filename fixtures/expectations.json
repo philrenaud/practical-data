@@ -2815,7 +2815,6 @@
       }
     }
   },
-
   "weather-temperatures": {
     "t0": {
       "Hour": "none",
@@ -2848,7 +2847,6 @@
       }
     }
   },
-
   "temperature-direction": {
     "t0": {
       "Comfort: Feels Like": {
@@ -2993,6 +2991,41 @@
         "kind": "quantitative",
         "polarity": [
           "higher_is_better"
+        ]
+      }
+    }
+  },
+  "signed-changes": {
+    "t0": {
+      "%±": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better",
+          "neutral"
+        ]
+      }
+    },
+    "t1": {
+      "Club": "none",
+      "GD": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "Pts": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      }
+    },
+    "t2": {
+      "Lake": "none",
+      "Surface elevation (m)": {
+        "kind": "quantitative",
+        "polarity": [
+          "neutral"
         ]
       }
     }
