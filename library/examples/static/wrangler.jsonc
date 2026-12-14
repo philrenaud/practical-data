@@ -14,7 +14,7 @@
   // The values that choose the decision model. An empty one is not set, so
   // these select Jev and its default model. Edit them here, or override
   // them for `wrangler dev` in .dev.vars or your shell.
-  "vars": { "PD_PROVIDER": "", "PD_MODEL": "", "PD_ACCOUNT_ID": "" },
+  "vars": { "PD_PROVIDER": "", "PD_MODEL": "", "PD_ACCOUNT_ID": "", "PD_MAX_QUESTIONS": "" },
   // The one secret the Worker needs. `wrangler dev` reads it from .dev.vars,
   // or from your shell when there is no .dev.vars. Only the names here and
   // in "vars" are read, which keeps the rest of your shell out.

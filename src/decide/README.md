@@ -141,7 +141,8 @@ keeps its own.
 `AnswerCache`:
 
 - `evaluate` splits the questions into chunks of `maxQuestions`: 200 for
-  `jev` and `hosted`, and 64 for `clef` and `openrouter`. Each chunk has the
+  `jev` and `hosted`, and 64 for `clef` and `openrouter`. `openrouter` takes
+  a `maxQuestions` option for a model that accepts fewer. Each chunk has the
   full state.
 - Each chunk body is `{ model, state, questions }`. Its cache key is
   `hashJson(body)`, the SHA-256 of its JSON.
@@ -153,6 +154,10 @@ keeps its own.
   retries an `overloaded` error once. A `Retry-After` header adds a wait of
   up to 30 s. A response with an `x-practical-data-quota` header is never
   retried.
+- A failed response becomes a `DecisionError` whose message has the status
+  and the first 500 characters of the body. For a 402, the message also says
+  that the provider reports the account is out of credit. The reason stays
+  `bad_request`.
 - `decodeDecisionResponse` checks the shape of each response and keeps only
   the known fields.
 - Chunks run 4 at a time. When one chunk fails, the others are aborted and
@@ -173,7 +178,10 @@ The providers:
   schema makes `probabilities` and `confidence` optional, so an answer
   without them gets probability 1 on its own answer and its highest
   probability as confidence. A question that the provider refuses fails the
-  request with a `decode` error.
+  request with a `decode` error. Question limits vary by model and
+  OpenRouter does not publish them. `nace-ai/drex-max` accepts 16 and
+  answers a larger request with a 422. `maxQuestions` sets the chunk size
+  for such a model. Nothing retries with a smaller chunk.
 
 `modelFromConfig` picks one from a `ProviderConfig`. Each provider takes an
 optional `AnswerCache`. Without one, it uses `noCache`. The extension passes
