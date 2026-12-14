@@ -1,7 +1,7 @@
 <script lang="ts">
   import DataTable from "#lib/DataTable.svelte";
   import Shaded from "#lib/Shaded.svelte";
-  import { bikes, ownership } from "#lib/data/tables.ts";
+  import { bikes, ownership, ownershipAverage } from "#lib/data/tables.ts";
 </script>
 
 <svelte:head><title>Eight commuter e-bikes, one wet month | The Tally</title></svelte:head>
@@ -36,9 +36,9 @@
     <div class="aside">
       <p>
         A note from the example. Nothing in this page says that a low price is good or that a long range is good. The
-        table is plain markup, and <code>shade()</code> sent its text to <code>/api/shade</code>, where the model
-        decided the direction of each column. Hover a column header to see what it decided, or press and hold it on a
-        touch screen.
+        table is plain markup with a <code>data-pd</code> attribute, which is what opts it in. <code>shade()</code> sent
+        its text to <code>/api/shade</code>, where the model decided the direction of each column. Hover a column header
+        to see what it decided, or press and hold it on a touch screen.
       </p>
     </div>
 
@@ -66,6 +66,7 @@
       table={ownership}
       label="Table 2"
       shade
+      summary={ownershipAverage}
       note="Costs over the first 3,000 km. Electricity is priced at $0.28 per kWh."
     />
 
@@ -74,6 +75,14 @@
         The last column holds words, and the model puts them in order, so Poor and Excellent sit at opposite ends. Both
         tables on this page went to the endpoint in one request. Change the palette or the theme and you’ll see them
         repaint without another one, because the page keeps the judgment.
+      </p>
+    </div>
+
+    <div class="aside">
+      <p>
+        The last row is an average, and it shouldn’t be colored as though it were a ninth bike. Its
+        <code>&lt;tr&gt;</code> has <code>data-pd="off"</code>, so the row isn’t sent to the model and doesn’t count
+        toward any column’s range.
       </p>
     </div>
   </article>

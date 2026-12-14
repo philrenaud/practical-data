@@ -28,8 +28,16 @@
       end, so it runs from blue to red instead of from bad to good.
     </p>
     <div class="pair wide">
-      <DataTable table={coast} label="Forecast" shade />
-      <DataTable table={uplands} label="Forecast" shade />
+      <DataTable table={coast} label="Forecast" shade off={["Day"]} />
+      <DataTable table={uplands} label="Forecast" shade off={["Day"]} />
+    </div>
+
+    <div class="aside">
+      <p>
+        A note from the example. The Day column is left out of both tables with <code>data-pd="off"</code> on its header.
+        A weekday isn’t a measure, but the model has shaded this column before. A column marked this way isn’t sent to the
+        endpoint at all, so there is nothing for the model to get wrong.
+      </p>
     </div>
 
     <h2>Broadband</h2>
@@ -41,7 +49,16 @@
       table={broadband}
       label="Price list"
       shade
+      palette="teal"
       note="Prices after any introductory offer has ended. Outages are those lasting over an hour."
     />
+
+    <div class="aside">
+      <p>
+        This table has <code>data-pd-palette="teal"</code> in its markup, which is Vermilion–teal in the picker. The library
+        reads a table’s own palette ahead of the one you pick, so the picker changes the other tables on this page and leaves
+        this one alone.
+      </p>
+    </div>
   </article>
 </Shaded>
