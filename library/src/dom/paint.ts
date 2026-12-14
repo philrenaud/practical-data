@@ -4,11 +4,12 @@
  * `unpaintTable` undoes all of it.
  */
 import { toCss, type Rgb } from "../color/color.ts";
-import { describeColumn, type Legend } from "../color/legend.ts";
+import { describeColumn, legendText, type Legend } from "../color/legend.ts";
 import type { PaletteId } from "../color/palettes.ts";
 import { positions, schemeTint } from "../color/scale.ts";
 import { cellFill, isDark } from "../color/tint.ts";
 import type { ColumnEncoding, TableJudgment } from "../types.ts";
+import { describe } from "./a11y.ts";
 import { attachCard, gradient } from "./card.ts";
 import { resolveCssColor } from "./css-color.ts";
 import type { ExtractedTable } from "./extract.ts";
@@ -173,9 +174,10 @@ export const unpaintTable = (table: HTMLTableElement): void => {
 
 /**
  * Shades the encoded columns of one table and attaches a legend card to each
- * shaded header, unless the header is under `data-pd-legend="off"`.
- * `groupSizes` counts the tables that share each scale. Sets
- * `data-pd-shaded` on the table element, as a hook for CSS and tests.
+ * shaded header. A header under `data-pd-legend="off"` gets only the
+ * legend's text as its description. `groupSizes` counts the tables that
+ * share each scale. Sets `data-pd-shaded` on the table element, as a hook
+ * for CSS and tests.
  */
 export const paintTable = (
   table: ExtractedTable,
@@ -209,8 +211,11 @@ export const paintTable = (
   const headerText = [...legends.keys()].map((el) => ({ el, color: textColor(el) }));
   for (const [header, list] of legends) {
     markHeader(header, list[0]!.stops, table.axis, style);
-    // The author can turn the card off for one header or for the table. The gradient bar stays.
-    if (header.closest('[data-pd-legend="off"]') === null) state.detach.push(attachCard(header, list));
+    // The author can turn the card off for one header or for the table. The header then takes
+    // no focus, but it keeps the gradient bar and the description a screen reader announces.
+    state.detach.push(
+      header.closest('[data-pd-legend="off"]') === null ? attachCard(header, list) : describe(header, legendText(list)),
+    );
   }
   keepTextColor(style, headerText);
   table.element.dataset["pdShaded"] = judgment.orientation;

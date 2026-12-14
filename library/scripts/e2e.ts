@@ -292,9 +292,9 @@ try {
           el.getAttribute("aria-describedby"),
         ).sort(),
       }));
-    // The first and fourth tables are still shaded, and their descriptions are the only ones left.
+    // The first and fourth tables are still shaded, and their four descriptions each are the only ones left.
     const afterGlobal = await left();
-    assert.equal(afterGlobal.descriptions.length, 7, `${run}: unshade left a description`);
+    assert.equal(afterGlobal.descriptions.length, 8, `${run}: unshade left a description`);
     assert.deepEqual(afterGlobal.descriptions, afterGlobal.referenced);
 
     // The fourth table: `data-pd` attributes in the markup.
@@ -328,7 +328,8 @@ try {
     );
     assert.equal(await page.locator("#hooks tr[data-pd] [style]").count(), 0, `${run}: the excluded row was touched`);
     // The four shaded headers carry the gradient bar. The one marked data-pd-legend="off" (weight)
-    // has no card, so it is not in the tab order and has no description.
+    // is not in the tab order, but it keeps its description: the attribute turns off the card,
+    // and the description is how a screen reader user learns that the column is shaded.
     assert.equal(await page.locator("#hooks thead th[style]").count(), 4);
     assert.deepEqual(
       (await headerAttributes("hooks")).map(([tabindex]) => tabindex),
@@ -337,7 +338,7 @@ try {
     );
     assert.deepEqual(
       await descriptions("hooks"),
-      [null, DESCRIPTIONS[1], null, DESCRIPTIONS[2], null, DESCRIPTIONS[4], null],
+      [null, DESCRIPTIONS[1], null, DESCRIPTIONS[2], DESCRIPTIONS[3], DESCRIPTIONS[4], null],
       `${run}: the header descriptions of the fourth table`,
     );
     // The keyboard goes from battery to camera score, past weight.

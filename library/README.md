@@ -122,7 +122,7 @@ await shade({ endpoint: "/api/shade" });
 | `data-pd="off"`        | `<tr>`, `<thead>`, `<tbody>`                                 | Leaves those rows out                                                  |
 | `data-pd="off"`        | A `<td>`, or a `<th>` in the body                            | Treats that one cell as empty                                          |
 | `data-pd-palette`      | `<table>`                                                    | Picks the table's palette, ahead of the `palette` option               |
-| `data-pd-legend="off"` | `<table>`, `<th>`                                            | Shades as usual but doesn't open the legend, and keeps the header bar  |
+| `data-pd-legend="off"` | `<table>`, `<th>`                                            | Shades as usual but doesn't open the legend or put the header in the tab order  |
 
 Anything you mark `data-pd="off"` is removed before the table's text leaves
 the page. It isn't sent to your endpoint, so it can't reach the model, and it
@@ -139,6 +139,11 @@ attribute, so `shade("table.stats", options)` behaves as before. `snapshot()`
 and `unshade()` follow the same rule as `shade` when you leave the selector
 out. `unshade` removes only what `shade` added, so your `data-pd` attributes
 are still there afterwards.
+
+A header under `data-pd-legend="off"` keeps its gradient bar and its
+description for screen readers, because the description is how someone who
+can't see the colors learns that the column is shaded. Only the card is
+turned off, so the header isn't added to the tab order either.
 
 The palettes are `brewer`, `calm` (the default), `earth`, `vivid`, `teal` and
 `colorblind`. A `data-pd-palette` value that isn't one of these is ignored.
