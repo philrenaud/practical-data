@@ -19,8 +19,8 @@ You'll need two things.
 - An API key for a decision model. I use [TypeSafe's Jev](https://typesafe.ai),
   which costs about $0.04 per million input tokens. For a sense of scale,
   judging all 61 pages in the extension's test corpus comes to roughly 5
-  cents. If you'd rather use another provider, write a `DecisionModel` for it.
-  That's an object with one `evaluate` function.
+  cents. Cloudflare's Clef works too, and [choosing a model from
+  config](#choosing-a-model-from-config) covers how to pick between them.
 - A place on your server to keep that key. The model call has to happen
   there, or in a build script, because anything you ship to the browser is
   readable by whoever opens the page.
@@ -39,27 +39,46 @@ about the same, because the handler takes a standard `Request` and returns a
 
 ```ts
 // src/routes/api/shade/+server.ts
-import { TYPESAFE_API_KEY } from "$app/env/private";
-import { jev } from "practical-data";
-import { createHandler, memoryCache } from "practical-data/server";
+import { PD_ACCOUNT_ID, PD_API_KEY, PD_MODEL, PD_PROVIDER } from "$app/env/private";
+import { modelFromConfig } from "practical-data";
+import { createHandler, memoryCache, type Handler } from "practical-data/server";
 
-const handle = createHandler({ model: jev(TYPESAFE_API_KEY, { cache: memoryCache() }) });
-export const POST = ({ request }) => handle(request);
+let handle: Handler | undefined;
+
+export const POST = ({ request }) => {
+  handle ??= createHandler({
+    model: modelFromConfig(
+      { provider: PD_PROVIDER, model: PD_MODEL, apiKey: PD_API_KEY, accountId: PD_ACCOUNT_ID },
+      { cache: memoryCache() },
+    ),
+  });
+  return handle(request);
+};
 ```
+
+`modelFromConfig` reads which provider and model to use from those values, so
+you can change either one without editing this file. With only `PD_API_KEY`
+set, you get Jev. It throws when a value it needs is missing, which is why
+the handler is created on the first request and not when the module loads.
+SvelteKit imports your routes during `vite build`, and the key usually isn't
+there at that point.
 
 Only server code can import from `$app/env/private`, so the key can't end up
 in the browser's bundle. SvelteKit asks you to declare each variable before
-you import it, and you do that in `src/env.ts`.
+you import it, and you do that in `src/env.ts`. The `schema` function is what
+lets a variable be left unset.
 
 ```ts
 // src/env.ts
 import { defineEnvVars } from "@sveltejs/kit/env";
 
+const optional = (value: string | undefined) => value ?? "";
+
 export const variables = defineEnvVars({
-  TYPESAFE_API_KEY: {
-    description: "The key for TypeSafe's decision model.",
-    schema: (value) => value ?? "",
-  },
+  PD_PROVIDER: { description: 'The provider, "jev" or "clef".', schema: optional },
+  PD_MODEL: { description: "The provider's model name.", schema: optional },
+  PD_API_KEY: { description: "The provider's key or token.", schema: optional },
+  PD_ACCOUNT_ID: { description: "The Cloudflare account ID, for clef.", schema: optional },
 });
 ```
 
@@ -71,18 +90,26 @@ and keep it, so that its cache lasts as long as the isolate does.
 
 ```ts
 // worker.ts
-import { jev } from "practical-data";
+import { modelFromConfig } from "practical-data";
 import { createHandler, memoryCache, type Handler } from "practical-data/server";
 
 interface Env {
-  readonly TYPESAFE_API_KEY: string;
+  readonly PD_PROVIDER?: string;
+  readonly PD_MODEL?: string;
+  readonly PD_API_KEY?: string;
+  readonly PD_ACCOUNT_ID?: string;
 }
 
 let handle: Handler | undefined;
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
-    handle ??= createHandler({ model: jev(env.TYPESAFE_API_KEY, { cache: memoryCache() }) });
+    handle ??= createHandler({
+      model: modelFromConfig(
+        { provider: env.PD_PROVIDER, model: env.PD_MODEL, apiKey: env.PD_API_KEY, accountId: env.PD_ACCOUNT_ID },
+        { cache: memoryCache() },
+      ),
+    });
     return handle(request);
   },
 };
@@ -290,7 +317,7 @@ data and `cellStyles` gives you back a color for each cell, which you write
 into your HTML however you normally would.
 
 ```ts
-import { cellStyles, jev, judge } from "practical-data";
+import { cellStyles, judge, modelFromConfig } from "practical-data";
 
 const table = {
   title: "Laptops compared",
@@ -302,7 +329,8 @@ const table = {
   ],
 };
 
-const judgment = await judge(table, { model: jev(process.env.TYPESAFE_API_KEY) });
+const model = modelFromConfig({ apiKey: process.env.PD_API_KEY });
+const judgment = await judge(table, { model });
 const styles = cellStyles(table, judgment.tables[0], { background: "#ffffff", text: "#1d1c1a" });
 // styles[row][column] is { background, color? }, or null for a cell that isn't shaded.
 ```
@@ -320,13 +348,105 @@ A few things to know about doing it this way:
 - The `background` and `text` options have to be hex or `rgb()` colors. Named
   colors and `hsl()` throw a `TypeError`.
 
+## Choosing a model from config
+
+`modelFromConfig` takes four plain values and gives you back a model. I'd
+fill them from environment variables or secrets, so that the provider is
+something you set where you deploy and your code never names one.
+
+| Value       | What it is                                                             |
+| ----------- | ---------------------------------------------------------------------- |
+| `provider`  | `"jev"` or `"clef"`. If you leave it out, you get Jev.                 |
+| `model`     | The provider's model name. The defaults are `jev-latest` and `clef`.   |
+| `apiKey`    | Your TypeSafe key for Jev, or a Cloudflare API token for Clef.         |
+| `accountId` | Your Cloudflare account ID. Only Clef needs it.                        |
+
+The names `PD_PROVIDER`, `PD_MODEL`, `PD_API_KEY` and `PD_ACCOUNT_ID` in the
+setup above are only the ones I picked for the examples. The library doesn't
+read the environment itself, so you can call your variables anything.
+
+Every value is a string that might be missing, because that's what an
+environment variable is. Spaces around a value are trimmed, an empty string
+counts as not set, and `Clef` works as well as `clef`. If the provider isn't
+one it knows, or the provider you chose needs a value you didn't give it,
+`modelFromConfig` throws a `DecisionError` as soon as you call it, before
+any request goes to the provider. The message says which value is missing.
+
+The second argument takes a `cache`, as in the setup above. `PROVIDERS` is
+the list of provider names, in case you want to check a setting yourself.
+
+### Using Clef
+
+Clef is Cloudflare's decision model, and it runs on
+[Workers AI](https://developers.cloudflare.com/workers-ai/). To use it, set the provider to
+`clef`, the key to an API token that's allowed to run Workers AI, and the
+account ID to the account the token belongs to. The model name can be `clef`
+or `clef-flash`.
+
+I'd start with Jev unless you have a reason not to. The thresholds that
+decide whether to act on an answer were tuned on Jev's probabilities, and I
+haven't tuned them again for Clef. On this project's eval, Clef gets 88% on
+direction, which is the question of whether the high end or the low end of a
+column is the better one
+([#91](https://github.com/philrenaud/practical-data/issues/91)). Clef also
+takes at most 64 questions in a request, where Jev gets 200, so a wide table
+means more requests.
+
+### Naming the provider in code
+
+`jev(apiKey, options)` and `clef(accountId, apiToken, options)` are still
+exported, and `modelFromConfig` calls them. Use one directly when you know
+which provider you want and would rather your code said so.
+
+```ts
+import { jev } from "practical-data";
+import { memoryCache } from "practical-data/server";
+
+const model = jev(process.env.TYPESAFE_API_KEY, { model: "jev-1.14.0", cache: memoryCache() });
+```
+
+That example also pins a version of Jev. `jev-latest` moves when TypeSafe
+releases a new model, and a pinned version keeps giving the same judgments.
+
+### Using a provider the library doesn't have
+
+Anything that fits the `DecisionModel` interface works as the `model`
+option. It's an object with a `name` and one function, `evaluate`, which
+takes a state and a set of questions and resolves to a probability for each
+answer. The request and response types are `DecisionRequest` and
+`DecisionResponse`, and [`src/judge/model.ts`](src/judge/model.ts) has both
+providers to copy from.
+
+```ts
+import type { DecisionModel } from "practical-data";
+
+const mine: DecisionModel = {
+  name: "my-model",
+  evaluate: async (request, signal) => {
+    const response = await fetch("https://models.example.com/decide", {
+      method: "POST",
+      body: JSON.stringify(request),
+      signal,
+    });
+    return response.json();
+  },
+};
+```
+
+You'd be doing some things yourself that the built-in providers do for you.
+They split large requests, retry rate limits and overloads, check each
+answer against its question, and use the cache. The thresholds caveat from
+the Clef section applies here too. I've only run this with decision models,
+so I can't tell you how well a general chat model would do behind this
+interface.
+
 ## The three entry points
 
 | Import                  | Where it runs                          | What's in it                                  |
 | ----------------------- | -------------------------------------- | --------------------------------------------- |
-| `practical-data`        | Node, Workers, build scripts           | `judge`, `cellStyles`, `jev`, the palettes    |
-| `practical-data/server` | Anything with `Request` and `Response` | `createHandler`, `memoryCache`                |
-| `practical-data/dom`    | The browser                            | `shade`, `unshade`, `snapshot`, the palettes  |
+| `practical-data`        | Node, Workers, build scripts           | `judge`, `cellStyles`, `modelFromConfig`, `jev`, `clef`, the palettes |
+| `practical-data/server` | Anything with `Request` and `Response` | `createHandler`, `memoryCache`                                        |
+| `practical-data/dom`    | The browser                            | `shade`, `unshade`, `snapshot`, the palettes                          |
 
 ## Keeping the endpoint from being abused
 
@@ -415,8 +535,7 @@ judgments, then compares about 30,000 cell colors across every palette. I'd
 like the extension to use this code directly at some point.
 
 Some extension features aren't here because a site owner doesn't need them.
-Those are the range slider in the legend, the free hosted endpoint, and
-support for Cloudflare's Clef model.
+Those are the range slider in the legend and the free hosted endpoint.
 
 ## Working on it
 
