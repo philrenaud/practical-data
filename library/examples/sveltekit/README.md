@@ -58,9 +58,9 @@ so the browser never reads it. That one is colored on the server instead.
 attributes.
 
 - `off={["Day"]}` puts `data-pd="off"` on that column's header. Both forecast
-  tables on the numbers desk use it, because weekday names look like a ranked
-  scale and the model has shaded them as one. The column isn't posted to the
-  endpoint either.
+  tables on the numbers desk use it, because a weekday isn't a measure and the
+  model has shaded that column before. The column isn't posted to the endpoint
+  either.
 - `summary={ownershipAverage}` adds a last row with `data-pd="off"` on its
   `<tr>`. The running costs table on the front page uses it for an average,
   which shouldn't be compared as though it were another bike.

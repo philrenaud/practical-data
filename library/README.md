@@ -308,7 +308,7 @@ cells.
 
 ### If you don't use a bundler
 
-There's a single-file build that defines a `PracticalData` global. It's 13.8 kB
+There's a single-file build that defines a `PracticalData` global. It's 14.2 kB
 gzipped. You still need the server route.
 
 ```html
@@ -541,7 +541,7 @@ The code in `read`, `judge` and `color` began as a copy of the extension's
 [`src/core`](../src/core) and [`src/decide`](../src/decide). The main
 difference is that the extension uses D3 for its color scales and this
 package does the same math itself, which is most of why the browser build is
-13.8 kB gzipped rather than 28. The build fails if it goes over 14.
+14.2 kB gzipped rather than 28. The build fails if it goes over 15.
 
 For now there are two copies, and `npm run parity` checks that they still
 agree. It runs both over the 61 corpus pages in `fixtures/` and compares the

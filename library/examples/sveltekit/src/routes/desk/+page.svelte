@@ -35,8 +35,8 @@
     <div class="aside">
       <p>
         A note from the example. The Day column is left out of both tables with <code>data-pd="off"</code> on its header.
-        Weekday names look like a ranked scale, and the model has shaded them as one. A column marked this way isn’t sent
-        to the endpoint at all, so there is nothing for the model to get wrong.
+        A weekday isn’t a measure, but the model has shaded this column before. A column marked this way isn’t sent to the
+        endpoint at all, so there is nothing for the model to get wrong.
       </p>
     </div>
 
