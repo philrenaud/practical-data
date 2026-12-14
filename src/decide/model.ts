@@ -110,6 +110,10 @@ export type DecisionErrorReason =
   | "network"
   | "decode"
   | "missing_config"
+  /** The account has no credit left. Providers send a 402. */
+  | "out_of_credit"
+  /** The provider has no model with the id the user chose. Only OpenRouter takes a model id from the user. */
+  | "unknown_model"
   /** This install has used its daily allowance on the hosted endpoint. */
   | "quota"
   /** The hosted endpoint's allowance for everyone is spent for the day. */
@@ -131,11 +135,13 @@ const isTransient = (e: DecisionError): boolean =>
 const reasonForStatus = (status: number): DecisionErrorReason =>
   status === 401 || status === 403
     ? "auth"
-    : status === 429
-      ? "rate_limited"
-      : status >= 500
-        ? "overloaded"
-        : "bad_request";
+    : status === 402
+      ? "out_of_credit"
+      : status === 429
+        ? "rate_limited"
+        : status >= 500
+          ? "overloaded"
+          : "bad_request";
 
 // ── Service ─────────────────────────────────────────────────────────────────
 
@@ -192,6 +198,8 @@ interface Transport {
   readonly observe?: (response: Response) => void;
   /** Retries after an `overloaded` error. Defaults to `MAX_RETRIES`. */
   readonly overloadedRetries?: number;
+  /** Returns the reason for a failed response that the status alone does not tell, or null to use the status. */
+  readonly reasonFor?: (status: number, text: string) => DecisionErrorReason | null;
 }
 
 const postJson = (url: string, token: string, body: unknown, signal: AbortSignal) =>
@@ -310,7 +318,12 @@ const sendOnce = async (transport: Transport, body: unknown, signal?: AbortSigna
     if (wait !== null) await sleep(wait, signal);
     // The message keeps the provider's text, which names a limit that the request broke.
     throw new DecisionError({
-      reason: spent === "budget_spent" ? "quota_everyone" : quota ? "quota" : reasonForStatus(response.status),
+      reason:
+        spent === "budget_spent"
+          ? "quota_everyone"
+          : quota
+            ? "quota"
+            : (transport.reasonFor?.(response.status, text) ?? reasonForStatus(response.status)),
       message: `${transport.name} ${response.status}: ${response.status === 402 ? OUT_OF_CREDIT : ""}${text.slice(0, 500)}`,
     });
   }
@@ -534,6 +547,12 @@ const encodeKey = (id: string): string =>
 const decodeKey = (key: string): string =>
   key.replace(/-([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 
+/**
+ * OpenRouter answers a model id it doesn't serve with a 404 "No endpoints
+ * found", or with a 400 that says the id "is not a valid model ID".
+ */
+const UNKNOWN_MODEL = /not a valid model|no endpoints found/i;
+
 const mapKeys = (record: Readonly<Record<string, unknown>>, f: (key: string) => string) =>
   Object.fromEntries(Object.entries(record).map(([k, v]) => [f(k), v]));
 
@@ -565,6 +584,8 @@ export const openrouter = (
     {
       name: model,
       maxQuestions,
+      reasonFor: (status, text) =>
+        status === 404 || (status === 400 && UNKNOWN_MODEL.test(text)) ? "unknown_model" : null,
       send: (body, signal) =>
         postJson(
           "https://openrouter.ai/api/alpha/decisions",

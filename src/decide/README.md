@@ -158,8 +158,9 @@ keeps its own.
   retried.
 - A failed response becomes a `DecisionError` whose message has the status
   and the first 500 characters of the body. For a 402, the message also says
-  that the provider reports the account is out of credit. The reason stays
-  `bad_request`.
+  that the provider reports the account is out of credit, and the reason is
+  `out_of_credit`. For `openrouter`, a 404, or a 400 that says the model id
+  is not valid, has the reason `unknown_model`.
 - `decodeDecisionResponse` checks the shape of each response and keeps only
   the known fields.
 - Chunks run 4 at a time. When one chunk fails, the others are aborted and
@@ -175,9 +176,9 @@ The providers:
 - `clef` sends requests to Cloudflare Workers AI with the user's account id
   and token.
 - `openrouter` sends requests to OpenRouter's alpha Decisions API with an
-  API key and an OpenRouter model id, such as `typesafe/jev-1.14`. Only
-  `scripts/eval.ts` uses it; the extension does not offer it. OpenRouter's
-  schema makes `probabilities` and `confidence` optional, so an answer
+  API key and an OpenRouter model id, such as `typesafe/jev-1.14`. The
+  extension offers it on the options page, and `scripts/eval.ts` uses it to
+  score models. OpenRouter's schema makes `probabilities` and `confidence` optional, so an answer
   without them gets probability 1 on its own answer and its highest
   probability as confidence. A question that the provider refuses fails the
   request with a `decode` error. Question limits vary by model and

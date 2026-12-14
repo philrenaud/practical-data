@@ -363,9 +363,9 @@ const openrouterFailure = async (
   }
 };
 
-test("a 402 fails at once as bad_request, and the message says the account is out of credit", async () => {
+test("a 402 fails at once as out_of_credit, and the message says the account is out of credit", async () => {
   const { error, calls } = await openrouterFailure(402, { error: { message: "Insufficient credits", code: 402 } }, 2);
-  assert.equal(error.reason, "bad_request");
+  assert.equal(error.reason, "out_of_credit");
   assert.equal(
     error.message,
     'nace-ai/drex-max 402: the provider reports that the account is out of credit. {"error":{"message":"Insufficient credits","code":402}}',
@@ -382,4 +382,50 @@ test("a 422 for too many questions fails at once, and the message keeps the prov
   assert.equal(error.reason, "bad_request");
   assert.equal(error.message, 'nace-ai/drex-max 422: {"detail":"questions must be an object of 1..16 questions"}');
   assert.equal(calls, 1);
+});
+
+test("a 401 from OpenRouter fails at once as auth", async () => {
+  const { error, calls } = await openrouterFailure(
+    401,
+    { error: { message: "No auth credentials found", code: 401 } },
+    2,
+  );
+  assert.equal(error.reason, "auth");
+  assert.equal(calls, 1);
+});
+
+test("a 404 from OpenRouter fails at once as unknown_model", async () => {
+  const { error, calls } = await openrouterFailure(
+    404,
+    { error: { message: "No endpoints found for nace-ai/drex-max.", code: 404 } },
+    2,
+  );
+  assert.equal(error.reason, "unknown_model");
+  assert.equal(calls, 1);
+});
+
+test("a 400 that says the model id is not valid fails as unknown_model", async () => {
+  const { error } = await openrouterFailure(
+    400,
+    { error: { message: "nace-ai/drex-max is not a valid model ID", code: 400 } },
+    2,
+  );
+  assert.equal(error.reason, "unknown_model");
+});
+
+test("any other 400 from OpenRouter stays bad_request", async () => {
+  const { error } = await openrouterFailure(400, { error: { message: "questions: expected object", code: 400 } }, 2);
+  assert.equal(error.reason, "bad_request");
+});
+
+test("a 404 from Jev stays bad_request, because Jev's model is not the user's choice", async () => {
+  const { jev } = await import("../src/decide/model.ts");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("not found", { status: 404 });
+  try {
+    const error = await rejection(jev("k").evaluate({ state: {}, questions: nouls(1) }));
+    assert.equal(error.reason, "bad_request");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
