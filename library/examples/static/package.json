@@ -1,0 +1,9 @@
+{
+  "name": "practical-data-example-static",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build --prefix ../.. && node copy-build.ts && CLOUDFLARE_INCLUDE_PROCESS_ENV=true wrangler dev",
+    "typecheck": "tsc -p ."
+  }
+}

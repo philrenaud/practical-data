@@ -1,0 +1,19 @@
+// Serves public/ and mounts the shading endpoint at /api/shade.
+{
+  "name": "practical-data-example-static",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  // A request for a file in public/ is answered without running the Worker.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Stands in for the npm package until it is published. After
+  // `npm install practical-data`, delete this block.
+  "alias": {
+    "practical-data": "../../dist/index.js",
+    "practical-data/server": "../../dist/server.js",
+  },
+  // The one secret the Worker needs. `wrangler dev` reads it from .dev.vars,
+  // or from your shell when CLOUDFLARE_INCLUDE_PROCESS_ENV is set and there
+  // is no .dev.vars. Naming it here keeps the rest of your shell out.
+  "secrets": { "required": ["TYPESAFE_API_KEY"] },
+  "dev": { "port": 8791 },
+}

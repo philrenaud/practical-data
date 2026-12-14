@@ -7,3 +7,6 @@ web/.svelte-kit/
 web/dev-fonts/
 # Markdown is wrapped by hand, and Prettier would pad its tables to the widest cell.
 *.md
+library/examples/static/public/practical-data.global.js
+library/examples/sveltekit/.svelte-kit/
+library/examples/sveltekit/build/
