@@ -27,19 +27,27 @@ work there, so rename it if you have a `.dev.vars` from before.
 
 ## Choosing the model
 
-The Worker reads four values and hands them to `modelFromConfig`.
+The Worker reads five values and hands them to `modelFromConfig`.
 
-| Value           | What it is                                                         |
-| --------------- | ------------------------------------------------------------------ |
-| `PD_PROVIDER`   | `jev` or `clef`. Leave it empty for Jev.                           |
-| `PD_MODEL`      | The model name, such as `jev-1.14.0`. Each provider has a default. |
-| `PD_API_KEY`    | Your TypeSafe key for Jev, or a Cloudflare API token for Clef.     |
-| `PD_ACCOUNT_ID` | Your Cloudflare account ID. Only Clef needs it.                    |
+| Value              | What it is                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `PD_PROVIDER`      | `jev`, `clef` or `openrouter`. Leave it empty for Jev.                              |
+| `PD_MODEL`         | The model name, such as `jev-1.14.0`. Jev and Clef have a default. OpenRouter needs one. |
+| `PD_API_KEY`       | Your TypeSafe key for Jev, a Cloudflare API token for Clef, or your OpenRouter key. |
+| `PD_ACCOUNT_ID`    | Your Cloudflare account ID. Only Clef needs it.                                     |
+| `PD_MAX_QUESTIONS` | The most questions in one request, for a model that takes fewer than the default.   |
 
-`PD_API_KEY` is a secret. The other three are ordinary `vars` in
+`PD_API_KEY` is a secret. The other four are ordinary `vars` in
 [`wrangler.jsonc`](wrangler.jsonc), where they're empty. You can fill them in
 there, or override them for one run from your shell or `.dev.vars`. To try
 Clef, run `PD_PROVIDER=clef PD_API_KEY=... PD_ACCOUNT_ID=... npm run dev`.
+
+To try a model on OpenRouter, run
+`PD_PROVIDER=openrouter PD_MODEL=perplexity/pplx-decider-v1.2 PD_API_KEY=... npm run dev`
+with your OpenRouter key. Some models take fewer questions in a request than
+the library sends. `nace-ai/drex-max` stops at 16, so it also needs
+`PD_MAX_QUESTIONS=16`. The library's README has
+[more on OpenRouter](../../README.md#using-a-model-on-openrouter).
 
 If the key is missing, the site still loads. The first request to
 `/api/shade` then fails with a 500, and the terminal says which value was
