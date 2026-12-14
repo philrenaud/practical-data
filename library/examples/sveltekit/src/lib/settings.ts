@@ -57,13 +57,3 @@ export const PAGE_COLORS = {
   light: { background: "#f6f1e7", text: "#1d1a16" },
   dark: { background: "#16130f", text: "#ebe5d8" },
 } as const;
-
-/** Three colors of each palette, for the picker. The library names its palettes but does not export their colors. */
-export const SWATCHES: Readonly<Record<PaletteId, readonly [string, string, string]>> = {
-  calm: ["#d1495b", "var(--paper)", "#2a9d6f"],
-  brewer: ["#d73027", "#fee08b", "#1a9850"],
-  earth: ["#c0583a", "#efe2c2", "#5b8a4e"],
-  vivid: ["#ef4444", "#fcd34d", "#22c55e"],
-  teal: ["#d6603b", "var(--paper)", "#1a8f9c"],
-  colorblind: ["#d73027", "#ffffbf", "#4575b4"],
-};
