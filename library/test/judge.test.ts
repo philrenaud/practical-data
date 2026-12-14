@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DecisionError, type Answer, type DecisionModel, type DecisionRequest } from "../src/judge/model.ts";
-import { judgePage } from "../src/judge/judge.ts";
+import { judgePage, type JudgeFailure } from "../src/judge/judge.ts";
 import { followsRows, sumRows } from "../src/judge/questions.ts";
 import type { NumericProfile } from "../src/read/profile.ts";
 import type { PageSnapshot } from "../src/types.ts";
@@ -149,7 +149,12 @@ test("a failed share request keeps per-table scales instead of failing the page"
       return answers.evaluate(req);
     },
   };
-  const j = await judgePage(flaky, page);
+  const reported: JudgeFailure[] = [];
+  const j = await judgePage(flaky, page, { onFailure: (failure) => reported.push(failure) });
+  assert.deepEqual(
+    reported.map((f) => [f.table, f.error.reason, f.error.message]),
+    [[null, "overloaded", "529"]],
+  );
   const inputs = j.tables.map((t) => t.encodings.find((e) => e.header === "Input"));
   assert.ok(inputs.every((e) => e?.kind === "quantitative" && e.group === null));
   assert.deepEqual(
@@ -170,12 +175,33 @@ test("one table's failure leaves the other tables judged", async () => {
       return answers.evaluate(req);
     },
   };
-  const j = await judgePage(failSecond, page);
+  const reported: JudgeFailure[] = [];
+  const j = await judgePage(failSecond, page, { onFailure: (failure) => reported.push(failure) });
   assert.deepEqual(
     j.tables.map((t) => t.id),
     ["t0"],
   );
   assert.deepEqual(j.failed, [{ id: "t1", reason: "overloaded" }]);
+  // The judgment is sent to browsers, so the provider's message goes to the callback and not into it.
+  assert.deepEqual(
+    reported.map((f) => [f.table, f.error.reason, f.error.message]),
+    [["t1", "overloaded", "529"]],
+  );
+});
+
+test("when every table fails, judgePage rejects and reports nothing", async () => {
+  const down: DecisionModel = {
+    name: "down",
+    evaluate: async () => {
+      throw new DecisionError({ reason: "network", message: "TypeError: fetch failed" });
+    },
+  };
+  const reported: JudgeFailure[] = [];
+  await assert.rejects(
+    judgePage(down, page, { onFailure: (failure) => reported.push(failure) }),
+    (e) => e instanceof DecisionError && e.reason === "network" && e.message === "TypeError: fetch failed",
+  );
+  assert.deepEqual(reported, []);
 });
 
 test("unordered label columns never send pairwise order questions", async () => {

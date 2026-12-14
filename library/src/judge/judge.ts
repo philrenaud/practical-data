@@ -582,6 +582,17 @@ const dropBinaryOrdinals = (j: TableJudgment): TableJudgment => {
 // ── Entry point ─────────────────────────────────────────────────────────────
 
 /** Optional settings for `judgePage`. */
+/** A request that failed after retries and left a returned judgment without something. */
+export interface JudgeFailure {
+  /**
+   * The id of the table that was left out. Null for the request that looks
+   * for scales to share across tables, after which each table keeps its own.
+   */
+  readonly table: string | null;
+  /** The error as the model threw it. Its message can quote the tables. */
+  readonly error: DecisionError;
+}
+
 export interface JudgePageOptions {
   /** The thresholds for acting on the model's answers. Defaults to `DEFAULT_POLICY`. */
   readonly policy?: Policy | undefined;
@@ -589,6 +600,14 @@ export interface JudgePageOptions {
   readonly orientations?: Readonly<Record<string, Orientation>> | undefined;
   /** The instant that relative dates such as "3 days ago" count back from. Defaults to the current time. */
   readonly now?: number | undefined;
+  /**
+   * Called for each failure that a returned judgment hides. `Judgment.failed`
+   * names the table and the reason, and leaves out the provider's message,
+   * because a judgment is often sent to a browser. Log the message here. It
+   * is not called when every table fails, because `judgePage` then rejects
+   * with the error.
+   */
+  readonly onFailure?: ((failure: JudgeFailure) => void) | undefined;
 }
 
 /**
@@ -599,7 +618,7 @@ export interface JudgePageOptions {
 export const judgePage = async (
   model: DecisionModel,
   page: PageSnapshot,
-  { policy = DEFAULT_POLICY, orientations = {}, now = Date.now() }: JudgePageOptions = {},
+  { policy = DEFAULT_POLICY, orientations = {}, now = Date.now(), onFailure }: JudgePageOptions = {},
 ): Promise<Judgment> => {
   const tables = page.tables.filter((t) => t.rows.length >= MIN_ROWS && t.headers.length >= 2);
   // Count each `evaluate` call and its input tokens for `usage`. Cache hits count
@@ -627,22 +646,20 @@ export const judgePage = async (
     ),
   );
   const planned = results.flatMap((r) => (r.ok ? [r.success] : []));
-  const failed = results.flatMap((r, i) =>
-    r.ok ? [] : [{ id: tables[i]!.id, reason: r.failure.reason, message: r.failure.message }],
-  );
+  const failed = results.flatMap((r, i) => (r.ok ? [] : [{ table: tables[i]!.id, error: r.failure }]));
   // If no table was judged, fail with the first error instead of returning an empty judgment.
-  if (planned.length === 0 && failed.length > 0) {
-    throw new DecisionError({ reason: failed[0]!.reason, message: failed[0]!.message });
-  }
+  if (planned.length === 0 && failed.length > 0) throw failed[0]!.error;
+  failed.forEach((failure) => onFailure?.(failure));
   // If the share request fails, each table keeps its own scales.
   const shared = await shareAcrossTables(counted, page, planned, policy).catch((e: unknown) => {
-    if (e instanceof DecisionError) return planned;
-    throw e;
+    if (!(e instanceof DecisionError)) throw e;
+    onFailure?.({ table: null, error: e });
+    return planned;
   });
   return {
     model: model.name,
     tables: shared.map((p) => dropBinaryOrdinals(p.judgment)),
-    failed: failed.map(({ id, reason }) => ({ id, reason })),
+    failed: failed.map(({ table, error }) => ({ id: table, reason: error.reason })),
     usage: { inputTokens, requests },
   } satisfies Judgment;
 };
