@@ -1,37 +1,44 @@
 <script lang="ts">
+  import { shade } from "#lib/shade.ts";
   import { KINDS } from "#lib/tests/kinds.ts";
-  import type { CheckKind } from "#lib/tests/types.ts";
-  import type { ModelRow } from "../../../../../scripts/lib/compare.ts";
+  import { DEFAULT_PALETTE } from "../../../../../src/core/palettes.ts";
+  import { KIND_COLUMNS, type JudgedTable, type ModelRow } from "../../../../../scripts/lib/compare.ts";
 
   const { data } = $props();
   const c = $derived(data.comparison);
+  const table = (id: string): JudgedTable => c.tables.find((t) => t.id === id)!;
+  const misses = $derived(table("misses"));
+  const directions = $derived(table("directions"));
 
-  /** Column headers. The full titles in KINDS are too long for a table of nine columns. */
-  const SHORT: Readonly<Record<CheckKind, string>> = {
-    detect: "Shade",
-    polarity: "Direction",
-    transform: "Log",
-    order: "Labels",
-    aggregates: "Totals",
-    shared: "Shared",
-    orientation: "Rows",
-  };
+  /** The number of columns in each shared-scale group, which the painter needs. */
+  const groupSizes = $derived.by(() => {
+    const sizes = new Map<string, number>();
+    for (const t of c.tables)
+      for (const e of t.judgment.encodings) if (e.group !== null) sizes.set(e.group, (sizes.get(e.group) ?? 0) + 1);
+    return sizes;
+  });
+
   const VIA: Readonly<Record<ModelRow["via"], string>> = {
     typesafe: "TypeSafe",
     "workers-ai": "Workers AI",
     openrouter: "OpenRouter",
   };
+  /** The check page behind a header of the misses table, or undefined for the other columns. */
+  const kindOf = (header: string) => {
+    const kind = KIND_COLUMNS.find((k) => k.header === header)?.kind;
+    return KINDS.find((k) => k.kind === kind);
+  };
+  const HINTS: Readonly<Record<string, string>> = {
+    Missed: "Checks missed, over every kind",
+    Price: "US dollars per million input tokens",
+    "This run": "The input tokens of this run at that price",
+  };
+  /** The passed and faced counts behind a miss count, for the cell's tooltip. */
+  const tally = (m: ModelRow | undefined, col: number): string | undefined => {
+    const k = KIND_COLUMNS[col - 1];
+    return m === undefined || k === undefined ? undefined : `Passed ${m.kinds[k.kind].ok} of ${m.kinds[k.kind].total}`;
+  };
 
-  const misses = (m: ModelRow) => Object.values(m.kinds).reduce((n, k) => n + k.total - k.ok, 0);
-  const price = (m: ModelRow) =>
-    m.pricePerMTok === null
-      ? "not listed"
-      : m.pricePerMTok === 0
-        ? "free"
-        : `$${m.pricePerMTok.toFixed(m.pricePerMTok >= 0.1 ? 2 : 3)}`;
-  /** The cost of the run's input tokens at the listed price, or an empty string with no price. */
-  const cost = (m: ModelRow) =>
-    m.pricePerMTok === null || m.pricePerMTok === 0 ? "" : `$${((m.inputTokens * m.pricePerMTok) / 1e6).toFixed(2)}`;
   const date = $derived(
     new Date(`${c.generated}T12:00:00Z`).toLocaleDateString("en-US", {
       month: "long",
@@ -40,9 +47,6 @@
       timeZone: "UTC",
     }),
   );
-
-  const wrong = (m: ModelRow) => m.polarityMisses.neutral + m.polarityMisses.opposite + m.polarityMisses.unexpected;
-  const withWrong = $derived(c.models.filter((m) => wrong(m) > 0));
   const undecoded = $derived(c.models.filter((m) => m.failedTables > 0));
 </script>
 
@@ -61,38 +65,50 @@
   these pages with {c.models.length} of them.
 </p>
 <p>
-  Each cell is the checks a model passed out of the checks it faced, across all {c.corpus.pages} pages of the eval. That includes
-  the synthetic pages this site doesn't show, so Jev's numbers here are a little bigger than the ones in the navigation. The
-  models are sorted by how many checks they missed.
+  Each cell is the number of checks a model missed across all {c.corpus.pages} pages of the eval, synthetic pages included.
+  Hover a cell to see how many it passed out of how many it faced. The models are sorted by how many checks they missed. The
+  shading on both tables is Practical Data's own, from a recorded judgment of this page.
 </p>
 
+<!--
+  The cells hold only the text in fixtures/model-comparison.json, which is the
+  text that was judged. The "default" tag, the model id and "not listed" are
+  CSS generated content, so the extractor does not read them.
+-->
 <div class="scroll-x">
-  <table class="list models">
+  <table
+    class="list models"
+    aria-label={misses.title}
+    use:shade={{ id: misses.id, judgment: misses.judgment, palette: DEFAULT_PALETTE, groupSizes }}
+  >
     <thead>
       <tr>
-        <th scope="col">Model</th>
-        {#each KINDS as k (k.kind)}
-          <th scope="col" class="num"><a href="/tests/checks/{k.slug}" title={k.title}>{SHORT[k.kind]}</a></th>
+        {#each misses.headers as h, i (i)}
+          {@const k = kindOf(h)}
+          <th scope="col" class:num={i > 0} title={HINTS[h]}
+            >{#if k}<a href="/tests/checks/{k.slug}" title={k.title}>{h}</a>{:else}{h}{/if}</th
+          >
         {/each}
-        <th scope="col" class="num">Missed</th>
-        <th scope="col" class="num" title="US dollars per million input tokens">Price</th>
-        <th scope="col" class="num" title="The input tokens of this run at that price">This run</th>
       </tr>
     </thead>
     <tbody>
-      {#each c.models as m (m.id)}
+      {#each misses.rows as r, ri (ri)}
+        {@const m = c.models[ri]}
         <tr>
-          <th scope="row">
-            <span class="name">{m.name}</span>{#if m.isDefault}<span class="tag">default</span>{/if}
-            <span class="id">{m.id}{m.via === "openrouter" ? "" : ` · ${VIA[m.via]}`}</span>
-          </th>
-          {#each KINDS as k (k.kind)}
-            {@const t = m.kinds[k.kind]}
-            <td class="num" class:bad={t.ok < t.total}>{t.ok}/{t.total}</td>
+          {#each r as cell, ci (ci)}
+            {#if ci === 0}
+              <th scope="row" data-id={m && `${m.id}${m.via === "openrouter" ? "" : ` · ${VIA[m.via]}`}`}
+                ><span class="name" data-tag={m?.isDefault ? "default" : undefined}>{cell}</span></th
+              >
+            {:else}
+              <td
+                class="num"
+                class:total={misses.headers[ci] === "Missed"}
+                class:none={cell === "" && misses.headers[ci] === "Price"}
+                title={tally(m, ci)}>{cell}</td
+              >
+            {/if}
           {/each}
-          <td class="num total">{misses(m)}</td>
-          <td class="num" class:quiet={m.pricePerMTok === null}>{price(m)}</td>
-          <td class="num">{cost(m)}</td>
         </tr>
       {/each}
     </tbody>
@@ -105,32 +121,30 @@
   and you lose a little. When it picks the opposite direction, the worst values get the good color.
 </p>
 <div class="scroll-x">
-  <table class="list models split">
+  <table
+    class="list models split"
+    aria-label={directions.title}
+    use:shade={{ id: directions.id, judgment: directions.judgment, palette: DEFAULT_PALETTE, groupSizes }}
+  >
     <thead>
       <tr>
-        <th scope="col">Model</th>
-        <th scope="col" class="num">Said neutral</th>
-        <th scope="col" class="num">Opposite direction</th>
-        <th scope="col" class="num">Direction where I labelled neutral</th>
+        {#each directions.headers as h, i (i)}<th scope="col" class:num={i > 0}>{h}</th>{/each}
       </tr>
     </thead>
     <tbody>
-      {#each withWrong as m (m.id)}
+      {#each directions.rows as r, ri (ri)}
         <tr>
-          <th scope="row"><span class="name">{m.name}</span></th>
-          <td class="num" class:zero={m.polarityMisses.neutral === 0}>{m.polarityMisses.neutral}</td>
-          <td class="num" class:zero={m.polarityMisses.opposite === 0} class:worse={m.polarityMisses.opposite > 0}
-            >{m.polarityMisses.opposite}</td
-          >
-          <td class="num" class:zero={m.polarityMisses.unexpected === 0}>{m.polarityMisses.unexpected}</td>
+          {#each r as cell, ci (ci)}
+            {#if ci === 0}<th scope="row"><span class="name">{cell}</span></th>{:else}<td class="num">{cell}</td>{/if}
+          {/each}
         </tr>
       {/each}
     </tbody>
   </table>
 </div>
-{#if withWrong.length < c.models.length}
+{#if directions.rows.length < c.models.length}
   <p class="muted small">
-    The other {c.models.length - withWrong.length} models passed every direction check they faced.
+    The other {c.models.length - directions.rows.length} models passed every direction check they faced.
   </p>
 {/if}
 
@@ -186,12 +200,16 @@
     color: var(--ink);
     text-decoration: underline;
   }
+  /* Shaded cells need room on both sides of the number. */
   .models .num {
-    padding-right: 0;
-    padding-left: 14px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  .models thead th {
+    padding-bottom: 10px;
   }
   .models :is(th, td):first-child {
-    padding-right: 4px;
+    padding-right: 12px;
   }
   /* The model column stays in view while the scores scroll sideways. */
   .models :is(thead, tbody) th:first-child {
@@ -204,7 +222,8 @@
   .name {
     font-weight: 600;
   }
-  .tag {
+  .name[data-tag]::after {
+    content: attr(data-tag);
     margin-left: 8px;
     padding: 1px 6px;
     border: 1px solid var(--line);
@@ -213,24 +232,22 @@
     color: var(--muted);
     vertical-align: 1px;
   }
-  .id {
+  th[data-id]::after {
+    content: attr(data-id);
     display: block;
     margin-top: 1px;
     font: 400 12px var(--mono);
     color: var(--faint);
   }
   .models td.num {
-    color: var(--muted);
-  }
-  .models td.bad {
-    color: var(--known);
+    vertical-align: middle;
   }
   .models td.total {
-    color: var(--ink);
     font-weight: 600;
   }
-  .models td.quiet {
-    font-family: inherit;
+  .models td.none::after {
+    content: "not listed";
+    font: 13px var(--font-text);
     color: var(--faint);
   }
   .split {
@@ -240,13 +257,6 @@
   }
   .split thead th {
     white-space: normal;
-  }
-  .split td.zero {
-    color: var(--faint);
-  }
-  .split td.worse {
-    color: var(--fail);
-    font-weight: 600;
   }
   .caveats {
     margin: 0;
@@ -273,14 +283,11 @@
       max-width: 150px;
       box-shadow: 1px 0 0 var(--line);
     }
-    .id {
+    th[data-id]::after {
       overflow-wrap: anywhere;
     }
     .split :is(thead, tbody) th:first-child {
       min-width: 96px;
-    }
-    .split .num {
-      padding-left: 10px;
     }
   }
 </style>
