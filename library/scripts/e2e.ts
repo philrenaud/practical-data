@@ -4,7 +4,11 @@
  * the keyboard, that each shaded header has its legend as a description,
  * that unshading leaves no trace, and that the `data-pd` attributes of the
  * fourth table are honored. Runs again with forced colors, where the browser
- * drops the shading. The model answers from test/recordings.
+ * drops the shading. Then, on a page of its own, checks that text is read
+ * as written under `text-transform`, that a handle from `shade` acts only on
+ * its own paint, that `repaint` follows a theme change without a request,
+ * and that the script-tag build exports the palettes. The model answers
+ * from test/recordings.
  * Screenshots go to artifacts/.
  */
 import assert from "node:assert/strict";
