@@ -99,10 +99,10 @@
   </table>
 </div>
 
-<h2>How the direction misses went wrong</h2>
+<h2>When a model gets the direction wrong</h2>
 <p>
-  A wrong direction isn't always equally bad. When a model says neutral where I labelled a direction, the column gets
-  one hue and you lose a little. When it picks the opposite direction, the worst values get the good color.
+  Not every miss here costs the same. When a model says neutral where I labelled a direction, the column gets one hue
+  and you lose a little. When it picks the opposite direction, the worst values get the good color.
 </p>
 <div class="scroll-x">
   <table class="list models split">
@@ -144,10 +144,7 @@
     The totals differ between models because some checks only exist once a column is shaded. A model that shades fewer
     of the labelled columns faces fewer direction checks.
   </li>
-  <li>
-    I ran the Clef models through Cloudflare's CLI on a free account. The others went through OpenRouter, apart from Jev
-    itself.
-  </li>
+  <li>I ran the Clef models through Cloudflare's CLI. The others went through OpenRouter, apart from Jev itself.</li>
   {#each undecoded as m (m.id)}
     <li>
       {m.name} sent back answers for {m.failedTables}

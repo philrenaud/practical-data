@@ -31,12 +31,13 @@ interface ModelInfo {
  * prices are the `pricing.prompt` values of
  * https://openrouter.ai/api/v1/models?output_modalities=decisions, read on
  * 2026-12-14. That list has no entry for liquid/d1.2-ultra, so its price is
- * null. Clef 2 has the price of OpenRouter's cloudflare/clef-2 entry.
+ * null. Clef 2 has no price here: docs/decisions.md has none for it, and
+ * OpenRouter's price for it is not the Workers AI price.
  */
 const MODELS: Readonly<Record<string, ModelInfo>> = {
   jev: { name: "Jev", vendor: "TypeSafe", via: "typesafe", pricePerMTok: 0.042, isDefault: true },
   clef: { name: "Clef", vendor: "Cloudflare", via: "workers-ai", pricePerMTok: 0.24 },
-  "clef-2": { name: "Clef 2", vendor: "Cloudflare", via: "workers-ai", pricePerMTok: 0.24 },
+  "clef-2": { name: "Clef 2", vendor: "Cloudflare", via: "workers-ai", pricePerMTok: null },
   "clef-flash": { name: "Clef Flash", vendor: "Cloudflare", via: "workers-ai", pricePerMTok: 0.038 },
   "openrouter-typesafe-jev-1.14": { name: "Jev 1.14", vendor: "TypeSafe", via: "openrouter", pricePerMTok: 0.042 },
   "openrouter-google-gemini-decision-1": {
@@ -93,7 +94,7 @@ const FAILED: readonly {
     label: "clef-flash",
     id: "clef-flash",
     name: "Clef Flash",
-    reason: "My Cloudflare account ran out of its free daily Workers AI allocation partway through the run.",
+    reason: "Workers AI's free daily allocation ran out before its run finished.",
   },
   {
     label: "openrouter-nace-ai-drex-max",

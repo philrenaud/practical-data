@@ -424,7 +424,7 @@
    "name": "Clef 2",
    "vendor": "Cloudflare",
    "via": "workers-ai",
-   "pricePerMTok": 0.24,
+   "pricePerMTok": null,
    "isDefault": false,
    "kinds": {
     "detect": {
@@ -562,7 +562,7 @@
   {
    "id": "clef-flash",
    "name": "Clef Flash",
-   "reason": "My Cloudflare account ran out of its free daily Workers AI allocation partway through the run."
+   "reason": "Workers AI's free daily allocation ran out before its run finished."
   },
   {
    "id": "nace-ai/drex-max",
