@@ -44,9 +44,13 @@ render the README images.
   repeats content shown elsewhere, such as a row label repeated above its
   scores for narrow screens. Read as data it would be a blank row, and the
   first one would join the header.
-- **Cell text is what the user sees.** `cellText` reads `innerText`, which
-  leaves out hidden sort keys. It skips buttons, form controls, and
-  footnote superscripts by walking the nodes, not by string replacement.
+- **Cell text is what the user sees, in the case the author wrote.**
+  `cellText` reads `innerText`, which leaves out hidden sort keys. It skips
+  buttons, form controls, and footnote superscripts by walking the nodes,
+  not by string replacement. `innerText` also applies `text-transform`, so
+  when it differs from `textContent`, `textOf` walks the nodes for the
+  authored text and uses it if only the case differs. A header shown as
+  "WEEKDAY RIDERS" reaches the model and the legend as "Weekday riders".
 - **Some tables are skipped.** Tables with `role="presentation"`, tables that
   contain tables, and tables in an editable region (`isContentEditable`) are
   not extracted. An editor would save painted styles with the document.
@@ -112,4 +116,5 @@ npm run snapshot              # what the extractor sees on each fixture page
 
 `scripts/e2e.ts` checks painting, contrast, header widths, unpaint, the
 controls, page CSS against the shadow hosts, and the extractor on malformed
-and editable tables. Its output lists one line per page and per scenario.
+and editable tables and on text that CSS shows in another case. Its output
+lists one line per page and per scenario.
