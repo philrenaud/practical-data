@@ -216,7 +216,7 @@ Install from the repository root, then run things from this folder.
 npm install           # in the repository root
 cd library
 npm run check         # types, boundaries, tests, build, package contents, the example page in Chromium, parity
-npm test              # 197 unit tests, well under a second
+npm test              # the unit tests, which take under a second
 npm run example       # http://localhost:4173 (needs TYPESAFE_API_KEY)
 ```
 
