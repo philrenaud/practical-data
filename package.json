@@ -40,7 +40,8 @@
     "recordings:prune": "node scripts/prune-recordings.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "library:check": "npm run check --prefix library"
+    "library:check": "npm run check --prefix library",
+    "probes": "node scripts/probes/run.ts"
   },
   "dependencies": {
     "d3-color": "3.1.0",
