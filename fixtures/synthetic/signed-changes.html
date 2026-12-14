@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practical Data: signed changes</title>
+<style>
+  body { font: 15px/1.5 Georgia, serif; max-width: 900px; margin: 32px auto; padding: 0 16px; color: #222; background: #fff; }
+  table { border-collapse: collapse; margin: 8px 0 32px; }
+  th, td { border: 1px solid #ccc; padding: 4px 10px; }
+  td.num { text-align: right; }
+  .pop-spacer { width: 8px; padding: 0; }
+</style>
+</head>
+<body>
+<h1>Signed changes</h1>
+<p>
+  A column of changes runs from losses below zero to gains above it. Its
+  colors turn at zero, so every loss sits on one side of the palette and every
+  gain on the other, however lopsided the two sides are. A column that stays on
+  one side of zero, or that has no better end, keeps its straight scale.
+</p>
+
+<h2>Historical population</h2>
+<!-- An encyclopedia census box: year, population, an empty spacer column, and a signed percent change. Mostly growth, with a few declines. -->
+<table id="census">
+  <thead><tr><th>Census</th><th>Pop.</th><th class="pop-spacer"></th><th>%±</th></tr></thead>
+  <tbody>
+    <tr><td>1850</td><td class="num">2,140</td><td class="pop-spacer"></td><td class="num">—</td></tr>
+    <tr><td>1860</td><td class="num">3,415</td><td class="pop-spacer"></td><td class="num">59.6%</td></tr>
+    <tr><td>1870</td><td class="num">5,980</td><td class="pop-spacer"></td><td class="num">75.1%</td></tr>
+    <tr><td>1880</td><td class="num">7,402</td><td class="pop-spacer"></td><td class="num">23.8%</td></tr>
+    <tr><td>1890</td><td class="num">9,116</td><td class="pop-spacer"></td><td class="num">23.2%</td></tr>
+    <tr><td>1900</td><td class="num">10,573</td><td class="pop-spacer"></td><td class="num">16.0%</td></tr>
+    <tr><td>1910</td><td class="num">11,207</td><td class="pop-spacer"></td><td class="num">6.0%</td></tr>
+    <tr><td>1920</td><td class="num">10,948</td><td class="pop-spacer"></td><td class="num">−2.3%</td></tr>
+    <tr><td>1930</td><td class="num">11,860</td><td class="pop-spacer"></td><td class="num">8.3%</td></tr>
+    <tr><td>1940</td><td class="num">12,033</td><td class="pop-spacer"></td><td class="num">1.5%</td></tr>
+    <tr><td>1950</td><td class="num">13,991</td><td class="pop-spacer"></td><td class="num">16.3%</td></tr>
+    <tr><td>1960</td><td class="num">12,480</td><td class="pop-spacer"></td><td class="num">−10.8%</td></tr>
+    <tr><td>1970</td><td class="num">10,247</td><td class="pop-spacer"></td><td class="num">−17.9%</td></tr>
+    <tr><td>1980</td><td class="num">9,688</td><td class="pop-spacer"></td><td class="num">−5.5%</td></tr>
+    <tr><td>1990</td><td class="num">9,912</td><td class="pop-spacer"></td><td class="num">2.3%</td></tr>
+    <tr><td>2000</td><td class="num">10,405</td><td class="pop-spacer"></td><td class="num">5.0%</td></tr>
+    <tr><td>2010</td><td class="num">11,322</td><td class="pop-spacer"></td><td class="num">8.8%</td></tr>
+    <tr><td>2020</td><td class="num">12,019</td><td class="pop-spacer"></td><td class="num">6.2%</td></tr>
+  </tbody>
+</table>
+
+<h2>League table</h2>
+<!-- Goal difference runs from -21 to +34 and has a better end. Points stay above zero and keep a straight scale. -->
+<table id="league">
+  <thead><tr><th>Pos</th><th>Club</th><th>Pld</th><th>GD</th><th>Pts</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Harbor Owls</td><td class="num">30</td><td class="num">+34</td><td class="num">68</td></tr>
+    <tr><td>2</td><td>Copper Foxes</td><td class="num">30</td><td class="num">+21</td><td class="num">61</td></tr>
+    <tr><td>3</td><td>Lantern Bay</td><td class="num">30</td><td class="num">+12</td><td class="num">55</td></tr>
+    <tr><td>4</td><td>North Quarry</td><td class="num">30</td><td class="num">+6</td><td class="num">47</td></tr>
+    <tr><td>5</td><td>Saltmarsh</td><td class="num">30</td><td class="num">+1</td><td class="num">42</td></tr>
+    <tr><td>6</td><td>Glass Street</td><td class="num">30</td><td class="num">−3</td><td class="num">39</td></tr>
+    <tr><td>7</td><td>Pike &amp; Reed</td><td class="num">30</td><td class="num">−8</td><td class="num">35</td></tr>
+    <tr><td>8</td><td>Old Mill</td><td class="num">30</td><td class="num">−11</td><td class="num">31</td></tr>
+    <tr><td>9</td><td>Westgate</td><td class="num">30</td><td class="num">−15</td><td class="num">26</td></tr>
+    <tr><td>10</td><td>Fernhill</td><td class="num">30</td><td class="num">−21</td><td class="num">19</td></tr>
+  </tbody>
+</table>
+
+<h2>Lakes</h2>
+<!-- Surface elevation runs from below sea level to above it but has no better end, so it keeps its sequential scale. -->
+<table id="lakes">
+  <thead><tr><th>Lake</th><th>Surface elevation (m)</th><th>Max depth (m)</th></tr></thead>
+  <tbody>
+    <tr><td>Saltpan Basin</td><td class="num">−28</td><td class="num">14</td></tr>
+    <tr><td>Reedmere</td><td class="num">4</td><td class="num">22</td></tr>
+    <tr><td>Kestrel Water</td><td class="num">212</td><td class="num">61</td></tr>
+    <tr><td>Lake Ottery</td><td class="num">645</td><td class="num">118</td></tr>
+    <tr><td>Highcombe Tarn</td><td class="num">1,380</td><td class="num">37</td></tr>
+    <tr><td>Glacier Pool</td><td class="num">1,812</td><td class="num">9</td></tr>
+  </tbody>
+</table>
+</body>
+</html>
