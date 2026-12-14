@@ -78,6 +78,16 @@ These results set the current design:
   order in which the labels appear; the pairwise answers barely do (0.98).
   At 0.4, the eval corpus sent one more pairwise request and no other result
   changed. At 0.35, a column of plan names got an order and was shaded.
+- Weekday names never reach the model. Asked about a Day column of Monday
+  to Friday, Jev gave ordered levels 0.94 to 0.96 and a neutral direction
+  0.98 to 1.00, so a forecast's Day column was shaded as if it were a scale.
+  The pairwise questions ask which label is the lower grade, and a week has
+  none: a forecast that started on Thursday came out as Thursday, Friday,
+  Monday, Saturday, Sunday, Tuesday, Wednesday at 0.74, and Thu to Wed
+  beside a table of full names came out as mon, monday, tue, sun. Code now
+  profiles a column of weekday names as text. A weekday with a clock time
+  ("Sun 1:00 PM") is still a date, and month names still go to the model,
+  which kept them in calendar order even from October to March.
 - Two-level ordinals are dropped after cross-table sharing. Every unstable
   ordinal call in the corpus had two levels, such as GA and Preview, or
   Default and Long context. Jev's answer on them moved between 0.55 and 0.61

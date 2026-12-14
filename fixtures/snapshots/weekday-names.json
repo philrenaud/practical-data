@@ -1,0 +1,138 @@
+{
+ "url": "fixture://synthetic/weekday-names.html",
+ "title": "Practical Data: weekday names",
+ "lang": "en",
+ "tables": [
+  {
+   "id": "t0",
+   "title": "Harrow Point, the week ahead",
+   "headers": [
+    "Day",
+    "High",
+    "Low",
+    "Rain",
+    "Gusts"
+   ],
+   "rows": [
+    [
+     "Thu",
+     "9 °C",
+     "4 °C",
+     "12 mm",
+     "38 km/h"
+    ],
+    [
+     "Fri",
+     "8 °C",
+     "3 °C",
+     "4 mm",
+     "44 km/h"
+    ],
+    [
+     "Sat",
+     "11 °C",
+     "6 °C",
+     "0 mm",
+     "21 km/h"
+    ],
+    [
+     "Sun",
+     "12 °C",
+     "7 °C",
+     "1 mm",
+     "17 km/h"
+    ],
+    [
+     "Mon",
+     "10 °C",
+     "5 °C",
+     "19 mm",
+     "52 km/h"
+    ],
+    [
+     "Tue",
+     "13 °C",
+     "6 °C",
+     "2 mm",
+     "15 km/h"
+    ],
+    [
+     "Wed",
+     "7 °C",
+     "2 °C",
+     "9 mm",
+     "30 km/h"
+    ]
+   ]
+  },
+  {
+   "id": "t1",
+   "title": "Classes at Marlow Baths",
+   "headers": [
+    "Class",
+    "Day",
+    "Level",
+    "Places left",
+    "Price"
+   ],
+   "rows": [
+    [
+     "Lane technique",
+     "Monday",
+     "Intermediate",
+     "12",
+     "$6"
+    ],
+    [
+     "Aqua fit",
+     "Wednesday",
+     "Beginner",
+     "4",
+     "$9"
+    ],
+    [
+     "Masters squad",
+     "Monday",
+     "Advanced",
+     "0",
+     "$11"
+    ],
+    [
+     "Learn to dive",
+     "Friday",
+     "Beginner",
+     "7",
+     "$14"
+    ],
+    [
+     "Water polo",
+     "Tuesday",
+     "Advanced",
+     "9",
+     "$8"
+    ],
+    [
+     "Family hour",
+     "Saturday",
+     "Beginner",
+     "20",
+     "$5"
+    ],
+    [
+     "Stroke clinic",
+     "Wednesday",
+     "Intermediate",
+     "2",
+     "$12"
+    ],
+    [
+     "Open water prep",
+     "Friday",
+     "Advanced",
+     "6",
+     "$10"
+    ]
+   ]
+  }
+ ]
+}

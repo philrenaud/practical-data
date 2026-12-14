@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practical Data: weekday names</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; max-width: 1200px; margin: 32px auto; padding: 0 16px; color: #222; background: #fff; }
+  table { border-collapse: collapse; margin: 8px 0 32px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 3px 8px; }
+  th { background: #f4f4f6; }
+  .num { text-align: right; }
+</style>
+</head>
+<body>
+<h1>Weekday names</h1>
+<p>
+  A forecast or a timetable can name each row's day of the week. The days
+  follow one another, but the week is a cycle with no lowest day, and Monday
+  is no more of anything than Thursday. The extension leaves such a column
+  plain and still shades the measures beside it. Labels that are grades of
+  one property, such as a class's level, keep their color.
+</p>
+
+<h2>Harrow Point, the week ahead</h2>
+<!-- An invented seven-day forecast that starts on a Thursday, so the days run past the end of the week. -->
+<table id="forecast">
+  <thead><tr><th>Day</th><th>High</th><th>Low</th><th>Rain</th><th>Gusts</th></tr></thead>
+  <tbody>
+    <tr><td>Thu</td><td class="num">9 °C</td><td class="num">4 °C</td><td class="num">12 mm</td><td class="num">38 km/h</td></tr>
+    <tr><td>Fri</td><td class="num">8 °C</td><td class="num">3 °C</td><td class="num">4 mm</td><td class="num">44 km/h</td></tr>
+    <tr><td>Sat</td><td class="num">11 °C</td><td class="num">6 °C</td><td class="num">0 mm</td><td class="num">21 km/h</td></tr>
+    <tr><td>Sun</td><td class="num">12 °C</td><td class="num">7 °C</td><td class="num">1 mm</td><td class="num">17 km/h</td></tr>
+    <tr><td>Mon</td><td class="num">10 °C</td><td class="num">5 °C</td><td class="num">19 mm</td><td class="num">52 km/h</td></tr>
+    <tr><td>Tue</td><td class="num">13 °C</td><td class="num">6 °C</td><td class="num">2 mm</td><td class="num">15 km/h</td></tr>
+    <tr><td>Wed</td><td class="num">7 °C</td><td class="num">2 °C</td><td class="num">9 mm</td><td class="num">30 km/h</td></tr>
+  </tbody>
+</table>
+
+<h2>Classes at Marlow Baths</h2>
+<!-- An invented timetable: the day is a later column, repeats, and is out of order. Level is a true ordered label beside it. -->
+<table id="classes">
+  <thead><tr><th>Class</th><th>Day</th><th>Level</th><th>Places left</th><th>Price</th></tr></thead>
+  <tbody>
+    <tr><td>Lane technique</td><td>Monday</td><td>Intermediate</td><td class="num">12</td><td class="num">$6</td></tr>
+    <tr><td>Aqua fit</td><td>Wednesday</td><td>Beginner</td><td class="num">4</td><td class="num">$9</td></tr>
+    <tr><td>Masters squad</td><td>Monday</td><td>Advanced</td><td class="num">0</td><td class="num">$11</td></tr>
+    <tr><td>Learn to dive</td><td>Friday</td><td>Beginner</td><td class="num">7</td><td class="num">$14</td></tr>
+    <tr><td>Water polo</td><td>Tuesday</td><td>Advanced</td><td class="num">9</td><td class="num">$8</td></tr>
+    <tr><td>Family hour</td><td>Saturday</td><td>Beginner</td><td class="num">20</td><td class="num">$5</td></tr>
+    <tr><td>Stroke clinic</td><td>Wednesday</td><td>Intermediate</td><td class="num">2</td><td class="num">$12</td></tr>
+    <tr><td>Open water prep</td><td>Friday</td><td>Advanced</td><td class="num">6</td><td class="num">$10</td></tr>
+  </tbody>
+</table>
+</body>
+</html>
