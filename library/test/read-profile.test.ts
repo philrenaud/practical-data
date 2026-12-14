@@ -181,6 +181,40 @@ test("a latitude and longitude pair is map coordinates, not numbers", () => {
   );
 });
 
+test("a column of weekday names is days of the week, not labels to order", () => {
+  const p = places(
+    ["Day", "Short", "Class day", "High"],
+    [
+      ["Thursday", "Thu", "Monday", "9°C"],
+      ["Friday", "Fri.", "Wednesday", "8°C"],
+      ["Saturday", "Sat", "Monday", "11°C"],
+      ["Sunday", "Sun", "Friday", "12°C"],
+      ["Monday", "Mon", "Tuesday", "10°C"],
+      ["Tuesday", "Tues", "", "13°C"],
+    ],
+  );
+  assert.deepEqual(
+    p.map((c) => (c.kind === "text" ? c.reason : c.kind)),
+    ["days of the week", "days of the week", "days of the week", "numeric"],
+  );
+});
+
+test("weekday names beside other words, or with a clock time, are read as before", () => {
+  const p = places(
+    ["Delivery", "Sky", "Kickoff", "Bin day"],
+    [
+      ["Monday", "Sun", "Sun 1:00 PM", "Mon"],
+      ["Friday", "Cloud", "Thu 8:15 PM", "Mo"],
+      ["Daily", "Sunny", "Mon 8:15 PM", "Mon"],
+      ["Monday", "Sun", "Sun 4:25 PM", "Mo"],
+    ],
+  );
+  assert.deepEqual(
+    p.map((c) => (c.kind === "text" ? c.reason : c.kind)),
+    ["categorical", "categorical", "dates or times", "categorical"],
+  );
+});
+
 test("a Long column alone, or whole numbers, stay numbers", () => {
   const yards = places(
     ["Player", "Att", "Yds", "Long"],

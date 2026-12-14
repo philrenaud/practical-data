@@ -87,6 +87,14 @@ const weekdayOf = (word: string): number | null => {
   return i === -1 ? null : i;
 };
 
+/**
+ * Returns true when `text` is the name of a day of the week and nothing else:
+ * "Monday", "Tues", "thu.". Two-letter forms such as "Mo" do not count,
+ * because they are also ordinary words and codes.
+ */
+export const isWeekdayName = (text: string): boolean =>
+  weekdayOf(text.trim().toLowerCase().replace(/\.$/, "")) !== null;
+
 /** The 24-hour hour of a clock reading, or null when it names no hour ("13 pm", "25:00"). */
 const hourOf = (hh: string, meridiem: string | undefined): number | null => {
   let h = Number(hh);

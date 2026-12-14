@@ -5,6 +5,8 @@
  *   node scripts/eval.ts --provider clef      # Clef (needs CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN)
  *   node scripts/eval.ts --provider openrouter --model microsoft/microsoft-decision-1.1
  *                                             # any decision model on OpenRouter (needs OPENROUTER_API_KEY)
+ *   node scripts/eval.ts --provider openrouter --model nace-ai/drex-max --max-questions 16
+ *                                             # a model that takes fewer than 64 questions in a request
  *   node scripts/eval.ts --offline            # replay recordings only; fails on a miss
  *   node scripts/eval.ts --only edge-cases --verbose
  *   node scripts/eval.ts --offline --strict   # CI gate: fails on undocumented mismatches
@@ -25,6 +27,7 @@ const { values: args } = parseArgs({
   options: {
     provider: { type: "string", default: "jev" },
     model: { type: "string" },
+    "max-questions": { type: "string" },
     offline: { type: "boolean", default: false },
     only: { type: "string" },
     verbose: { type: "boolean", default: false },
@@ -33,6 +36,10 @@ const { values: args } = parseArgs({
 });
 
 const config = (): ProviderConfig => {
+  const maxQuestions = args["max-questions"];
+  // Only OpenRouter's limit varies by model. A flag that changed nothing would hide a mistake.
+  if (maxQuestions !== undefined && args.provider !== "openrouter")
+    throw new Error("--max-questions only applies to --provider openrouter");
   if (args.provider === "jev")
     return {
       provider: "jev",
@@ -41,7 +48,13 @@ const config = (): ProviderConfig => {
     };
   if (args.provider === "openrouter") {
     if (args.model === undefined) throw new Error("--provider openrouter needs --model <OpenRouter model id>");
-    return { provider: "openrouter", apiKey: process.env["OPENROUTER_API_KEY"] ?? "", model: args.model };
+    return {
+      provider: "openrouter",
+      apiKey: process.env["OPENROUTER_API_KEY"] ?? "",
+      model: args.model,
+      // The provider rejects a value that is not a whole number of 1 or more, which covers a flag that is not a number.
+      ...(maxQuestions === undefined ? {} : { maxQuestions: Number(maxQuestions) }),
+    };
   }
   return {
     provider: "clef",

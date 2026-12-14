@@ -280,6 +280,9 @@ const MAX_RETRIES = 4;
 /** The wait before the first retry. Each later retry waits twice as long, with ±20% jitter. */
 const RETRY_BASE_MS = 250;
 
+/** Starts the message for a 402, which providers send when the account has no credit left. */
+const OUT_OF_CREDIT = "the provider reports that the account is out of credit. ";
+
 /** Sends one request body and decodes the response. Does not retry. */
 const sendOnce = async (transport: Transport, body: unknown, signal?: AbortSignal): Promise<DecisionResponse> => {
   const gate = limiters.get(transport.name) ?? limiter(MAX_IN_FLIGHT);
@@ -305,9 +308,10 @@ const sendOnce = async (transport: Transport, body: unknown, signal?: AbortSigna
     // Wait for Retry-After before the retry backoff adds its own wait.
     const wait = !quota && (response.status === 429 || response.status === 529) ? retryAfterMs(response) : null;
     if (wait !== null) await sleep(wait, signal);
+    // The message keeps the provider's text, which names a limit that the request broke.
     throw new DecisionError({
       reason: spent === "budget_spent" ? "quota_everyone" : quota ? "quota" : reasonForStatus(response.status),
-      message: `${transport.name} ${response.status}: ${text.slice(0, 500)}`,
+      message: `${transport.name} ${response.status}: ${response.status === 402 ? OUT_OF_CREDIT : ""}${text.slice(0, 500)}`,
     });
   }
   let json: unknown;
@@ -388,8 +392,17 @@ export type ProviderConfig =
       readonly apiToken: string;
       readonly model?: "clef" | "clef-flash" | "clef-2";
     }
-  /** `model` is an OpenRouter model id, such as "typesafe/jev-1.14". */
-  | { readonly provider: "openrouter"; readonly apiKey: string; readonly model: string };
+  /**
+   * `model` is an OpenRouter model id, such as "typesafe/jev-1.14".
+   * `maxQuestions` is the most questions in one request, for a model that
+   * accepts fewer than 64.
+   */
+  | {
+      readonly provider: "openrouter";
+      readonly apiKey: string;
+      readonly model: string;
+      readonly maxQuestions?: number | undefined;
+    };
 
 /**
  * TypeSafe's Jev. Requests are split into chunks of 200 questions. The
@@ -531,20 +544,30 @@ const mapKeys = (record: Readonly<Record<string, unknown>>, f: (key: string) => 
  * A decision model through OpenRouter's alpha Decisions API. It takes the
  * System One request body, with an OpenRouter model id in `model`. The spec
  * states no question limit and says limits depend on the provider, so
- * requests use Clef's limit of 64, the lowest known. OpenRouter passes
- * question keys to the provider as they are, so keys for a `google/` model
- * are encoded on the way out and decoded on the way back.
+ * requests carry 64 questions, which is Clef's limit, unless
+ * `options.maxQuestions` is set. A model that accepts fewer answers a
+ * larger request with a 4xx, and the `DecisionError` message has its text.
+ * Throws a `bad_request` error for a `maxQuestions` that is not a whole
+ * number of 1 or more. OpenRouter passes question keys to the provider as
+ * they are, so keys for a `google/` model are encoded on the way out and
+ * decoded on the way back.
  */
 export const openrouter = (
   apiKey: string,
   model: string,
-  options: { readonly cache?: AnswerCache | undefined } = {},
+  options: { readonly maxQuestions?: number | undefined; readonly cache?: AnswerCache | undefined } = {},
 ) => {
   const safeKeys = model.startsWith("google/");
+  const maxQuestions = options.maxQuestions ?? 64;
+  if (!Number.isInteger(maxQuestions) || maxQuestions < 1)
+    throw new DecisionError({
+      reason: "bad_request",
+      message: `maxQuestions must be a whole number of 1 or more, and ${maxQuestions} is not.`,
+    });
   return makeModel(
     {
       name: model,
-      maxQuestions: 64,
+      maxQuestions,
       send: (body, signal) =>
         postJson(
           "https://openrouter.ai/api/alpha/decisions",
@@ -578,5 +601,5 @@ export const modelFromConfig = (config: ProviderConfig, cache?: AnswerCache): De
     : config.provider === "jev"
       ? jev(config.apiKey, { model: config.model, cache })
       : config.provider === "openrouter"
-        ? openrouter(config.apiKey, config.model, { cache })
+        ? openrouter(config.apiKey, config.model, { maxQuestions: config.maxQuestions, cache })
         : clef(config.accountId, config.apiToken, { model: config.model, cache });

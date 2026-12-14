@@ -11,8 +11,16 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
-import { cellStyles, jev, judge, type TableInput } from "../src/index.ts";
-import { createHandler, memoryCache } from "../src/server.ts";
+import {
+  cellStyles,
+  DecisionError,
+  jev,
+  judge,
+  modelFromConfig,
+  type DecisionModel,
+  type TableInput,
+} from "../src/index.ts";
+import { createHandler, memoryCache, type Handler } from "../src/server.ts";
 import { recordedModel } from "../test/helpers.ts";
 
 const PORT = Number(process.env["PORT"] ?? 4173);
@@ -21,6 +29,33 @@ const model =
     ? recordedModel()
     : jev(process.env["TYPESAFE_API_KEY"] ?? "", { cache: memoryCache() });
 const handle = createHandler({ model });
+
+/** A model whose every request fails with `error`. */
+const failing = (error: unknown): DecisionModel => ({
+  name: "failing",
+  evaluate: async () => {
+    throw error;
+  },
+});
+
+/**
+ * Endpoints that each fail in one way. The page does not use them.
+ * scripts/e2e.ts posts to them to check what `shade` rejects with and what
+ * the handler logs.
+ */
+const BROKEN: Readonly<Record<string, Handler>> = {
+  "/api/no-key": createHandler({ model: () => modelFromConfig({}) }),
+  "/api/no-credit": createHandler({
+    model: failing(
+      new DecisionError({
+        reason: "bad_request",
+        message: 'openrouter 402: {"error":{"message":"This account is out of credit","code":402}}',
+      }),
+    ),
+  }),
+  "/api/bug": createHandler({ model: failing(new TypeError("fetch failed")) }),
+  "/api/small": createHandler({ model, limits: { rows: 2 } }),
+};
 
 const phones: TableInput = {
   id: "phones",
@@ -97,14 +132,15 @@ createServer(async (req, res) => {
     res.end(body);
   };
   try {
-    if (url.pathname === "/api/shade") {
+    const endpoint = url.pathname === "/api/shade" ? handle : BROKEN[url.pathname];
+    if (endpoint !== undefined) {
       // Node's http module predates Request and Response, so convert in and out.
       const request = new Request(url, {
         method: req.method ?? "GET",
         headers: req.headers as Record<string, string>,
         ...(req.method === "POST" ? { body: Readable.toWeb(req) as ReadableStream, duplex: "half" } : {}),
       } as RequestInit);
-      const response = await handle(request);
+      const response = await endpoint(request);
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(new Uint8Array(await response.arrayBuffer()));
     } else if (url.pathname === "/") {

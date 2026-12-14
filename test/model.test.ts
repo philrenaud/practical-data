@@ -291,3 +291,95 @@ test("other OpenRouter models get the question ids unchanged", async () => {
   );
   assert.deepEqual(Object.keys(seen[0]!.body.questions), ["c0.relation"]);
 });
+
+/** Returns `count` noul questions, keyed "q0", "q1", and so on. */
+const nouls = (count: number): Record<string, Question> =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) => [`q${i}`, questions["log"]!]));
+
+/** Answers every question in the request as a noul of 0.5. */
+const answerNouls = (body: { questions: Record<string, unknown> }) => ({
+  model: "m",
+  usage: { input_tokens: 1 },
+  answers: Object.fromEntries(Object.keys(body.questions).map((id) => [id, { type: "noul", noul: 0.5 }])),
+});
+
+const sizes = (seen: readonly { body: { questions: object } }[]): number[] =>
+  seen.map((s) => Object.keys(s.body.questions).length).sort((a, b) => b - a);
+
+test("maxQuestions: 16 sends OpenRouter 16 questions at a time", async () => {
+  const { openrouter } = await import("../src/decide/model.ts");
+  const seen = await withFetch(answerNouls, async () => {
+    const response = await openrouter("k", "nace-ai/drex-max", { maxQuestions: 16 }).evaluate({
+      state: {},
+      questions: nouls(40),
+    });
+    assert.equal(Object.keys(response.answers).length, 40);
+  });
+  assert.deepEqual(sizes(seen), [16, 16, 8]);
+});
+
+test("an openrouter config passes its maxQuestions to the provider", async () => {
+  const { modelFromConfig } = await import("../src/decide/model.ts");
+  const seen = await withFetch(answerNouls, async () => {
+    await modelFromConfig({ provider: "openrouter", apiKey: "k", model: "m16", maxQuestions: 16 }).evaluate({
+      state: {},
+      questions: nouls(20),
+    });
+  });
+  assert.deepEqual(sizes(seen), [16, 4]);
+});
+
+for (const value of [0, -1, 1.5, Number.NaN]) {
+  test(`OpenRouter's maxQuestions: ${value} throws when the model is made`, async () => {
+    const { openrouter } = await import("../src/decide/model.ts");
+    assert.throws(
+      () => openrouter("k", "m", { maxQuestions: value }),
+      (e: unknown) =>
+        e instanceof DecisionError &&
+        e.reason === "bad_request" &&
+        e.message === `maxQuestions must be a whole number of 1 or more, and ${value} is not.`,
+    );
+  });
+}
+
+/** Runs one OpenRouter `evaluate` against a response of `status` and `json`. Returns the failure and the request count. */
+const openrouterFailure = async (
+  status: number,
+  json: unknown,
+  count: number,
+): Promise<{ readonly error: DecisionError; readonly calls: number }> => {
+  const { openrouter } = await import("../src/decide/model.ts");
+  let calls = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(JSON.stringify(json), { status });
+  };
+  try {
+    const error = await rejection(openrouter("k", "nace-ai/drex-max").evaluate({ state: {}, questions: nouls(count) }));
+    return { error, calls };
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+};
+
+test("a 402 fails at once as bad_request, and the message says the account is out of credit", async () => {
+  const { error, calls } = await openrouterFailure(402, { error: { message: "Insufficient credits", code: 402 } }, 2);
+  assert.equal(error.reason, "bad_request");
+  assert.equal(
+    error.message,
+    'nace-ai/drex-max 402: the provider reports that the account is out of credit. {"error":{"message":"Insufficient credits","code":402}}',
+  );
+  assert.equal(calls, 1);
+});
+
+test("a 422 for too many questions fails at once, and the message keeps the provider's text with its limit", async () => {
+  const { error, calls } = await openrouterFailure(
+    422,
+    { detail: "questions must be an object of 1..16 questions" },
+    20,
+  );
+  assert.equal(error.reason, "bad_request");
+  assert.equal(error.message, 'nace-ai/drex-max 422: {"detail":"questions must be an object of 1..16 questions"}');
+  assert.equal(calls, 1);
+});

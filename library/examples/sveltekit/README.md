@@ -25,27 +25,35 @@ ship. If you change the library, run `npm run build` in `library/` and reload.
 
 ## Choosing the model
 
-The model comes from four environment variables, which
+The model comes from five environment variables, which
 [`src/lib/server/model.ts`](src/lib/server/model.ts) hands to
 `modelFromConfig`.
 
-| Variable        | What it is                                                         |
-| --------------- | ------------------------------------------------------------------ |
-| `PD_PROVIDER`   | `jev` or `clef`. Leave it unset for Jev.                           |
-| `PD_MODEL`      | The model name, such as `jev-1.14.0`. Each provider has a default. |
-| `PD_API_KEY`    | Your TypeSafe key for Jev, or a Cloudflare API token for Clef.     |
-| `PD_ACCOUNT_ID` | Your Cloudflare account ID. Only Clef needs it.                    |
+| Variable           | What it is                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `PD_PROVIDER`      | `jev`, `clef` or `openrouter`. Leave it unset for Jev.                              |
+| `PD_MODEL`         | The model name, such as `jev-1.14.0`. Jev and Clef have a default. OpenRouter needs one. |
+| `PD_API_KEY`       | Your TypeSafe key for Jev, a Cloudflare API token for Clef, or your OpenRouter key. |
+| `PD_ACCOUNT_ID`    | Your Cloudflare account ID. Only Clef needs it.                                     |
+| `PD_MAX_QUESTIONS` | The most questions in one request, for a model that takes fewer than the default.   |
 
 To try Clef, start the server with
 `PD_PROVIDER=clef PD_API_KEY=... PD_ACCOUNT_ID=... npm run dev`.
 
+To try a model on OpenRouter, start it with
+`PD_PROVIDER=openrouter PD_MODEL=perplexity/pplx-decider-v1.2 PD_API_KEY=... npm run dev`
+and your OpenRouter key. Some models take fewer questions in a request than
+the library sends. `nace-ai/drex-max` stops at 16, so it also needs
+`PD_MAX_QUESTIONS=16`. The library's README has
+[more on OpenRouter](../../README.md#using-a-model-on-openrouter).
+
 `TYPESAFE_API_KEY` is only used when `PD_PROVIDER` is unset. I did that on
-purpose, so that a TypeSafe key can't be sent to Cloudflare because you
-switched the provider and forgot the token.
+purpose, so that a TypeSafe key can't be sent to Cloudflare or OpenRouter
+because you switched the provider and forgot the new key.
 
 If a value is missing, the site still starts. The model is made on the first
-request that needs it, so the shaded pages tell you the request failed and
-the server's log says which value was missing.
+request that needs it, so the shaded pages tell you the key is missing or
+was refused, and the server's log says which value it was.
 
 ## Choosing which tables get shaded
 
