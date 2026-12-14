@@ -145,7 +145,8 @@ h1 {
   color: var(--muted);
 }
 .lede code,
-.note code {
+.note code,
+.markup span code {
   font: 0.88em var(--mono);
   color: var(--ink);
 }
@@ -332,6 +333,31 @@ section {
   color: var(--muted);
 }
 
+/* What an attribute in the table's markup is doing. The attribute is set as
+   a tag beside the sentence, the way a platform number sits beside a sign. */
+.markup {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 0.4rem 1.1rem;
+  align-items: start;
+  max-width: 44rem;
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid var(--rule);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.markup > code {
+  justify-self: start;
+  padding: 0.3rem 0.5rem;
+  border: 1.5px solid var(--line);
+  font: 600 0.72rem/1.2 var(--mono);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--line);
+}
+
 /* A wide table scrolls inside its own box, so the page never scrolls sideways. */
 .scroll {
   overflow-x: auto;
@@ -376,6 +402,12 @@ tbody th {
 }
 td.text {
   font: 1rem/1.3 var(--text);
+}
+
+/* The row that sums the others, under a heavier rule. */
+tbody tr.total > * {
+  border-top: 2px solid var(--ink);
+  font-weight: 600;
 }
 
 /* A route number, as it would be on the front of the bus. */
@@ -425,6 +457,9 @@ footer p {
   th,
   td {
     padding-inline: 0.65rem;
+  }
+  .markup {
+    grid-template-columns: 1fr;
   }
 }
 

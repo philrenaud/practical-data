@@ -4,7 +4,8 @@
  * `Response`, which is what Cloudflare Workers, SvelteKit, Next.js route
  * handlers, Hono, Bun and Deno pass and expect.
  *
- *   const handle = createHandler({ model: jev(env.TYPESAFE_API_KEY, { cache: memoryCache() }) });
+ *   const model = modelFromConfig({ apiKey: env.PD_API_KEY }, { cache: memoryCache() });
+ *   const handle = createHandler({ model });
  *   export const POST = ({ request }) => handle(request);
  *
  * `shade(table, { endpoint })` from `practical-data/dom` posts to it.

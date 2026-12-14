@@ -1,10 +1,11 @@
 <!--
-  One table, written as ordinary markup. With `shade`, the page's shading
-  picks it up. With `styles`, the cells carry colors that the server worked
-  out, and no script is involved.
+  One table, written as ordinary markup. With `shade`, the table carries a
+  `data-pd` attribute and the page's shading picks it up. `off`, `summary`
+  and `palette` set the library's other attributes. With `styles`, the cells
+  carry colors that the server worked out, and no script is involved.
 -->
 <script lang="ts">
-  import type { CellStyle } from "practical-data";
+  import type { CellStyle, PaletteId } from "practical-data";
   import type { SiteTable } from "./data/tables.ts";
 
   type Styles = readonly (readonly (CellStyle | null)[])[];
@@ -15,12 +16,19 @@
     label: string;
     /** A line of small print under the table. */
     note?: string;
+    /** Opts the table in with `data-pd`. */
     shade?: boolean;
+    /** The headers of the columns to leave out. Each gets `data-pd="off"`, so its column is not sent or shaded. */
+    off?: readonly string[];
+    /** A totals or averages row, shown last. Its row gets `data-pd="off"`. */
+    summary?: SiteTable["rows"][number];
+    /** The table's own palette, as `data-pd-palette`. The library reads it ahead of the reader's choice. */
+    palette?: PaletteId;
     /** Colors from `cellStyles`, once for each color scheme. */
     styles?: { light: Styles; dark: Styles } | undefined;
   }
 
-  const { table, label, note, shade = false, styles }: Props = $props();
+  const { table, label, note, shade = false, off = [], summary, palette, styles }: Props = $props();
 
   /** Columns of words are set left, and columns of figures right. */
   const isText = (column: number): boolean => !/^[-+$]?\d/.test(String(table.rows[0]?.[column] ?? ""));
@@ -43,12 +51,12 @@
     <span class="name">{table.title}</span>
   </figcaption>
   <div class="scroll">
-    <table id={table.id} data-shade={shade ? "" : undefined}>
+    <table id={table.id} data-pd={shade ? "" : undefined} data-pd-palette={palette}>
       <caption class="sr">{table.title}</caption>
       <thead>
         <tr>
           {#each table.headers as header, c (c)}
-            <th scope="col" class:text={isText(c)}>{header}</th>
+            <th scope="col" class:text={isText(c)} data-pd={off.includes(header) ? "off" : undefined}>{header}</th>
           {/each}
         </tr>
       </thead>
@@ -64,6 +72,17 @@
             {/each}
           </tr>
         {/each}
+        {#if summary}
+          <tr class="summary" data-pd="off">
+            {#each summary as cell, c (c)}
+              {#if c === 0}
+                <th scope="row">{cell}</th>
+              {:else}
+                <td class:text={isText(c)}>{cell}</td>
+              {/if}
+            {/each}
+          </tr>
+        {/if}
       </tbody>
     </table>
   </div>
@@ -127,6 +146,14 @@
   }
   tbody th {
     font: 600 1.02rem/1.3 var(--body);
+  }
+  /* The row that sums up the others, under the same rule that closes the table. */
+  .summary > * {
+    border-top: 1px solid var(--ink);
+  }
+  .summary th {
+    font-style: italic;
+    font-weight: 400;
   }
   th:first-child,
   .text {

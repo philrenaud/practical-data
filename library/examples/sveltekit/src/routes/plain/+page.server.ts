@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ parent }) => {
   const { settings } = await parent();
   if (!settings.shading) return { styles: undefined, failed: false };
   try {
-    const judgment = await judge(jackets, { model, title: "Six rain jackets for riding" });
+    const judgment = await judge(jackets, { model: model(), title: "Six rain jackets for riding" });
     const judged = judgment.tables[0];
     if (judged === undefined) return { styles: undefined, failed: true };
     // The server cannot know which scheme the reader's screen is in, so it sends both.
@@ -24,7 +24,7 @@ export const load: PageServerLoad = async ({ parent }) => {
       cellStyles(jackets, judged, { ...PAGE_COLORS[scheme], palette: settings.palette });
     return { styles: { light: styles("light"), dark: styles("dark") }, failed: false };
   } catch {
-    // A failed model call leaves the table readable, only unshaded.
+    // A failed model call, or a model that could not be made, leaves the table readable, only unshaded.
     return { styles: undefined, failed: true };
   }
 };
