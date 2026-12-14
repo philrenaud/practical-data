@@ -100,7 +100,8 @@ const MODELS: Readonly<Record<string, ModelInfo>> = {
 
 /**
  * Models whose eval did not finish, with the reason. A model leaves this list
- * when its artifact exists.
+ * when its artifact exists. The list is printed and is not written to the
+ * fixture, because the reasons are notes for whoever runs the script.
  */
 const FAILED: readonly {
   readonly label: string;
@@ -215,11 +216,6 @@ const comparison: Comparison = {
   // A run has fewer checks than the default's when it shades fewer labeled columns.
   corpus: { pages: slugs.length, checks: checkCount(models.find((m) => m.isDefault) ?? models[0]!) },
   models,
-  failed: FAILED.filter((f) => !files.includes(`eval-${f.label}.json`)).map(({ id, name, reason }) => ({
-    id,
-    name,
-    reason,
-  })),
   tables,
 };
 await writeFile("fixtures/model-comparison.json", `${JSON.stringify(comparison, null, 1)}\n`);
@@ -234,4 +230,6 @@ for (const t of tables) {
     console.log(`${t.id.padEnd(12)}${e.header.padEnd(36)}${describeEncoding(e)}${e.group ? `  ⇄ ${e.group}` : ""}`);
   for (const s of t.judgment.skipped) console.log(`${t.id.padEnd(12)}${s.header.padEnd(36)}plain: ${s.reason}`);
 }
-console.log(`\nfixtures/model-comparison.json: ${models.length} models, ${comparison.failed.length} not run`);
+const notRun = FAILED.filter((f) => !files.includes(`eval-${f.label}.json`));
+console.log(`\nfixtures/model-comparison.json: ${models.length} models`);
+for (const f of notRun) console.log(`not run: ${f.name}. ${f.reason}`);

@@ -558,18 +558,6 @@
    "failedTables": 3
   }
  ],
- "failed": [
-  {
-   "id": "clef-flash",
-   "name": "Clef Flash",
-   "reason": "Workers AI's free daily allocation ran out before its run finished."
-  },
-  {
-   "id": "nace-ai/drex-max",
-   "name": "Nace.AI Drex Max",
-   "reason": "It takes at most 16 questions per request, and the OpenRouter provider sends up to 64."
-  }
- ],
  "tables": [
   {
    "id": "misses",
@@ -1138,8 +1126,8 @@
    "headers": [
     "Model",
     "Said neutral",
-    "Opposite direction",
-    "Direction where I labelled neutral"
+    "Got it backwards",
+    "Picked a direction for a neutral column"
    ],
    "rows": [
     [
@@ -1200,7 +1188,7 @@
    "judgment": {
     "id": "directions",
     "orientation": "columns",
-    "rowsScore": 0.04,
+    "rowsScore": 0.03,
     "encodings": [
      {
       "kind": "quantitative",
@@ -1228,8 +1216,8 @@
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.03,
-        "lower_is_better": 0.96,
+        "higher_is_better": 0.2,
+        "lower_is_better": 0.79,
         "neutral": 0.01
        },
        "log": null,
@@ -1239,7 +1227,7 @@
      {
       "kind": "quantitative",
       "col": 2,
-      "header": "Opposite direction",
+      "header": "Got it backwards",
       "polarity": "lower_is_better",
       "transform": "linear",
       "unit": null,
@@ -1273,7 +1261,7 @@
      {
       "kind": "quantitative",
       "col": 3,
-      "header": "Direction where I labelled neutral",
+      "header": "Picked a direction for a neutral column",
       "polarity": "lower_is_better",
       "transform": "linear",
       "unit": null,
@@ -1296,9 +1284,9 @@
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.02,
-        "lower_is_better": 0.97,
-        "neutral": 0.01
+        "higher_is_better": 0,
+        "lower_is_better": 1,
+        "neutral": 0
        },
        "log": null,
        "orderConfidence": null

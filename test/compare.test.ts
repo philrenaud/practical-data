@@ -209,7 +209,7 @@ test("the directions table lists only the models with a polarity miss", () => {
   assert.deepEqual(directionsTable(rows), {
     id: "directions",
     title: "Direction checks missed by each decision model",
-    headers: ["Model", "Said neutral", "Opposite direction", "Direction where I labelled neutral"],
+    headers: ["Model", "Said neutral", "Got it backwards", "Picked a direction for a neutral column"],
     rows: [
       ["Flywheel", "2", "1", "0"],
       ["Gratis", "0", "0", "1"],

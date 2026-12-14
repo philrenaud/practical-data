@@ -33,10 +33,10 @@
     Price: "US dollars per million input tokens",
     "This run": "The input tokens of this run at that price",
   };
-  /** The passed and faced counts behind a miss count, for the cell's tooltip. */
-  const tally = (m: ModelRow | undefined, col: number): string | undefined => {
+  /** The number of checks a model faced in a kind column, or undefined for the other columns. */
+  const faced = (m: ModelRow | undefined, col: number): number | undefined => {
     const k = KIND_COLUMNS[col - 1];
-    return m === undefined || k === undefined ? undefined : `Passed ${m.kinds[k.kind].ok} of ${m.kinds[k.kind].total}`;
+    return m === undefined || k === undefined ? undefined : m.kinds[k.kind].total;
   };
 
   const date = $derived(
@@ -65,15 +65,15 @@
   these pages with {c.models.length} of them.
 </p>
 <p>
-  Each cell is the number of checks a model missed across all {c.corpus.pages} pages of the eval, synthetic pages included.
-  Hover a cell to see how many it passed out of how many it faced. The models are sorted by how many checks they missed. The
-  shading on both tables is Practical Data's own, from a recorded judgment of this page.
+  Each cell is how many checks a model missed, out of how many it faced, across all {c.corpus.pages} pages of the eval. That
+  includes the synthetic pages this site doesn't show. The models are sorted by how many they missed in total.
 </p>
 
 <!--
   The cells hold only the text in fixtures/model-comparison.json, which is the
-  text that was judged. The "default" tag, the model id and "not listed" are
-  CSS generated content, so the extractor does not read them.
+  text that was judged. The "default" tag, the model id, "not listed" and the
+  "of 580" after each count are CSS generated content, so the extractor does
+  not read them. "2 of 580" in a cell's text would be read as a label.
 -->
 <div class="scroll-x">
   <table
@@ -105,7 +105,7 @@
                 class="num"
                 class:total={misses.headers[ci] === "Missed"}
                 class:none={cell === "" && misses.headers[ci] === "Price"}
-                title={tally(m, ci)}>{cell}</td
+                data-of={faced(m, ci)}>{cell}</td
               >
             {/if}
           {/each}
@@ -117,8 +117,9 @@
 
 <h2>When a model gets the direction wrong</h2>
 <p>
-  Not every miss here costs the same. When a model says neutral where I labelled a direction, the column gets one hue
-  and you lose a little. When it picks the opposite direction, the worst values get the good color.
+  Not every miss here costs the same. When a model says neutral for a column that has a better end, the column gets one
+  hue and you lose a little. When it gets the direction backwards, the worst values get the good color. The last column
+  is the reverse of the first, where a model picked a better end for a column that doesn't have one.
 </p>
 <div class="scroll-x">
   <table
@@ -158,7 +159,6 @@
     The totals differ between models because some checks only exist once a column is shaded. A model that shades fewer
     of the labelled columns faces fewer direction checks.
   </li>
-  <li>I ran the Clef models through Cloudflare's CLI. The others went through OpenRouter, apart from Jev itself.</li>
   {#each undecoded as m (m.id)}
     <li>
       {m.name} sent back answers for {m.failedTables}
@@ -170,19 +170,6 @@
     run's input adds up to at each price.
   </li>
 </ul>
-
-{#if c.failed.length > 0}
-  <p class="muted small">
-    I couldn't run {c.failed.length === 1 ? "one model" : `${c.failed.length} models`}.
-    {#each c.failed as f (f.id)}
-      <b>{f.name}</b>: {f.reason}{" "}
-    {/each}
-  </p>
-{/if}
-<p class="muted small">
-  To add a model, run <code>npm run eval -- --provider openrouter --model &lt;id&gt;</code> and then
-  <code>npm run models:compare</code>.
-</p>
 
 <style>
   .models {
@@ -245,6 +232,10 @@
   .models td.total {
     font-weight: 600;
   }
+  .models td[data-of]::after {
+    content: " of " attr(data-of);
+    color: color-mix(in srgb, currentColor 55%, transparent);
+  }
   .models td.none::after {
     content: "not listed";
     font: 13px var(--font-text);
@@ -268,13 +259,6 @@
   .small {
     font-size: 14px;
     margin-top: 24px;
-  }
-  .small + .small {
-    margin-top: 8px;
-  }
-  .small b {
-    color: var(--ink);
-    font-weight: 600;
   }
   @media (max-width: 600px) {
     .models :is(thead, tbody) th:first-child {

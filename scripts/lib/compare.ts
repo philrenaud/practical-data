@@ -51,8 +51,6 @@ export interface Comparison {
   readonly corpus: { readonly pages: number; readonly checks: number };
   /** Sorted with byFewestMisses. */
   readonly models: readonly ModelRow[];
-  /** Models that have no score, each with the reason. */
-  readonly failed: readonly { readonly id: string; readonly name: string; readonly reason: string }[];
   /** The tables that the page shows, each with the judgment that shades it. */
   readonly tables: readonly JudgedTable[];
 }
@@ -182,7 +180,7 @@ export const missesTable = (models: readonly ModelRow[]): DisplayTable => ({
 export const directionsTable = (models: readonly ModelRow[]): DisplayTable => ({
   id: "directions",
   title: "Direction checks missed by each decision model",
-  headers: ["Model", "Said neutral", "Opposite direction", "Direction where I labelled neutral"],
+  headers: ["Model", "Said neutral", "Got it backwards", "Picked a direction for a neutral column"],
   rows: models
     .filter((m) => m.polarityMisses.neutral + m.polarityMisses.opposite + m.polarityMisses.unexpected > 0)
     .map((m) => [
