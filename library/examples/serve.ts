@@ -1,7 +1,7 @@
 /**
- * Serves the example page at http://localhost:4173, three ways to shade one
+ * Serves the example page at http://localhost:4173, four ways to shade one
  * table: in the browser through an endpoint, on the server with no script,
- * and with a script tag.
+ * with a script tag, and with `data-pd` attributes in the markup.
  *
  *   npm run build && TYPESAFE_API_KEY=... npm run example
  *

@@ -82,7 +82,7 @@ const paintColumn = (
   const seen = new Set<HTMLTableCellElement>();
   const cells = table.cells.flatMap((row, r) => {
     const cell = row[encoding.col];
-    if (cell === undefined || seen.has(cell)) return [];
+    if (cell == null || seen.has(cell)) return [];
     seen.add(cell);
     const t = at[r] ?? null;
     return t === null ? [] : [{ cell, t }];
@@ -173,7 +173,8 @@ export const unpaintTable = (table: HTMLTableElement): void => {
 
 /**
  * Shades the encoded columns of one table and attaches a legend card to each
- * shaded header. `groupSizes` counts the tables that share each scale. Sets
+ * shaded header, unless the header is under `data-pd-legend="off"`.
+ * `groupSizes` counts the tables that share each scale. Sets
  * `data-pd-shaded` on the table element, as a hook for CSS and tests.
  */
 export const paintTable = (
@@ -208,7 +209,8 @@ export const paintTable = (
   const headerText = [...legends.keys()].map((el) => ({ el, color: textColor(el) }));
   for (const [header, list] of legends) {
     markHeader(header, list[0]!.stops, table.axis, style);
-    state.detach.push(attachCard(header, list));
+    // The author can turn the card off for one header or for the table. The gradient bar stays.
+    if (header.closest('[data-pd-legend="off"]') === null) state.detach.push(attachCard(header, list));
   }
   keepTextColor(style, headerText);
   table.element.dataset["pdShaded"] = judgment.orientation;
