@@ -1,9 +1,10 @@
 /**
  * Loads the example page in Chromium and checks that the three ways of
  * shading give the same colors, that a legend opens from the mouse and from
- * the keyboard, that each shaded header has its legend as a description, and
- * that unshading leaves no trace. Runs again with forced colors, where the
- * browser drops the shading. The model answers from test/recordings.
+ * the keyboard, that each shaded header has its legend as a description,
+ * that unshading leaves no trace, and that the `data-pd` attributes of the
+ * fourth table are honored. Runs again with forced colors, where the browser
+ * drops the shading. The model answers from test/recordings.
  * Screenshots go to artifacts/.
  */
 import assert from "node:assert/strict";
@@ -14,10 +15,7 @@ import { chromium } from "playwright";
 declare global {
   interface Window {
     /** The script-tag build. */
-    readonly PracticalData: {
-      readonly shade: (target: string, options: { readonly endpoint: string }) => Promise<unknown>;
-      readonly unshade: (target: string) => void;
-    };
+    readonly PracticalData: typeof import("../src/dom.ts");
   }
 }
 
@@ -39,6 +37,22 @@ const DESCRIPTIONS = [
   "Shaded: higher is better, linear scale, from 117 to 154.",
 ];
 
+/** What the endpoint should be sent for the fourth table: the first table's text, with nothing that is marked off. */
+const phonesSent = {
+  id: "hooks",
+  title: "Phones compared",
+  headers: ["Phone", "Price", "Battery", "Weight", "Camera score"],
+  rows: [
+    ["Pixel 11", "$799", "31 h", "198 g", "154"],
+    ["iPhone 18", "$899", "27 h", "172 g", "151"],
+    ["Galaxy S27", "$859", "29 h", "168 g", "149"],
+    ["Nothing 4", "$549", "33 h", "190 g", "128"],
+    ["Fairphone 6", "$629", "24 h", "212 g", "117"],
+  ],
+};
+/** Text that is only in the excluded columns and the excluded row of the fourth table. */
+const EXCLUDED = /Margin|Stock|Foldable|1,799|38%|47%|1,204|253 g/;
+
 const browser = await chromium.launch();
 try {
   await mkdir("artifacts", { recursive: true });
@@ -52,10 +66,15 @@ try {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    /** The body of every request to the endpoint. */
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/shade") sent.push(request.postData() ?? "");
+    });
     await page.goto(`http://localhost:${PORT}/`);
     await page.waitForFunction(() => {
       const d = document.documentElement.dataset;
-      return d["runtime"] === "done" && d["global"] === "done";
+      return d["runtime"] === "done" && d["global"] === "done" && d["hooks"] !== undefined;
     });
     /** The background of every body cell of a table, row by row. */
     const fills = (id: string) =>
@@ -77,8 +96,28 @@ try {
       );
     const focusedText = () =>
       page.evaluate(() => `${document.activeElement?.tagName}: ${document.activeElement?.textContent}`);
+    /** The text of the description each header of a table refers to, or null. */
+    const descriptions = (id: string) =>
+      page.$$eval(`#${id} thead th`, (headers) =>
+        headers.map((th) => {
+          const ref = th.getAttribute("aria-describedby");
+          return ref === null ? null : (document.getElementById(ref)?.textContent ?? "");
+        }),
+      );
     const clear = "rgba(0, 0, 0, 0)";
     const runtime = await fills("runtime");
+
+    // With no target, only the table that opted in was shaded.
+    assert.equal(await page.evaluate(() => document.documentElement.dataset["hooks"]), "hooks");
+    // Nothing marked off reached the endpoint: not the margin or stock columns, and not the reference row.
+    assert.equal(sent.length, 3);
+    assert.deepEqual(
+      sent
+        .flatMap((body) => (JSON.parse(body) as { tables: (typeof phonesSent)[] }).tables)
+        .find((t) => t.id === "hooks"),
+      phonesSent,
+      `${run}: the fourth table was not sent as the phones table alone`,
+    );
     if (forced) {
       // The browser replaces author colors with the system's and drops gradients, so the page reads as unshaded.
       const system = await page.evaluate(() => {
@@ -177,13 +216,7 @@ try {
       "0",
       "0",
     ]);
-    const described = await page.$$eval("#runtime thead th", (headers) =>
-      headers.map((th) => {
-        const id = th.getAttribute("aria-describedby");
-        return id === null ? null : (document.getElementById(id)?.textContent ?? "");
-      }),
-    );
-    assert.deepEqual(described, DESCRIPTIONS, `${run}: the header descriptions`);
+    assert.deepEqual(await descriptions("runtime"), DESCRIPTIONS, `${run}: the header descriptions`);
     assert.equal(
       await page.$$eval("[data-pd-description]", (els) => els.filter((el) => el.getClientRects().length > 0).length),
       0,
@@ -195,7 +228,11 @@ try {
       .filter((node) => node.role?.value === "columnheader" && node.name?.value === "Price")
       .map((node) => node.description?.value ?? null);
     // The second table is shaded on the server, without the library's script.
-    assert.deepEqual(announced, [DESCRIPTIONS[1], null, DESCRIPTIONS[1]], `${run}: the computed descriptions`);
+    assert.deepEqual(
+      announced,
+      [DESCRIPTIONS[1], null, DESCRIPTIONS[1], DESCRIPTIONS[1]],
+      `${run}: the computed descriptions`,
+    );
     assert.ok(
       nodes.every((node) => node.ignored || !String(node.name?.value ?? "").startsWith("Shaded")),
       `${run}: a description is also read as content`,
@@ -247,15 +284,156 @@ try {
       ],
       `${run}: unshade left or lost a header attribute`,
     );
-    // The first table is still shaded, and its four descriptions are the only ones left.
-    const left = await page.evaluate(() => ({
-      descriptions: Array.from(document.querySelectorAll("[data-pd-description]"), (el) => el.id).sort(),
-      referenced: Array.from(document.querySelectorAll("#runtime [aria-describedby]"), (el) =>
-        el.getAttribute("aria-describedby"),
-      ).sort(),
-    }));
-    assert.equal(left.descriptions.length, 4, `${run}: unshade left a description`);
-    assert.deepEqual(left.descriptions, left.referenced);
+    /** The ids of the description elements on the page, and the ids that headers of the first and fourth tables refer to. */
+    const left = () =>
+      page.evaluate(() => ({
+        descriptions: Array.from(document.querySelectorAll("[data-pd-description]"), (el) => el.id).sort(),
+        referenced: Array.from(document.querySelectorAll(":is(#runtime, #hooks) [aria-describedby]"), (el) =>
+          el.getAttribute("aria-describedby"),
+        ).sort(),
+      }));
+    // The first and fourth tables are still shaded, and their four descriptions each are the only ones left.
+    const afterGlobal = await left();
+    assert.equal(afterGlobal.descriptions.length, 8, `${run}: unshade left a description`);
+    assert.deepEqual(afterGlobal.descriptions, afterGlobal.referenced);
+
+    // The fourth table: `data-pd` attributes in the markup.
+    /** The columns of the fourth table that are also in the first: all but margin (2) and stock (6). */
+    const KEPT = [0, 1, 3, 4, 5];
+    const hooks = await fills("hooks");
+    assert.equal(hooks.length, 6);
+    if (!forced) {
+      assert.ok(
+        hooks.every((row) => row[2] === clear && row[6] === clear),
+        `${run}: an excluded column is shaded`,
+      );
+      assert.ok(
+        hooks[5]!.every((c) => c === clear),
+        `${run}: the excluded row is shaded`,
+      );
+      assert.ok(
+        hooks.slice(0, 5).every((row) => KEPT.slice(1).every((c) => row[c] !== clear)),
+        `${run}: a measure beside an excluded column is not shaded`,
+      );
+      // The table names its own palette, so its colors are not the first table's.
+      assert.notEqual(hooks[3]![1], runtime[3]![1], `${run}: data-pd-palette was ignored`);
+    }
+    // An excluded column's header and cells get nothing at all: no style, no tabindex, no description.
+    assert.equal(
+      await page
+        .locator("#hooks :is(th, td):is(:nth-child(3), :nth-child(7)):is([style], [tabindex], [aria-describedby])")
+        .count(),
+      0,
+      `${run}: an excluded column was touched`,
+    );
+    assert.equal(await page.locator("#hooks tr[data-pd] [style]").count(), 0, `${run}: the excluded row was touched`);
+    // The four shaded headers carry the gradient bar. The one marked data-pd-legend="off" (weight)
+    // is not in the tab order, but it keeps its description: the attribute turns off the card,
+    // and the description is how a screen reader user learns that the column is shaded.
+    assert.equal(await page.locator("#hooks thead th[style]").count(), 4);
+    assert.deepEqual(
+      (await headerAttributes("hooks")).map(([tabindex]) => tabindex),
+      [null, "0", null, "0", null, "0", null],
+      `${run}: the tab order of the fourth table`,
+    );
+    assert.deepEqual(
+      await descriptions("hooks"),
+      [null, DESCRIPTIONS[1], null, DESCRIPTIONS[2], DESCRIPTIONS[3], DESCRIPTIONS[4], null],
+      `${run}: the header descriptions of the fourth table`,
+    );
+    // The keyboard goes from battery to camera score, past weight.
+    await page.focus("#hooks thead th:nth-child(4)");
+    await page.keyboard.press("Tab");
+    assert.equal(await focusedText(), "TH: Camera score", `${run}: a header with no legend takes focus`);
+    assert.match((await openCard()) ?? "", /^Camera score/);
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    // The mouse opens a legend on battery and none on weight.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.hover("#hooks thead th:nth-child(4)");
+    assert.match((await openCard()) ?? "", /^Battery/, `${run}: hover does not open the card`);
+    await page.hover("#hooks thead th:nth-child(5)");
+    assert.equal(await openCard(), null, `${run}: a legend opened under data-pd-legend="off"`);
+
+    /** Every `data-pd` attribute the author wrote in the fourth table. */
+    const authored = () =>
+      page.$$eval("#hooks, #hooks *", (els) =>
+        els.flatMap((el) =>
+          Array.from(el.attributes)
+            .filter((a) => a.name.startsWith("data-pd") && a.name !== "data-pd-shaded")
+            .map((a) => `${el.localName} ${a.name}=${a.value}`),
+        ),
+      );
+    // Unshading with no target clears the opted-in table and leaves the author's attributes as they were.
+    await page.evaluate(() => window.PracticalData.unshade());
+    assert.equal(
+      await page.locator("#hooks :is([style], [tabindex], [aria-describedby]), #hooks[data-pd-shaded]").count(),
+      0,
+      `${run}: unshade left a trace`,
+    );
+    assert.deepEqual(await authored(), [
+      "table data-pd=",
+      "table data-pd-palette=teal",
+      "col data-pd=off",
+      "th data-pd=off",
+      "th data-pd-legend=off",
+      "tr data-pd=off",
+    ]);
+    // The first table has no data-pd, so it is still shaded, and only its descriptions are left.
+    assert.equal(await page.locator("#runtime[data-pd-shaded]").count(), 1, `${run}: unshade() cleared a table`);
+    const afterHooks = await left();
+    assert.equal(afterHooks.descriptions.length, 4, `${run}: unshade() left a description`);
+    assert.deepEqual(afterHooks.descriptions, afterHooks.referenced);
+
+    // With the default palette the kept cells have the first table's colors. So the judged
+    // column indexes landed on the right columns, and the excluded row did not stretch a range.
+    const again = await page.evaluate(async () => {
+      document.querySelector("#hooks")!.removeAttribute("data-pd-palette");
+      return (await window.PracticalData.shade("#hooks", { endpoint: "/api/shade" })).judgment;
+    });
+    if (!forced)
+      assert.deepEqual(
+        (await fills("hooks")).slice(0, 5).map((row) => KEPT.map((c) => row[c])),
+        runtime,
+        `${run}: the kept columns are not shaded as the same table without the excluded parts`,
+      );
+
+    // One excluded cell reads as blank and stays unpainted, also under a judgment made while it had a value.
+    const cell = await page.evaluate(async (judgment) => {
+      document.querySelector("#hooks tbody tr:nth-child(4) td:nth-child(2)")!.setAttribute("data-pd", "off");
+      await window.PracticalData.shade("#hooks", { judgment });
+      return window.PracticalData.snapshot("#hooks")[0]?.rows[3];
+    }, again);
+    assert.deepEqual(cell, ["Nothing 4", "", "33 h", "190 g", "128"]);
+    assert.deepEqual(
+      await page.$$eval("#hooks tbody tr:nth-child(-n + 5) td:nth-child(2)", (cells) =>
+        cells.map((td) => td.hasAttribute("style")),
+      ),
+      [true, true, true, false, true],
+      `${run}: an excluded cell is painted, or one beside it is not`,
+    );
+
+    // Which tables are read: opted-in ones by default, any table by selector, and never one marked off.
+    const read = await page.evaluate(() => {
+      const ids = (target?: string) => window.PracticalData.snapshot(target).map((t) => t.id);
+      const main = document.querySelector("main")!;
+      const hooks = document.querySelector("#hooks")!;
+      const before = { byDefault: ids(), bySelector: ids("#runtime") };
+      hooks.setAttribute("data-pd", "off");
+      const tableOff = { byDefault: ids(), bySelector: ids("#hooks") };
+      hooks.setAttribute("data-pd", "");
+      main.setAttribute("data-pd", "off");
+      const ancestorOff = { byDefault: ids(), bySelector: ids("table") };
+      main.removeAttribute("data-pd");
+      return { before, tableOff, ancestorOff };
+    });
+    assert.deepEqual(read, {
+      before: { byDefault: ["hooks"], bySelector: ["runtime"] },
+      tableOff: { byDefault: [], bySelector: [] },
+      ancestorOff: { byDefault: [], bySelector: [] },
+    });
+    // No request of the whole run carried excluded text, the later reshades included.
+    assert.equal(sent.length, 5);
+    for (const body of sent) assert.doesNotMatch(body, EXCLUDED, `${run}: excluded text was sent to the endpoint`);
     assert.deepEqual(errors, [], `${run}: the page logged errors`);
     await page.close();
     console.log(`✓ ${run}`);
