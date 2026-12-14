@@ -43,7 +43,8 @@
     "example": "node examples/serve.ts",
     "parity": "node scripts/parity.ts",
     "boundaries": "node scripts/boundaries.ts",
-    "check": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run e2e && npm run parity"
+    "pack:check": "node scripts/pack-check.ts",
+    "check": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run pack:check && npm run e2e && npm run parity"
   },
   "keywords": [
     "table",
