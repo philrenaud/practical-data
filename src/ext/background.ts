@@ -3,7 +3,7 @@
  * decision model. The content script receives only judgments.
  */
 import { EMPTY_RANGES } from "../core/range.ts";
-import { DEFAULT_POLICY, judgePage } from "../decide/judge.ts";
+import { judgePage } from "../decide/judge.ts";
 import { DecisionError, modelFromConfig, type Allowance } from "../decide/model.ts";
 import { mergeAllowance, type StoredAllowance } from "./allowance.ts";
 import { answerCache } from "./cache.ts";
@@ -81,12 +81,9 @@ const judge = async (msg: Extract<ToWorker, { type: "judge" }>): Promise<JudgeRe
     tables: msg.page.tables.slice(0, MAX_TABLES).map((t) => ({ ...t, rows: t.rows.slice(0, MAX_ROWS) })),
   };
   try {
-    const judgment = await judgePage(
-      modelFromConfig(config, chromeAnswerCache),
-      page,
-      DEFAULT_POLICY,
-      msg.orientations,
-    );
+    const judgment = await judgePage(modelFromConfig(config, chromeAnswerCache), page, {
+      orientations: msg.orientations,
+    });
     return { ok: true, judgment, palette: settings.palette };
   } catch (e) {
     if (!(e instanceof DecisionError)) throw e;

@@ -394,9 +394,7 @@ test("date columns are shaded by code, never asked about, and never shared", asy
   const j = await judgePage(
     model,
     { url: "https://example.test", title: "Sets", tables: [releases("t0"), releases("t1")] },
-    undefined,
-    {},
-    now,
+    { now },
   );
   assert.deepEqual(asked, []);
   assert.equal(j.usage.requests, 0);
