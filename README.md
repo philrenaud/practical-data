@@ -192,7 +192,9 @@ stay plain. The table below is an example made for the README.
 
 ## Use it
 
-- Hover a shaded header to see its scale. On a number column, drag either
+- Hover a shaded header to see its scale, and the column's lowest, median
+  and highest values as the page writes them. If you've scrolled past the
+  header, rest the mouse on a cell instead. On a number column, drag either
   end of the scale to widen or narrow it, or select a preset such as
   **From zero**. A range you set stays until you select **Fit to data**.
 - Hover a table to switch it between columns and rows, or to hide its

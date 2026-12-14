@@ -81,6 +81,14 @@ render the README images.
   card, so `attachCard` opens the same card again and puts the focus back.
   The card stays open while the mouse crosses to it and while a thumb has
   the focus. The site passes no `onRange`, so its cards only describe.
+- **The card ends with a stat line.** It gives the column's lowest, median
+  and highest cells as the page writes them ("1.299,00 €"), and the row
+  count with blanks noted. `columnStats` ranks the values the shading
+  already parsed and leaves out the same totals rows, so it never parses a
+  cell again, and it runs the first time the card opens, not during
+  painting. When a column's header has scrolled out of the window, resting
+  the mouse on one of its cells for half a second opens the same card
+  beside the column, so it doesn't cover the values being read.
 - **Overlays are isolated.** The hover card and the controls bar are in
   shadow roots. Their host `<span>` elements are appended to `<html>`, not
   `<body>`, and carry an important inline `all: initial`, so page rules that
