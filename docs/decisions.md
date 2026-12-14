@@ -50,32 +50,72 @@ follow.
 ## What the probes showed
 
 The scripts in `scripts/probes/` compare question wordings on real columns.
-These results set the current design:
+They first ran in October 2026 on Jev 1.13, against about a dozen
+hand-picked columns. `npm run probes` runs them again and writes a dated
+file to [docs/probes/](probes/). The last run was on 14 December 2026, on
+Jev 1.14, against the October columns and against the labelled corpus: all
+19 of its ordinal label columns and 20 of the 122 others
+([results](probes/2026-12-14.md)). The numbers below are from that run,
+with the October number beside it where one was cited. These results set
+the current design:
 
 - A relation Choice works better than an "is it ordinal?" Noul. The Noul
-  gave Category (Lightweight, Versatile, Powerful) 0.45 and Status (Open,
-  Resolved) 0.72. The Choice names the alternatives, such as statuses and
-  options. With it, true ordinals moved to between 0.6 and 1.0.
+  gave Category (Lightweight, Versatile, Powerful) 0.58 and Status
+  (Investigating, Open, Resolved) 0.74, where October had 0.45 and 0.72. On
+  the corpus sample it told ordinal columns from the rest with an AUC of
+  only 0.86. The Choice names the alternatives, such as statuses and
+  options, and the extension's version told them apart perfectly (AUC
+  1.00). No other column went above 0.35, and true ordinals scored 0.67 to
+  1.00, except a table that lists Powerful before Lightweight and Versatile,
+  which scored 0.34. The cutoffs below cover that table. October's
+  four-option wording still gives its own ordinals 0.65 to 1.00, where
+  October had 0.6 to 1.0, but it put a column of home records such as 3-0
+  and 2-1 at 0.93. The extension's version, which names scores
+  and records as an option, put it at 0.07.
 - Pairwise questions work better than "what position is X?" for columns
-  with more than three levels.
+  with more than three levels, though not by much on Jev 1.14. On the eight
+  corpus columns with more than three levels and a known order, pairwise
+  got 7 right and a question per label asking its position got 6. The
+  position wording is rebuilt from this description, because the October
+  one was never committed.
 - The direction must be anchored. With the wording "which comes earlier",
   GPU tiers and card rarities came out reversed, because catalogs list the
-  flagship first. With "which is the lower grade: smaller, weaker, cheaper,
-  less severe, more common" in the criteria, every case came out in the
-  correct order.
+  flagship first. A rebuilt "comes earlier" wording still does that: it put
+  the GPU tiers flagship first and got 2 of 15 corpus orders right. With
+  "which is the lower grade: smaller, weaker, cheaper, less severe, more
+  common" in the criteria, 14 of 15 came out in the correct order. October
+  had every case right, but on fewer columns. The miss is Scryfall's
+  one-letter rarities, which are listed under known limits.
 - Each pair is asked in both orders, and the answers are averaged. The
-  average cancels a mild preference for slot `a`.
-- A categorical column gets its own request. With the full table in the
-  state, pairwise orders got worse, such as C < M < U < R.
-- Sibling headers help the ordinal call. With the table's other headers in
-  the state, Lightweight, Versatile, Powerful went from 0.67 to 0.85. True
-  non-ordinals, such as Status, Region, and Team, stayed at 0.00.
+  average cancels a mild preference for slot `a`. P(a) ran 0.01 above even
+  on average and 0.06 at most. Asked one way only, 13 of the 15 orders were
+  right; averaged, 14 were.
+- A categorical column gets its own request. In October, with the full
+  table in the state, pairwise orders got worse, such as C < M < U < R. That
+  didn't reproduce in December. With the headers and up to 40 rows added to
+  the state, 14 of 15 orders were still right, as they were without them.
+  The October state was never committed and I rebuilt it from this line, so
+  this may not be the same test. I've kept the separate request, which also
+  keeps the pairwise questions out of the table request.
+- Sibling headers help the ordinal call, though by less than they did. With
+  the table's other headers in the state, Lightweight, Versatile, Powerful
+  went from 0.63 to 0.72, where October had 0.67 to 0.85, and the table that lists
+  Powerful first went from 0.33 to 0.50. Across the corpus, 18 of 19 ordinal
+  columns reached 0.7 with the headers and 17 without them. True
+  non-ordinals, such as Status, Region, and Team, stayed at 0.00, and none
+  of the 20 sampled others went above 0.43. Adding the first four row names
+  as well didn't help, with 17 of 19.
 - Strong pairwise agreement counts. A column is ordinal at P(ordered
   levels) ≥ 0.7. It is also ordinal at ≥ 0.4 when the pairwise answers agree
   at ≥ 0.85. The cutoff was 0.5 until P(ordered levels) for Lightweight,
   Versatile, Powerful fell to 0.41 to 0.53 on a table that listed them in the
-  order Powerful, Lightweight, Versatile. The first answer depends on the
-  order in which the labels appear; the pairwise answers barely do (0.98).
+  order Powerful, Lightweight, Versatile. In December that table scored 0.50
+  with its headers. The first answer depends on the order in which the
+  labels appear: without the headers, the same labels scored 0.34 as the
+  page lists them and 0.94 listed in reverse. Across the corpus, reversing
+  the labels moved P(ordered levels) by 0.08 on average and 0.60 at most.
+  The pairwise answers barely move. They agreed at 0.97 on that table,
+  against 0.98 in October, and 17 of 19 orders came out the same both ways.
   At 0.4, the eval corpus sent one more pairwise request and no other result
   changed. At 0.35, a column of plan names got an order and was shaded.
 - Weekday names never reach the model. Asked about a Day column of Monday
@@ -91,7 +131,9 @@ These results set the current design:
 - Two-level ordinals are dropped after cross-table sharing. Every unstable
   ordinal call in the corpus had two levels, such as GA and Preview, or
   Default and Long context. Jev's answer on them moved between 0.55 and 0.61
-  across runs. Two levels carry one bit that the text already shows.
+  across runs. In the December probes, a two-level Versatile, Powerful
+  scored 0.89 as listed and 0.48 in reverse. Two levels carry one bit that
+  the text already shows.
 - The orientation criteria are structural. They compare what the headers
   name with what the first column names. An earlier wording used "models" as
   its example of column items. A pricing table whose rows were models then
@@ -152,7 +194,10 @@ with Jev costs about $0.04.
 ## Known limits
 
 - Single-letter category codes need domain knowledge that the model lacks.
-  Jev ranks `M` below `U` and `R` in Scryfall's C, U, R, M rarities.
+  Jev ranks `M` below `U` and `R` in Scryfall's C, U, R, M rarities. The
+  page lists them C, M, U, R. In the December probes, the same questions
+  with the labels listed in reverse got C, U, R, M right, so part of the
+  problem is the order the page lists them in.
 - Heights written `6-1` read as ordered grades, not feet and inches. The
   eval carries that miss on a roster page; `6' 1"` parses fine.
 - The extension judges tables that a site renders after a user action when
