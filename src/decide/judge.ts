@@ -171,14 +171,20 @@ interface Planned {
   readonly units: ReadonlyMap<number, string | null>;
 }
 
+/** What every table of one page is judged with. */
+interface Judging {
+  readonly model: DecisionModel;
+  readonly page: PageSnapshot;
+  readonly policy: Policy;
+  /** The instant that relative dates count back from. */
+  readonly now: number;
+}
+
 /** Judges one table column by column. With `askOrientation`, the table request also asks the orientation question. */
 const judgeColumns = async (
-  model: DecisionModel,
-  page: PageSnapshot,
+  { model, page, policy, now }: Judging,
   table: TableSnapshot,
-  policy: Policy,
-  askOrientation: boolean,
-  now: number,
+  { askOrientation }: { readonly askOrientation: boolean },
 ) => {
   const profiles = profileTable(table, conventionForLang(page.lang));
   const candidates = profiles.filter(
@@ -366,21 +372,15 @@ const judgeColumns = async (
  * `Policy.rows`, the table is judged again, transposed. A table with more
  * than `MAX_TRANSPOSE_ROWS` rows is always judged by columns.
  */
-const judgeTable = async (
-  model: DecisionModel,
-  page: PageSnapshot,
-  table: TableSnapshot,
-  policy: Policy,
-  now: number,
-  forced?: Orientation,
-): Promise<Planned> => {
+const judgeTable = async (judging: Judging, table: TableSnapshot, forced?: Orientation): Promise<Planned> => {
+  const { policy } = judging;
   if (forced === "rows" && table.rows.length <= MAX_TRANSPOSE_ROWS) {
-    const { planned } = await judgeColumns(model, page, transposeSnapshot(table), policy, false, now);
+    const { planned } = await judgeColumns(judging, transposeSnapshot(table), { askOrientation: false });
     return { ...planned, judgment: { ...planned.judgment, orientation: "rows" as const } } satisfies Planned;
   }
-  const { planned, rowsScore } = await judgeColumns(model, page, table, policy, forced === undefined, now);
+  const { planned, rowsScore } = await judgeColumns(judging, table, { askOrientation: forced === undefined });
   if (rowsScore !== null && rowsScore >= policy.rows && table.rows.length <= MAX_TRANSPOSE_ROWS) {
-    const rows = await judgeColumns(model, page, transposeSnapshot(table), policy, false, now);
+    const rows = await judgeColumns(judging, transposeSnapshot(table), { askOrientation: false });
     return {
       ...rows.planned,
       judgment: { ...rows.planned.judgment, orientation: "rows" as const, rowsScore },
@@ -581,6 +581,16 @@ const dropBinaryOrdinals = (j: TableJudgment): TableJudgment => {
 
 // ── Entry point ─────────────────────────────────────────────────────────────
 
+/** Optional settings for `judgePage`. */
+export interface JudgePageOptions {
+  /** The thresholds for acting on the model's answers. Defaults to `DEFAULT_POLICY`. */
+  readonly policy?: Policy | undefined;
+  /** The orientation the user chose, by table id. A table listed here skips the orientation question. */
+  readonly orientations?: Readonly<Record<string, Orientation>> | undefined;
+  /** The instant that relative dates such as "3 days ago" count back from. Defaults to the current time. */
+  readonly now?: number | undefined;
+}
+
 /**
  * Judges every table on `page`. A table whose requests fail is listed in
  * `failed`, and the other tables keep their results. It rejects with a
@@ -589,11 +599,7 @@ const dropBinaryOrdinals = (j: TableJudgment): TableJudgment => {
 export const judgePage = async (
   model: DecisionModel,
   page: PageSnapshot,
-  policy: Policy = DEFAULT_POLICY,
-  /** The orientation the user chose, by table id. A table listed here skips the orientation question. */
-  orientations: Readonly<Record<string, Orientation>> = {},
-  /** The instant that relative dates such as "3 days ago" count back from. */
-  now: number = Date.now(),
+  { policy = DEFAULT_POLICY, orientations = {}, now = Date.now() }: JudgePageOptions = {},
 ): Promise<PageJudgment> => {
   const tables = page.tables.filter((t) => t.rows.length >= MIN_ROWS && t.headers.length >= 2);
   // Count each `evaluate` call and its input tokens for `usage`. Cache hits count
@@ -612,7 +618,7 @@ export const judgePage = async (
   // Each table succeeds or fails on its own. One failed request does not discard
   // the other tables' results. An error other than a DecisionError is a bug, and rejects.
   const results = await mapConcurrent(tables, 6, (t) =>
-    judgeTable(counted, page, t, policy, now, orientations[t.id]).then(
+    judgeTable({ model: counted, page, policy, now }, t, orientations[t.id]).then(
       (success) => ({ ok: true as const, success }),
       (e: unknown) => {
         if (e instanceof DecisionError) return { ok: false as const, failure: e };

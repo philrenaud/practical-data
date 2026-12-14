@@ -28,3 +28,9 @@ static/fonts/HoodFonts*
 dist-sheets/
 .claude/
 .dev.vars
+
+# Library examples: the script-tag build copied in for the static site, and
+# the SvelteKit example's own install and generated files.
+library/examples/static/public/practical-data.global.js
+library/examples/sveltekit/.svelte-kit/
+library/examples/sveltekit/build/

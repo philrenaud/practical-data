@@ -5,7 +5,7 @@ lists, for each table, the columns worth shading and how to shade them. Code
 measures the columns. A decision model answers fixed questions about what the
 columns mean, and code applies thresholds to the answers.
 
-The entry point is `judgePage(model, page, policy, orientations, now)` in
+The entry point is `judgePage(model, page, options)` in
 `judge.ts`. It takes a `DecisionModel` from `model.ts` and returns a promise.
 
 ## Files
@@ -14,7 +14,7 @@ The entry point is `judgePage(model, page, policy, orientations, now)` in
 | --- | --- |
 | `questions.ts` | Builds the request state and the questions, and reads the answers into `NumericReading` and `CategoricalReading`. |
 | `judge.ts` | `judgePage`, `Policy`, and `DEFAULT_POLICY`. Sends the requests and applies the thresholds. Handles orientation, summary rows, date columns, and shared scales. |
-| `model.ts` | The `DecisionModel` interface, the providers (`hosted`, `jev`, `clef`), retries, rate limiting, `decodeDecisionResponse`, `validateAnswers`, and the `AnswerCache` interface. |
+| `model.ts` | The `DecisionModel` interface, the providers (`hosted`, `jev`, `clef`, `openrouter`), retries, rate limiting, `decodeDecisionResponse`, `validateAnswers`, and the `AnswerCache` interface. |
 | `concurrency.ts` | `mapConcurrent`, a bounded map that stops at the first failure, and an abortable `sleep`. |
 
 Code in `src/core` does the parts that need no model: `profile.ts`,
@@ -31,6 +31,8 @@ Code in `src/core` does the parts that need no model: `profile.ts`,
    "every value is unique" or "dates or times". A latitude column and a
    longitude column in one table, with decimal values in range, are text
    with the reason "map coordinates".
+   A column in which every value is a weekday name, such as Monday or Thu,
+   is text with the reason "days of the week".
 3. `judgeColumns` sends one request for the table. Its state comes from
    `tableState`: the page and table titles, the row-label column, and one
    description per numeric column. `describeSpread` gives the spread in
@@ -141,7 +143,9 @@ keeps its own.
 `AnswerCache`:
 
 - `evaluate` splits the questions into chunks of `maxQuestions`: 200 for
-  `jev` and `hosted`, and 64 for `clef`. Each chunk has the full state.
+  `jev` and `hosted`, and 64 for `clef` and `openrouter`. `openrouter` takes
+  a `maxQuestions` option for a model that accepts fewer. Each chunk has the
+  full state.
 - Each chunk body is `{ model, state, questions }`. Its cache key is
   `hashJson(body)`, the SHA-256 of its JSON.
 - On a cache hit, `validateAnswers` checks the stored response against the
@@ -152,6 +156,10 @@ keeps its own.
   retries an `overloaded` error once. A `Retry-After` header adds a wait of
   up to 30 s. A response with an `x-practical-data-quota` header is never
   retried.
+- A failed response becomes a `DecisionError` whose message has the status
+  and the first 500 characters of the body. For a 402, the message also says
+  that the provider reports the account is out of credit. The reason stays
+  `bad_request`.
 - `decodeDecisionResponse` checks the shape of each response and keeps only
   the known fields.
 - Chunks run 4 at a time. When one chunk fails, the others are aborted and
@@ -166,6 +174,16 @@ The providers:
 - `jev` sends requests to TypeSafe with the user's API key.
 - `clef` sends requests to Cloudflare Workers AI with the user's account id
   and token.
+- `openrouter` sends requests to OpenRouter's alpha Decisions API with an
+  API key and an OpenRouter model id, such as `typesafe/jev-1.14`. Only
+  `scripts/eval.ts` uses it; the extension does not offer it. OpenRouter's
+  schema makes `probabilities` and `confidence` optional, so an answer
+  without them gets probability 1 on its own answer and its highest
+  probability as confidence. A question that the provider refuses fails the
+  request with a `decode` error. Question limits vary by model and
+  OpenRouter does not publish them. `nace-ai/drex-max` accepts 16 and
+  answers a larger request with a 422. `maxQuestions` sets the chunk size
+  for such a model. Nothing retries with a smaller chunk.
 
 `modelFromConfig` picks one from a `ProviderConfig`. Each provider takes an
 optional `AnswerCache`. Without one, it uses `noCache`. The extension passes
@@ -192,6 +210,9 @@ first failed request aborts the table's other requests. `usage.requests` counts
   these questions.
 - **Code encodes dates.** A date column is always comparable and has no
   better direction, so a question could only add cost and errors.
+- **Code leaves weekday names plain.** A week is a cycle with no lowest
+  day, so the names are not grades of one property. The model called them
+  ordered levels anyway, and the order it gave depended on the first row.
 - **Code decides that ranks and brackets repeat the rows.** `followsRows` and
   `namesRows` are exact checks. The model sees only examples.
 - **Each categorical column gets its own request.** With the full table in

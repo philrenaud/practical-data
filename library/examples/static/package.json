@@ -1,0 +1,9 @@
+{
+  "name": "practical-data-example-static",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build --prefix ../.. && node copy-build.ts && if [ -z \"$PD_API_KEY$PD_PROVIDER\" ]; then export PD_API_KEY=\"$TYPESAFE_API_KEY\"; fi && CLOUDFLARE_INCLUDE_PROCESS_ENV=true wrangler dev",
+    "typecheck": "tsc -p ."
+  }
+}
