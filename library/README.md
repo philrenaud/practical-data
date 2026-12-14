@@ -215,8 +215,8 @@ Install from the repository root, then run things from this folder.
 ```
 npm install           # in the repository root
 cd library
-npm run check         # types, tests, build, the example page in Chromium, parity
-npm test              # 180 unit tests, well under a second
+npm run check         # types, boundaries, tests, build, the example page in Chromium, parity
+npm test              # 190 unit tests, well under a second
 npm run example       # http://localhost:4173 (needs TYPESAFE_API_KEY)
 ```
 
@@ -224,6 +224,9 @@ The tests don't need an API key. Model answers are recorded in
 `test/recordings` and replayed. If you write a test that asks the model
 something new, run it once with `TYPESAFE_API_KEY` set and it will record the
 answer. Without a key, that test fails.
+
+`npm run boundaries` fails when a file in `src` imports against the folder
+order above, or when `index.ts` or `server.ts` can reach browser code.
 
 ## Credits
 

@@ -42,7 +42,8 @@
     "e2e": "node scripts/e2e.ts",
     "example": "node examples/serve.ts",
     "parity": "node scripts/parity.ts",
-    "check": "npm run typecheck && npm test && npm run build && npm run e2e && npm run parity"
+    "boundaries": "node scripts/boundaries.ts",
+    "check": "npm run typecheck && npm run boundaries && npm test && npm run build && npm run e2e && npm run parity"
   },
   "keywords": [
     "table",
