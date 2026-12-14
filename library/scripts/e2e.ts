@@ -543,6 +543,84 @@ try {
   await page.mouse.move(0, 0);
   console.log("✓ authored text");
 
+  // A handle from `shade` undoes its own paint and no later one.
+  await add(phonesHtml("twice"));
+  const handles = await page.evaluate(async () => {
+    const { shade, unshade } = window.PracticalData;
+    const table = document.querySelector<HTMLTableElement>("#twice")!;
+    const state = () =>
+      `${table.dataset["pdShaded"] ?? "unshaded"}, ${table.querySelectorAll("[style]").length} styled`;
+    const first = await shade(table, { endpoint: "/api/shade" });
+    const second = await shade(table, { judgment: first.judgment });
+    first.unshade();
+    const afterStale = state();
+    second.unshade();
+    const afterOwn = state();
+    // The function for a target still removes whatever is there, and a handle used after it does nothing.
+    const third = await shade(table, { judgment: first.judgment });
+    unshade("#twice");
+    const afterGlobal = state();
+    third.unshade();
+    return { afterStale, afterOwn, afterGlobal, judgment: first.judgment };
+  });
+  // Four shaded headers and four shaded cells in each of five rows.
+  assert.deepEqual(
+    { ...handles, judgment: null },
+    {
+      afterStale: "columns, 24 styled",
+      afterOwn: "unshaded, 0 styled",
+      afterGlobal: "unshaded, 0 styled",
+      judgment: null,
+    },
+    "a handle removed a later call's shading, or left its own",
+  );
+
+  // A call that is still waiting for its endpoint when a later call paints leaves that table to the later call.
+  const late = await page.evaluate(async (judgment) => {
+    const { shade } = window.PracticalData;
+    const [twice, cased] = ["#twice", "#cased"].map((id) => document.querySelector<HTMLTableElement>(id)!);
+    const fill = () => getComputedStyle(twice!.querySelector("tbody td:nth-child(2)")!).backgroundColor;
+    // The endpoint here is a stand-in that answers when it is told to, with the first judgment for both tables.
+    const { fetch } = window;
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const both = { ...judgment, tables: ["twice", "cased"].map((id) => ({ ...judgment.tables[0]!, id })) };
+    window.fetch = async () => {
+      await held;
+      return Response.json(both);
+    };
+    const slow = shade([twice!, cased!], { endpoint: "/api/held", palette: "vivid" });
+    const quick = await shade(twice!, { judgment });
+    const before = fill();
+    release();
+    const answered = await slow;
+    window.fetch = fetch;
+    const after = fill();
+    answered.unshade();
+    return {
+      kept: before === after,
+      // The slow call asked about both tables, and painted the one that no later call took.
+      judged: answered.judgment.tables.map((t) => t.id),
+      painted: answered.tables.map((t) => t.id),
+      twice: twice!.dataset["pdShaded"] ?? "unshaded",
+      cased: cased!.dataset["pdShaded"] ?? "unshaded",
+      quick: quick.tables.map((t) => t.id),
+    };
+  }, handles.judgment);
+  assert.deepEqual(
+    late,
+    {
+      kept: true,
+      judged: ["twice", "cased"],
+      painted: ["cased"],
+      twice: "columns",
+      cased: "unshaded",
+      quick: ["twice"],
+    },
+    "a call that was answered late painted over a later call, or its handle removed the later call's shading",
+  );
+  console.log("✓ handles");
+
   assert.deepEqual(errors, [], "the page logged errors");
   await page.close();
 } finally {

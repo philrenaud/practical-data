@@ -15,13 +15,14 @@ import { resolveCssColor } from "./css-color.ts";
 import type { ExtractedTable } from "./extract.ts";
 import { restoreStyles, setStyle } from "./styles.ts";
 
-/** What one paint changed, so that it can be undone. */
-interface Painted {
+/** What one paint of one table changed, so that it can be undone. It also names that paint to `unpaintTable`. */
+export interface Paint {
   readonly styled: Set<HTMLElement>;
   readonly detach: (() => void)[];
 }
 
-const painted = new WeakMap<HTMLTableElement, Painted>();
+/** The paint each table carries now. */
+const painted = new WeakMap<HTMLTableElement, Paint>();
 
 const WHITE: Rgb = [255, 255, 255];
 
@@ -162,10 +163,14 @@ const markHeader = (
   );
 };
 
-/** Removes the shading, header marks and legend cards that `paintTable` put on `table`. */
-export const unpaintTable = (table: HTMLTableElement): void => {
+/**
+ * Removes the shading, header marks and legend cards that `paintTable` put
+ * on `table`. With `only`, it does nothing unless the table still carries
+ * that paint, so the owner of an earlier paint cannot remove a later one.
+ */
+export const unpaintTable = (table: HTMLTableElement, only?: Paint): void => {
   const state = painted.get(table);
-  if (state === undefined) return;
+  if (state === undefined || (only !== undefined && state !== only)) return;
   painted.delete(table);
   state.detach.forEach((detach) => detach());
   state.styled.forEach(restoreStyles);
@@ -177,16 +182,16 @@ export const unpaintTable = (table: HTMLTableElement): void => {
  * shaded header. A header under `data-pd-legend="off"` gets only the
  * legend's text as its description. `groupSizes` counts the tables that
  * share each scale. Sets `data-pd-shaded` on the table element, as a hook
- * for CSS and tests.
+ * for CSS and tests. Returns the paint, which replaces any earlier one.
  */
 export const paintTable = (
   table: ExtractedTable,
   judgment: TableJudgment,
   palette: PaletteId,
   groupSizes: ReadonlyMap<string, number>,
-): void => {
+): Paint => {
   unpaintTable(table.element);
-  const state: Painted = { styled: new Set(), detach: [] };
+  const state: Paint = { styled: new Set(), detach: [] };
   painted.set(table.element, state);
   const style: Style = (el, property, value) => {
     state.styled.add(el);
@@ -219,4 +224,5 @@ export const paintTable = (
   }
   keepTextColor(style, headerText);
   table.element.dataset["pdShaded"] = judgment.orientation;
+  return state;
 };
