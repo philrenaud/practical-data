@@ -6,7 +6,7 @@
  * only decoded and validated answers.
  */
 import type { FailureReason } from "../types.ts";
-import { mapConcurrent, sleep } from "./concurrency.ts";
+import { mapConcurrent, sleep as timerSleep } from "./concurrency.ts";
 
 // ── Request ─────────────────────────────────────────────────────────────────
 
@@ -171,12 +171,20 @@ const chunk = <A>(xs: readonly A[], size: number): A[][] => {
   return out;
 };
 
+/**
+ * Waits `ms` milliseconds before a retry. Rejects with the signal's reason
+ * if `signal` aborts first.
+ */
+export type Sleep = (ms: number, signal?: AbortSignal) => Promise<void>;
+
 /** How one provider sends a request body and returns System One JSON. */
 interface Transport {
   readonly name: string;
   /** The most questions in one request. Larger requests are split. */
   readonly maxQuestions: number;
   readonly send: (body: unknown, signal: AbortSignal) => Promise<Response>;
+  /** Waits for Retry-After and for the backoff between retries. */
+  readonly sleep: Sleep;
 }
 
 const postJson = (url: string, token: string, body: unknown, signal: AbortSignal) =>
@@ -284,7 +292,7 @@ const sendOnce = async (transport: Transport, body: unknown, signal?: AbortSigna
     const text = await response.text().catch(() => "");
     // Wait for Retry-After before the retry backoff adds its own wait.
     const wait = response.status === 429 || response.status === 529 ? retryAfterMs(response) : null;
-    if (wait !== null) await sleep(wait, signal);
+    if (wait !== null) await transport.sleep(wait, signal);
     throw new DecisionError({
       reason: reasonForStatus(response.status),
       message: `${transport.name} ${response.status}: ${text.slice(0, 500)}`,
@@ -314,7 +322,7 @@ const send = async (transport: Transport, body: unknown, signal?: AbortSignal): 
       if (!isTransient(e) || attempt > MAX_RETRIES) throw e;
       const delay = RETRY_BASE_MS * 2 ** (attempt - 1);
       const random = Math.random();
-      await sleep(delay * 0.8 * (1 - random) + delay * 1.2 * random, signal);
+      await transport.sleep(delay * 0.8 * (1 - random) + delay * 1.2 * random, signal);
     }
   }
 };
@@ -358,6 +366,12 @@ export interface ModelOptions {
   readonly model?: string;
   /** Checked before each request, and given each new response. */
   readonly cache?: AnswerCache;
+  /**
+   * Waits before each retry. Defaults to a timer. Replace it in tests to
+   * retry without the wait. It must reject when the signal aborts.
+   * Otherwise one more request is sent after the abort.
+   */
+  readonly sleep?: Sleep;
 }
 
 /**
@@ -371,6 +385,7 @@ export const jev = (apiKey: string, options: ModelOptions = {}): DecisionModel =
       name: options.model ?? "jev-latest",
       maxQuestions: 200,
       send: (body, signal) => postJson("https://api.typesafe.ai/v1/systemone", apiKey, body, signal),
+      sleep: options.sleep ?? timerSleep,
     },
     options.cache,
   );

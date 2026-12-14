@@ -33,6 +33,7 @@ export type {
   DecisionResponse,
   ModelOptions,
   Question,
+  Sleep,
 } from "./judge/model.ts";
 export type {
   ColumnEncoding,
