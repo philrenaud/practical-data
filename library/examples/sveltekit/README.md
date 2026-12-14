@@ -52,8 +52,8 @@ purpose, so that a TypeSafe key can't be sent to Cloudflare or OpenRouter
 because you switched the provider and forgot the new key.
 
 If a value is missing, the site still starts. The model is made on the first
-request that needs it, so the shaded pages tell you the request failed and
-the server's log says which value was missing.
+request that needs it, so the shaded pages tell you the key is missing or
+was refused, and the server's log says which value it was.
 
 ## Choosing which tables get shaded
 

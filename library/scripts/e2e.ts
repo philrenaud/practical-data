@@ -7,8 +7,10 @@
  * drops the shading. Then, on a page of its own, checks that text is read
  * as written under `text-transform`, that a handle from `shade` acts only on
  * its own paint, that `repaint` follows a theme change without a request,
- * and that the script-tag build exports the palettes. The model answers
- * from test/recordings.
+ * that the script-tag build exports the palettes, and that `shade` rejects
+ * with the status and the reason of an endpoint that fails, while the
+ * provider's message stays in the server's log. The model answers from
+ * test/recordings.
  * Screenshots go to artifacts/.
  */
 import assert from "node:assert/strict";
@@ -28,7 +30,14 @@ declare global {
 const PORT = 4174;
 const server = spawn("node", ["examples/serve.ts"], {
   env: { ...process.env, PD_RECORDED: "1", PORT: String(PORT) },
-  stdio: ["ignore", "pipe", "inherit"],
+  stdio: ["ignore", "pipe", "pipe"],
+});
+/** The lines the handlers logged. Anything else the server writes to stderr is passed on. */
+const logged: string[] = [];
+server.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+  for (const line of chunk.split("\n").filter((l) => l !== ""))
+    if (line.startsWith("practical-data: /api/")) logged.push(line);
+    else console.error(line);
 });
 await new Promise<void>((resolve, reject) => {
   server.stdout.once("data", () => resolve());
@@ -812,6 +821,61 @@ try {
   assert.match(scoped.warnings[0]!, /table\[data-pd\]/, "the warning names the default selector");
   assert.match(scoped.warnings[1]!, /#no-such-table/, "the warning names the selector");
   console.log("✓ root");
+
+  // An endpoint that fails rejects `shade` with the status and the reason. The provider's message stays on the server.
+  const before = errors.length;
+  const rejected = await page.evaluate(async () => {
+    const { shade, ShadeError, FAILURES } = window.PracticalData;
+    const table = document.querySelector<HTMLTableElement>("#twice")!;
+    const rejections: unknown[] = [];
+    for (const endpoint of ["/api/no-key", "/api/no-credit", "/api/bug", "/api/small", "/api/nowhere"])
+      await shade(table, { endpoint }).then(
+        () => rejections.push("shaded"),
+        (e: unknown) =>
+          rejections.push(
+            e instanceof ShadeError && e instanceof Error
+              ? { name: e.name, status: e.status, reason: e.reason ?? null, message: e.message }
+              : String(e),
+          ),
+      );
+    return { rejections, reasons: Object.keys(FAILURES), state: table.dataset["pdShaded"] ?? "unshaded" };
+  });
+  const LOG = "The server's log has the details.";
+  assert.deepEqual(rejected, {
+    rejections: [
+      {
+        name: "ShadeError",
+        status: 502,
+        reason: "auth",
+        message: `practical-data: /api/no-key answered 502. The model's key is missing, or the provider refused it. ${LOG}`,
+      },
+      {
+        name: "ShadeError",
+        status: 502,
+        reason: "bad_request",
+        message: `practical-data: /api/no-credit answered 502. The provider turned the request down. The model name may be wrong, or the account out of credit. ${LOG}`,
+      },
+      { name: "ShadeError", status: 500, reason: null, message: `practical-data: /api/bug answered 500. ${LOG}` },
+      {
+        name: "ShadeError",
+        status: 413,
+        reason: null,
+        message: "practical-data: /api/small answered 413: tables[0]: more than 2 rows.",
+      },
+      { name: "ShadeError", status: 404, reason: null, message: "practical-data: /api/nowhere answered 404." },
+    ],
+    reasons: ["auth", "rate_limited", "overloaded", "bad_request", "network", "decode"],
+    state: "unshaded",
+  });
+  assert.deepEqual(logged, [
+    "practical-data: /api/no-key 502 auth: The jev provider needs apiKey, the TypeSafe API key.",
+    'practical-data: /api/no-credit 502 bad_request: openrouter 402: {"error":{"message":"This account is out of credit","code":402}}',
+    "practical-data: /api/bug 500 internal: TypeError: fetch failed",
+  ]);
+  // The browser logs each failed request itself. Those lines are expected here.
+  assert.ok(errors.slice(before).every((line) => line.startsWith("Failed to load resource")));
+  errors.length = before;
+  console.log("✓ failures");
 
   assert.deepEqual(errors, [], "the page logged errors");
   await page.close();

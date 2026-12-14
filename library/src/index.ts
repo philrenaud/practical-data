@@ -17,7 +17,7 @@ import { parseCssColor, type CssColorInput } from "./color/css.ts";
 import { DEFAULT_PALETTE, type PaletteId } from "./color/palettes.ts";
 import { positions, schemeTint } from "./color/scale.ts";
 import { cellFill, isDark } from "./color/tint.ts";
-import { judgePage } from "./judge/judge.ts";
+import { judgePage, type JudgeFailure } from "./judge/judge.ts";
 import type { DecisionModel } from "./judge/model.ts";
 import type { Judgment, TableJudgment, TableSnapshot } from "./types.ts";
 
@@ -26,6 +26,7 @@ export { describeColumn, paletteStops } from "./color/legend.ts";
 export type { Legend, LegendContext } from "./color/legend.ts";
 export { DEFAULT_PALETTE, isPaletteId, PALETTES } from "./color/palettes.ts";
 export type { PaletteId } from "./color/palettes.ts";
+export type { JudgeFailure } from "./judge/judge.ts";
 export { clef, DecisionError, jev, modelFromConfig, openrouter, PROVIDERS } from "./judge/model.ts";
 export type {
   Answer,
@@ -39,6 +40,7 @@ export type {
   Question,
   Sleep,
 } from "./judge/model.ts";
+export { FAILURES } from "./types.ts";
 export type {
   ColumnEncoding,
   Evidence,
@@ -75,6 +77,12 @@ export interface JudgeOptions {
   readonly title?: string;
   /** The instant that relative dates such as "3 days ago" count back from. Defaults to the current time. */
   readonly now?: number;
+  /**
+   * Called for each failure that a returned judgment hides: a table listed
+   * in `failed`, or the request for shared scales. The judgment leaves out
+   * the provider's message, so log it here. Not called when `judge` rejects.
+   */
+  readonly onFailure?: (failure: JudgeFailure) => void;
 }
 
 /** Returns `table` as the text the judge reads. Short rows are padded and long rows are cut to the header count. */
@@ -94,7 +102,7 @@ const toSnapshot = (table: TableInput, index: number): TableSnapshot => ({
 export const judge = (tables: TableInput | readonly TableInput[], options: JudgeOptions): Promise<Judgment> => {
   const list: readonly TableInput[] = "headers" in tables ? [tables] : tables;
   const page = { title: options.title ?? "", lang: options.lang, tables: list.map(toSnapshot) };
-  return judgePage(options.model, page, { now: options.now });
+  return judgePage(options.model, page, { now: options.now, onFailure: options.onFailure });
 };
 
 /** The CSS colors for one cell. `color` is set only when the page's own text color would be hard to read on `background`. */

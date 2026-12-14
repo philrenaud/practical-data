@@ -49,9 +49,9 @@ the library sends. `nace-ai/drex-max` stops at 16, so it also needs
 `PD_MAX_QUESTIONS=16`. The library's README has
 [more on OpenRouter](../../README.md#using-a-model-on-openrouter).
 
-If the key is missing, the site still loads. The first request to
-`/api/shade` then fails with a 500, and the terminal says which value was
-missing.
+If the key is missing, the site still loads. The request to `/api/shade`
+then gets a 502, the status line on the page says the key is missing or was
+refused, and the terminal says which value was missing.
 
 ## Choosing which tables get shaded
 
