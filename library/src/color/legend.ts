@@ -8,7 +8,7 @@ import { formatDate, isDateUnit } from "../read/dates.ts";
 import { stripNoise } from "../read/parse.ts";
 import type { ColumnEncoding, Polarity, QuantitativeEncoding } from "../types.ts";
 import { parseColor, toCss } from "./color.ts";
-import { divergingStops, isTemperature, legendStops } from "./scale.ts";
+import { centersOnZero, divergingStops, isTemperature, legendStops } from "./scale.ts";
 import type { PaletteId } from "./palettes.ts";
 
 export interface Legend {
@@ -154,6 +154,7 @@ export const describeColumn = (e: ColumnEncoding, palette: PaletteId, context: L
   };
   const facts: string[] = [];
   if (e.kind === "quantitative" && e.transform === "log" && e.domain[0] > 0) facts.push(spread(...e.domain));
+  if (centersOnZero(e)) facts.push("Centered on zero");
   if (sharedWith > 1) facts.push(`Found in ${sharedWith} tables`);
   if (aggregates.length > 0) facts.push(`Excludes total: ${aggregates.join(", ")}`);
   return {
