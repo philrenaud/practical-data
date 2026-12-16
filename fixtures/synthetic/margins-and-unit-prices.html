@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practical Data: margins and unit prices</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 960px; margin: 32px auto; padding: 0 16px; color: #222; background: #fff; }
+  table { border-collapse: collapse; margin: 8px 0 32px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 12px; text-align: left; }
+  .margin, .per { color: #777; font-size: 0.85em; }
+</style>
+</head>
+<body>
+<h1>Margins and unit prices</h1>
+<p>
+  A model leaderboard gives each rating with its margin of error ("1264 ±13")
+  and each price per a counted quantity ("$210.72 /1k imgs"). The number
+  before the margin is the rating, and the number before the slash is the
+  price, so both columns are read. A shooting line such as "7/12" is two
+  counts, not a price, and stays text.
+</p>
+
+<h2>Image model leaderboard</h2>
+<table id="leaderboard">
+  <thead><tr><th></th><th>Range</th><th>Model</th><th>Rating</th><th>Votes</th><th>Released</th><th>Price</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>1</td><td>Lumen Paint 4 (max)</td><td>1251 <span class="margin">±12</span></td><td>6,412</td><td>Nov 2026</td><td>$184.00 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>2</td><td>2-4</td><td>Lumen Paint 4 Lite (max)</td><td>1219 <span class="margin">±11</span></td><td>8,103</td><td>Nov 2026</td><td>$92.50 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>3</td><td>2-3</td><td>Quill Render 2</td><td>1216 <span class="margin">±9</span></td><td>15,220</td><td>Sep 2026</td><td>$140.00 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>4</td><td>3-6</td><td>Mosaic XL</td><td>1203 <span class="margin">±10</span></td><td>12,904</td><td>Aug 2026</td><td>$40.00 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>5</td><td>4-7</td><td>Prism 3</td><td>1199 <span class="margin">±14</span></td><td>4,880</td><td>Dec 2026</td><td>$31.20 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>6</td><td>5-8</td><td>Lumen Paint 3</td><td>1188 <span class="margin">±8</span></td><td>21,377</td><td>May 2026</td><td>$120.00 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>7</td><td>6-9</td><td>Canvas Turbo</td><td>1180 <span class="margin">±11</span></td><td>9,615</td><td>Jul 2026</td><td>$12.00 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>8</td><td>7-10</td><td>Quill Render 1.5</td><td>1172 <span class="margin">±9</span></td><td>18,042</td><td>Mar 2026</td><td>$55.00 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>9</td><td>8-11</td><td>Mosaic Base</td><td>1161 <span class="margin">±13</span></td><td>5,530</td><td>Feb 2026</td><td>$8.00 <span class="per">/1k imgs</span></td></tr>
+    <tr><td>10</td><td>9-11</td><td>Prism 2</td><td>1149 <span class="margin">±10</span></td><td>11,268</td><td>Jan 2026</td><td>$26.00 <span class="per">/1k imgs</span></td></tr>
+  </tbody>
+</table>
+
+<h2>Shooting by player</h2>
+<!-- "7/12" is made over attempted. It has no currency, so it is not a price and stays text. The percentage column is read. -->
+<table id="shooting">
+  <thead><tr><th>Player</th><th>Field goals</th><th>FG%</th><th>Points</th></tr></thead>
+  <tbody>
+    <tr><td>R. Okafor</td><td>9/17</td><td>52.9%</td><td>24</td></tr>
+    <tr><td>T. Lindqvist</td><td>7/12</td><td>58.3%</td><td>19</td></tr>
+    <tr><td>M. Abara</td><td>5/14</td><td>35.7%</td><td>13</td></tr>
+    <tr><td>J. Castell</td><td>4/6</td><td>66.7%</td><td>11</td></tr>
+    <tr><td>D. Whitcombe</td><td>3/9</td><td>33.3%</td><td>8</td></tr>
+    <tr><td>S. Ferrante</td><td>2/5</td><td>40.0%</td><td>6</td></tr>
+  </tbody>
+</table>
+</body>
+</html>
