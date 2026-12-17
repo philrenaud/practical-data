@@ -194,7 +194,7 @@ test("the checks table has one row of display text per model: checks passed by k
       "Shared scales",
       "Rows or columns",
       "All checks",
-      "Price",
+      "Price per M tokens",
     ],
     rows: [
       ["Sprocket", "100%", "100%", "100%", "100%", "100%", "0.0%", "100%", "96.8%", "$0.042"],

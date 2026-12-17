@@ -5,6 +5,7 @@
   import {
     checkCount,
     KIND_COLUMNS,
+    PRICE_HEADER,
     missCount,
     type JudgedTable,
     type ModelRow,
@@ -36,7 +37,7 @@
   };
   const HINTS: Readonly<Record<string, string>> = {
     "All checks": "Checks passed, over every kind",
-    Price: "US dollars per million input tokens",
+    [PRICE_HEADER]: "US dollars per million input tokens",
   };
   /** The counts behind a share in the checks table, as "579 of 581", or undefined for the other columns. */
   const counts = (m: ModelRow | undefined, col: number): string | undefined => {
@@ -116,7 +117,7 @@
               <td
                 class="num"
                 class:total={checks.headers[ci] === "All checks"}
-                class:none={cell === "" && checks.headers[ci] === "Price"}
+                class:none={cell === "" && checks.headers[ci] === PRICE_HEADER}
                 data-counts={counts(m, ci)}>{cell}</td
               >
             {/if}
