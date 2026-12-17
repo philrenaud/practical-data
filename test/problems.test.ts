@@ -48,8 +48,55 @@ test("Jev and Clef name their own services", () => {
   );
 });
 
+test("busy, unreachable and unreadable answers name the service", () => {
+  assert.equal(
+    providerProblem("rate_limited", openrouter),
+    "OpenRouter is limiting requests right now. Try again in a minute.",
+  );
+  assert.equal(providerProblem("overloaded", openrouter), "OpenRouter is overloaded right now. Try again in a minute.");
+  assert.equal(
+    providerProblem("network", { ...DEFAULT_SETTINGS, provider: "clef" }),
+    "Couldn't reach cloudflare.com. Check your connection and try again.",
+  );
+  assert.equal(
+    providerProblem("decode", { ...DEFAULT_SETTINGS, provider: "jev" }),
+    "TypeSafe sent back answers the extension couldn't read. Try again in a minute.",
+  );
+});
+
+test("an OpenRouter model's unreadable answers suggest another model", () => {
+  assert.equal(
+    providerProblem("decode", openrouter),
+    "acme/decider-9 sent back answers the extension couldn't read. Try again, or pick another model in Options.",
+  );
+});
+
+test("on the options page, the sentences don't send the user to Options", () => {
+  assert.equal(providerProblem("auth", openrouter, "options"), "OpenRouter didn't accept your key. Check it above.");
+  assert.equal(
+    providerProblem("unknown_model", openrouter, "options"),
+    "OpenRouter has no decision model called acme/decider-9. Check the model above.",
+  );
+  assert.equal(
+    providerProblem("permission", openrouter, "options"),
+    "Practical Data isn't allowed to reach openrouter.ai. Select Save to allow it.",
+  );
+  assert.equal(
+    providerProblem("out_of_credit", openrouter, "options"),
+    "Your OpenRouter account is out of credit. Add credit at openrouter.ai, or pick another provider above.",
+  );
+  assert.equal(
+    providerProblem("bad_request", openrouter, "options"),
+    "The model turned the request down. If it takes fewer questions at a time, lower Questions per request.",
+  );
+  assert.equal(
+    providerProblem("decode", openrouter, "options"),
+    "acme/decider-9 sent back answers the extension couldn't read. Try again, or pick another model above.",
+  );
+});
+
 test("reasons with no provider-specific sentence return null", () => {
-  assert.equal(providerProblem("rate_limited", openrouter), null);
+  assert.equal(providerProblem("missing_config", openrouter), null);
   assert.equal(providerProblem("bad_request", { ...DEFAULT_SETTINGS, provider: "jev" }), null);
   assert.equal(providerProblem("auth", DEFAULT_SETTINGS), null);
 });

@@ -6,7 +6,7 @@
 <main class="doc">
   <a class="back" href="/">← Practical Data</a>
   <h1>Privacy policy</h1>
-  <p><em>Practical Data, a Chrome extension. Last updated December 14, 2026.</em></p>
+  <p><em>Practical Data, a Chrome extension. Last updated December 17, 2026.</em></p>
   <p>
     Practical Data shades the comparable columns of tables on web pages. To decide what each column means, it asks a
     decision model. From version 1.1.0, that goes by default through the free endpoint at <code
@@ -82,8 +82,9 @@
       <strong>OpenRouter</strong> (any decision model on OpenRouter, with your own key), at <code>openrouter.ai</code>.
       OpenRouter passes the table text on to the company that serves the model you chose, so both of them receive it.
       OpenRouter handles it under <a href="https://openrouter.ai/privacy">OpenRouter's privacy policy</a>, and that
-      company under its own. Which company that is depends on the model id you enter. Data use differs between them,
-      especially for free models, so check the model's page on OpenRouter before you choose it.
+      company under its own. Which company that is depends on the model you pick. Data use differs between them,
+      especially for free models, so check the model's page on OpenRouter before you choose it. The extension only asks
+      Chrome for access to <code>openrouter.ai</code> when you pick OpenRouter and save.
     </li>
   </ul>
   <p>
@@ -103,7 +104,10 @@
       <strong>Cached model answers</strong>, so an unchanged table is not sent twice. The cache is capped; the oldest
       entries are evicted. Options has a button to clear it.
     </li>
-    <li><strong>Your settings</strong>: palette, mode, and the sites you turned on or off.</li>
+    <li>
+      <strong>Your settings</strong>: the provider and model you picked, palette, mode, and the sites you turned on or
+      off.
+    </li>
     <li>
       <strong>For the current browser session only</strong>: pages you paused and per-table choices (rows or columns,
       hidden).
@@ -142,7 +146,7 @@
     </li>
     <li>October 31, 2026: the website keeps anonymous visit statistics.</li>
     <li>
-      December 14, 2026: OpenRouter is a provider, and it passes table text on to the company that serves the chosen
+      December 17, 2026: OpenRouter is a provider, and it passes table text on to the company that serves the chosen
       model.
     </li>
   </ul>

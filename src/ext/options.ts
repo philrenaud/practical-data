@@ -323,7 +323,7 @@ const test = async (access: Promise<boolean>) => {
     result = await judgePage(modelFromConfig(config), SAMPLE);
   } catch (e) {
     if (!(e instanceof DecisionError)) throw e;
-    const sentence = providerProblem(e.reason, settings);
+    const sentence = providerProblem(e.reason, settings, "options");
     // A turned-down request's message has the provider's own words, which often name the limit it broke.
     setStatus(
       sentence === null
@@ -368,6 +368,8 @@ document.querySelector("#save")!.addEventListener("click", async () => {
   }
   // Without host access every request would fail, so keep the provider that works and save the rest.
   await saveSettings({ ...next, provider: stored.provider });
+  form.querySelector<HTMLInputElement>(`[name=provider][value=${stored.provider}]`)!.checked = true;
+  syncProvider();
   setStatus(
     `Saved, but you're still on ${PROVIDER_NAMES[stored.provider]}, because OpenRouter needs your permission to reach openrouter.ai. Select Save again and allow it to switch.`,
     true,
