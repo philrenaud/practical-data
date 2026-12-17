@@ -3122,5 +3122,32 @@
         ]
       }
     }
+  },
+  "margins-and-unit-prices": {
+    "t0": {
+      "Model": "none",
+      "Rating": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      },
+      "Price": {
+        "kind": "quantitative",
+        "polarity": [
+          "lower_is_better"
+        ]
+      }
+    },
+    "t1": {
+      "Player": "none",
+      "Field goals": "none",
+      "FG%": {
+        "kind": "quantitative",
+        "polarity": [
+          "higher_is_better"
+        ]
+      }
+    }
   }
 }

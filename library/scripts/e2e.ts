@@ -186,14 +186,26 @@ try {
     await page.screenshot({ path: `artifacts/example-${run.replace(" ", "-")}.png`, fullPage: true });
     if (forced) {
       // The card has no shadow and no fill of its own, so it takes a border. Its ramp would be an empty box.
+      // Canvas and CanvasText are resolved by a probe in the card's shadow root, so both sides share its
+      // color scheme. The palette behind those keywords differs between Chromium builds and platforms.
       const card = await page.evaluate(() => {
-        const el = document.querySelector("[data-pd-card]")!.shadowRoot!.querySelector(".card")!;
+        const root = document.querySelector("[data-pd-card]")!.shadowRoot!;
+        const el = root.querySelector(".card")!;
+        const probe = document.createElement("div");
+        probe.style.cssText = "background: Canvas; color: CanvasText";
+        root.append(probe);
+        const system = getComputedStyle(probe);
+        const expected = { backgroundColor: system.backgroundColor, color: system.color };
+        probe.remove();
         const { backgroundColor, color, borderTopStyle } = getComputedStyle(el);
         const ramp = getComputedStyle(el.querySelector(".ramp")!).display;
-        const page = getComputedStyle(document.body);
-        return { readable: backgroundColor === page.backgroundColor && color === page.color, borderTopStyle, ramp };
+        return { colors: { backgroundColor, color }, expected, borderTopStyle, ramp };
       });
-      assert.deepEqual(card, { readable: true, borderTopStyle: "solid", ramp: "none" }, `${run}: the card`);
+      assert.deepEqual(
+        { colors: card.colors, borderTopStyle: card.borderTopStyle, ramp: card.ramp },
+        { colors: card.expected, borderTopStyle: "solid", ramp: "none" },
+        `${run}: the card`,
+      );
     }
     await page.mouse.move(0, 0);
     assert.equal(await openCard(), null, `${run}: the card stays open after the mouse leaves`);
