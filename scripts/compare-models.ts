@@ -48,9 +48,9 @@ interface ModelInfo {
  * The Jev and Clef prices are the ones in docs/decisions.md. The OpenRouter
  * prices are the `pricing.prompt` values of
  * https://openrouter.ai/api/v1/models?output_modalities=decisions, read on
- * 2026-12-14, and for Jev 1.16 on 2026-12-16. That list has no entry for liquid/d1.2-ultra, so its price is
- * null. Clef 2 has no price here: docs/decisions.md has none for it, and
- * OpenRouter's price for it is not the Workers AI price.
+ * 2026-12-14, for Jev 1.16 and Drex Max on 2026-12-16, and for the models
+ * added after them on 2026-12-17. Clef 2 has no price here: docs/decisions.md
+ * has none for it, and OpenRouter's price for it is not the Workers AI price.
  */
 const MODELS: Readonly<Record<string, ModelInfo>> = {
   jev: { name: "Jev", vendor: "TypeSafe", via: "typesafe", pricePerMTok: 0.042, isDefault: true },
@@ -77,7 +77,6 @@ const MODELS: Readonly<Record<string, ModelInfo>> = {
     via: "openrouter",
     pricePerMTok: 0,
   },
-  "openrouter-liquid-d1.2-ultra": { name: "d1.2-ultra", vendor: "LiquidAI", via: "openrouter", pricePerMTok: null },
   "openrouter-microsoft-microsoft-decision-1.1": {
     name: "Microsoft-Decision-1.1",
     vendor: "Microsoft",
@@ -97,6 +96,29 @@ const MODELS: Readonly<Record<string, ModelInfo>> = {
     pricePerMTok: 0.09,
   },
   "openrouter-baseten-bison-1": { name: "Bison 1", vendor: "Baseten", via: "openrouter", pricePerMTok: 0.1 },
+  "openrouter-nace-ai-drex-max": { name: "Drex Max", vendor: "Nace.AI", via: "openrouter", pricePerMTok: 0.06 },
+  "openrouter-nace-ai-drex-max-v2": { name: "Drex Max v2", vendor: "Nace.AI", via: "openrouter", pricePerMTok: 0.06 },
+  "openrouter-google-gemini-decision-2": {
+    name: "Gemini Decision 2",
+    vendor: "Google",
+    via: "openrouter",
+    pricePerMTok: 0.1,
+  },
+  "openrouter-liquid-d1.3-ultra": { name: "d1.3-ultra", vendor: "LiquidAI", via: "openrouter", pricePerMTok: 0.042 },
+  "openrouter-liquid-d1.3": { name: "d1.3", vendor: "LiquidAI", via: "openrouter", pricePerMTok: 0.02 },
+  "openrouter-perplexity-guardian-1-decider": {
+    name: "Guardian 1 Decider",
+    vendor: "Perplexity",
+    via: "openrouter",
+    pricePerMTok: 0.02,
+  },
+  "openrouter-baseten-groundhog-1": { name: "Groundhog 1", vendor: "Baseten", via: "openrouter", pricePerMTok: 0.035 },
+  "openrouter-nvidia-nemotron-3.5-decision-8b": {
+    name: "Nemotron 3.5 Decision 8B",
+    vendor: "NVIDIA",
+    via: "openrouter",
+    pricePerMTok: 0.042,
+  },
 };
 
 /**
@@ -111,16 +133,22 @@ const FAILED: readonly {
   readonly reason: string;
 }[] = [
   {
-    label: "clef-flash",
-    id: "clef-flash",
-    name: "Clef Flash",
-    reason: "Workers AI's free daily allocation ran out before its run finished.",
+    label: "openrouter-liquid-d1.2-ultra",
+    id: "liquid/d1.2-ultra",
+    name: "d1.2-ultra",
+    reason: "OpenRouter no longer serves it, so it couldn't be rerun on the pages added since.",
   },
   {
-    label: "openrouter-nace-ai-drex-max",
-    id: "nace-ai/drex-max",
-    name: "Nace.AI Drex Max",
-    reason: "It takes at most 16 questions per request, and the OpenRouter provider sends up to 64.",
+    label: "openrouter-morph-prism",
+    id: "morph/prism",
+    name: "Prism",
+    reason: "It only answers whether a text was written by an AI model, and turns down every other question.",
+  },
+  {
+    label: "openrouter-levanto-sage2",
+    id: "levanto/sage2",
+    name: "Sage 2",
+    reason: "It refused the direction questions.",
   },
 ];
 

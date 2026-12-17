@@ -68,8 +68,9 @@
 
 <h1>Comparing decision models</h1>
 <p class="lede-docs">
-  Jev is the default. The extension can also use Cloudflare's Clef, and the library can use any of these models that's
-  on OpenRouter. I ran the eval behind these pages with {c.models.length} of them, most recently on {date}.
+  Jev is the default. The extension can also use Cloudflare's Clef, and both the extension and the library can use any
+  of these models that's on OpenRouter with your own key. I ran the eval behind these pages with {c.models.length} of them,
+  most recently on {date}.
 </p>
 <p>
   Each cell is the share of checks a model got right, with the count under it. The checks come from {c.corpus.pages}
@@ -204,6 +205,11 @@
   }
   .models thead th {
     padding-bottom: 10px;
+  }
+  /* Headers wrap to two lines, so the columns are only as wide as their numbers and the table fits a laptop screen. */
+  .models thead th.num {
+    white-space: normal;
+    min-width: 8ch;
   }
   .models :is(th, td):first-child {
     padding-right: 12px;
