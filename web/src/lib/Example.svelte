@@ -2,7 +2,8 @@
 <script lang="ts">
   import type { PaletteId } from "../../../src/core/palettes.ts";
   import type { ColumnEncoding, SkippedColumn } from "../../../src/core/types.ts";
-  import { columnSummary, groupSizes, type DemoSection } from "./demo.ts";
+  import { columnSummary, totalsNote } from "../../../src/core/explain.ts";
+  import { groupSizes, type DemoSection } from "./demo.ts";
   import { shade } from "./shade.ts";
 
   interface Props {
@@ -69,12 +70,9 @@
         </tfoot>
       </table>
     </div>
-    {#if j.aggregateRows.length > 0}
-      <p class="note">
-        Rows judged to be totals and kept out of the scale: {j.aggregateRows
-          .map((r) => `"${t.rows[r]?.[0] ?? r}"`)
-          .join(", ")}.
-      </p>
+    {@const note = totalsNote(j.aggregateRows.map((r) => t.rows[r]?.[0] ?? String(r)))}
+    {#if note !== null}
+      <p class="note">{note}</p>
     {/if}
   {/each}
 </article>

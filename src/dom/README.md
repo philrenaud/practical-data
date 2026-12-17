@@ -10,7 +10,7 @@ site (`web/src/lib/shade.ts`) both use it. The math is in `src/core`.
 | --- | --- |
 | `extract.ts` | `extractPage` and `extractTable` (DOM to `TableSnapshot`), `transposeExtracted` |
 | `paint.ts` | `paintTable` and `unpaint`. The header gradient bar and the hover card |
-| `controls.ts` | `attachControls` and `detachControls`: the bar with the Columns and Rows pair, the sort dropdown, Copy, Isolate scales, and Hide shading |
+| `controls.ts` | `attachControls` and `detachControls`: the bar with the Columns and Rows pair, the sort dropdown, Copy, Isolate scales, Why, and Hide shading. Why opens a panel with each column's judgment in words |
 | `color.ts` | `resolveColor`: any CSS color to sRGB and alpha |
 | `probe.ts` | A test-only bundle (`dist-probe/probe.js`) that exposes `extractPage` to Playwright |
 
@@ -81,6 +81,13 @@ render the README images.
   card, so `attachCard` opens the same card again and puts the focus back.
   The card stays open while the mouse crosses to it and while a thumb has
   the focus. The site passes no `onRange`, so its cards only describe.
+- **The Why panel is built only when it's opened.** The bar's Why chip
+  lists every column of the table with the judgment that painted it: the
+  kind, the direction and scale or the reason it was skipped, and the
+  column's gradient. The words come from `src/core/explain.ts`, the same
+  module the site's example footers use, so the two can't drift apart. The
+  panel is fixed in place beside the table when the window has room, and
+  under the bar when it doesn't, and it closes with the bar or on Escape.
 - **Overlays are isolated.** The hover card and the controls bar are in
   shadow roots. Their host `<span>` elements are appended to `<html>`, not
   `<body>`, and carry an important inline `all: initial`, so page rules that

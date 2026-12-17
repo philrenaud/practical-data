@@ -18,6 +18,7 @@ the judge combines answers, not what the model answers. The eval in
 | `flag.test.ts` | `src/api/flag.ts` | The /flag report shape, its refusals and body limit, and the issue that a report files. |
 | `flag-report.test.ts` | `src/ext/flag-report.ts` | The report that the "looks wrong" dialog previews: header and row caps, cell truncation, and the unticked URL. |
 | `judge.test.ts` | `src/decide/judge.ts` | Shared scales, declined columns, failed requests, ranks, brackets, and date columns, with a scripted model. |
+| `explain.test.ts` | `src/core/explain.ts` | The plain words for each column's judgment, a skip reason for every reason the judge gives, and the totals note. |
 | `legend.test.ts` | `src/core/legend.ts` | The legend's status line, extents, and facts. |
 | `model.test.ts` | `src/decide/model.ts` | Answer validation, and the quota errors and allowance headers of the hosted transport. |
 | `order.test.ts` | `src/core/order.ts` | Building an order from pairwise answers. |

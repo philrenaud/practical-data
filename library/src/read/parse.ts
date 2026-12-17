@@ -426,6 +426,41 @@ const TEXT_NOTE_RE = /^(.*\S)\s*\(\s*(\p{L}[\p{L}\s.,'’&/-]{0,39})\)$/u;
  */
 const PERCENT_NOTE_RE = /^([+\-−]?\d[\d,.]*\s?%)\s+(\p{L}[^%$€£¥()[\]]{0,39})$/u;
 
+/**
+ * A value followed by its margin of error, as in "1264 ±13" or "52.1% ± 1.4%"
+ * from a leaderboard. The margin is a bare number or carries the value's
+ * unit, so "1264 ±13 votes" and "$40 ±12%" stay text. A margin in
+ * parentheses ("1264 (±13)") is read as a change by CHANGE_RE.
+ */
+const MARGIN_RE = /^(.*\S)\s*(?:±|\+\/[-−])\s*(\d[\d,.]*\s?%?)$/;
+
+const parseMargin = (text: string, convention: NumberConvention): ParsedNumber | null => {
+  const m = MARGIN_RE.exec(text);
+  if (m?.[1] === undefined || m[2] === undefined) return null;
+  const value = parseSingle(m[1], convention);
+  const margin = parseSingle(m[2], convention);
+  if (value === null || margin === null || value.bound) return null;
+  if (margin.unit !== null && margin.unit !== value.unit) return null;
+  return value;
+};
+
+/**
+ * A price per a counted quantity, as in "$210.72 /1k imgs" or "$2.50/1M
+ * tokens". The value must carry a currency, so a fraction ("1/2") or a
+ * score ("3/4") stays text. The price is the cell's number, as it is for
+ * "$0.10 / MTok", where the quantity is written as a unit.
+ */
+const PER_COUNT_RE = /^(.*?\d)\s*\/\s*\d[\d,.]*\s?[kKmMbB]?(?:\s+\p{L}[\p{L}.]{0,14})?$/u;
+
+const parsePerCount = (text: string, convention: NumberConvention): ParsedNumber | null => {
+  const m = PER_COUNT_RE.exec(text);
+  if (m?.[1] === undefined) return null;
+  const price = parseSingle(m[1], convention);
+  if (price === null || price.bound || price.unit === null) return null;
+  if (!(CURRENCY.includes(price.unit) || price.unit.endsWith("$"))) return null;
+  return price;
+};
+
 /** Parses one cell. Returns null for missing, non-numeric, or ambiguous text. */
 export const parseNumber = (raw: string, convention: NumberConvention = "dot-decimal"): ParsedNumber | null => {
   const text = stripNoise(raw);
@@ -446,7 +481,9 @@ export const parseNumber = (raw: string, convention: NumberConvention = "dot-dec
     parseRange(text, convention) ??
     parseConversion(text, convention) ??
     parseCountShare(text, convention) ??
-    parseAlternative(text, convention);
+    parseAlternative(text, convention) ??
+    parseMargin(text, convention) ??
+    parsePerCount(text, convention);
   if (parsed !== null) return parsed;
   // A percentage with a bare note in words: the percentage is the cell's number.
   const percentNote = PERCENT_NOTE_RE.exec(text);
