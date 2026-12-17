@@ -5,7 +5,8 @@ import {
   byFewestMisses,
   directionsTable,
   missCount,
-  missesTable,
+  checksTable,
+  percentText,
   scoreRun,
   type ModelRow,
 } from "../scripts/lib/compare.ts";
@@ -179,30 +180,37 @@ const rows = [
   row("Unpriced", null, 900_000, 9, { neutral: 0, opposite: 0, unexpected: 0 }),
 ];
 
-test("the misses table has one row of display text per model: misses by kind, their sum, the price, and the run's cost", () => {
-  assert.deepEqual(missesTable(rows), {
-    id: "misses",
-    title: "Checks missed by each decision model",
+test("the checks table has one row of display text per model: checks passed by kind, their sum, and the price", () => {
+  assert.deepEqual(checksTable(rows), {
+    id: "checks",
+    title: "Checks each decision model got right",
     headers: [
       "Model",
-      "Shade",
+      "Shade or skip",
       "Direction",
-      "Log",
-      "Labels",
+      "Log or linear",
+      "Label order",
       "Totals",
-      "Shared",
-      "Rows",
-      "Missed",
+      "Shared scales",
+      "Rows or columns",
+      "All checks",
       "Price",
-      "This run",
     ],
     rows: [
-      ["Sprocket", "0", "0", "0", "0", "0", "1", "0", "1", "$0.042", "$0.05"],
-      ["Flywheel", "2", "3", "0", "0", "0", "1", "0", "6", "$0.09", "$0.27"],
-      ["Gratis", "1", "1", "0", "0", "0", "1", "0", "3", "$0", "$0.00"],
-      ["Unpriced", "1", "0", "0", "0", "0", "1", "0", "2", "", ""],
+      ["Sprocket", "100%", "100%", "100%", "100%", "100%", "0.0%", "100%", "96.8%", "$0.042"],
+      ["Flywheel", "80.0%", "70.0%", "100%", "100%", "100%", "0.0%", "100%", "80.6%", "$0.09"],
+      ["Gratis", "90.0%", "90.0%", "100%", "100%", "100%", "0.0%", "100%", "90.3%", "$0"],
+      ["Unpriced", "90.0%", "100%", "100%", "100%", "100%", "0.0%", "100%", "93.5%", ""],
     ],
   });
+});
+
+test("a share is never rounded up to 100%", () => {
+  assert.equal(percentText(999, 1000), "99.9%");
+  assert.equal(percentText(9999, 10000), "99.9%");
+  assert.equal(percentText(575, 581), "99.0%");
+  assert.equal(percentText(11, 11), "100%");
+  assert.equal(percentText(0, 0), "");
 });
 
 test("the directions table has a row for every model", () => {

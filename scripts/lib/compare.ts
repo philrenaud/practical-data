@@ -73,13 +73,13 @@ export interface JudgedTable extends DisplayTable {
 
 /** The check kinds in column order, each with its header in the misses table. */
 export const KIND_COLUMNS: readonly { readonly kind: CheckKind; readonly header: string }[] = [
-  { kind: "detect", header: "Shade" },
+  { kind: "detect", header: "Shade or skip" },
   { kind: "polarity", header: "Direction" },
-  { kind: "transform", header: "Log" },
-  { kind: "order", header: "Labels" },
+  { kind: "transform", header: "Log or linear" },
+  { kind: "order", header: "Label order" },
   { kind: "aggregates", header: "Totals" },
-  { kind: "shared", header: "Shared" },
-  { kind: "orientation", header: "Rows" },
+  { kind: "shared", header: "Shared scales" },
+  { kind: "orientation", header: "Rows or columns" },
 ];
 
 const emptyKinds = (): Record<CheckKind, { ok: number; total: number }> => ({
@@ -153,26 +153,29 @@ export const byFewestMisses = (a: RunScore, b: RunScore): number =>
 const priceText = (price: number | null): string =>
   price === null ? "" : price === 0 ? "$0" : `$${price.toFixed(3).replace(/(\.\d\d)0$/, "$1")}`;
 
-/** Returns the cost of a run's input tokens at the model's price, or an empty string with no price. */
-const costText = (m: ModelRow): string =>
-  m.pricePerMTok === null ? "" : `$${((m.inputTokens * m.pricePerMTok) / 1e6).toFixed(2)}`;
+/**
+ * Returns `ok` as a share of `total` to one decimal place, or "100%" when
+ * every check passed, so that "99.0%" isn't rounded up to look perfect. A share
+ * and not a count, because models face different totals and a column is
+ * shaded by its values.
+ */
+export const percentText = (ok: number, total: number): string =>
+  total === 0 ? "" : ok === total ? "100%" : `${Math.min((ok / total) * 100, 99.9).toFixed(1)}%`;
 
 /**
- * Returns the main table: for each model, the checks that it missed of each
- * kind, their sum, its price, and the cost of its run. A cell holds a count
- * and not "578/580", because the judge reads such a fraction as a record and
- * leaves the column plain.
+ * Returns the main table: for each model, the share of checks that it passed
+ * of each kind, over all kinds, and its price. The site shows the counts
+ * under each share.
  */
-export const missesTable = (models: readonly ModelRow[]): DisplayTable => ({
-  id: "misses",
-  title: "Checks missed by each decision model",
-  headers: ["Model", ...KIND_COLUMNS.map((k) => k.header), "Missed", "Price", "This run"],
+export const checksTable = (models: readonly ModelRow[]): DisplayTable => ({
+  id: "checks",
+  title: "Checks each decision model got right",
+  headers: ["Model", ...KIND_COLUMNS.map((k) => k.header), "All checks", "Price"],
   rows: models.map((m) => [
     m.name,
-    ...KIND_COLUMNS.map((k) => String(m.kinds[k.kind].total - m.kinds[k.kind].ok)),
-    String(missCount(m)),
+    ...KIND_COLUMNS.map((k) => percentText(m.kinds[k.kind].ok, m.kinds[k.kind].total)),
+    percentText(checkCount(m) - missCount(m), checkCount(m)),
     priceText(m.pricePerMTok),
-    costText(m),
   ]),
 });
 
