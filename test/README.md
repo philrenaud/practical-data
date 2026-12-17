@@ -13,6 +13,7 @@ the judge combines answers, not what the model answers. The eval in
 | --- | --- | --- |
 | `allow.test.ts` | `src/api/allow.ts` | The free endpoint's question allowlist and body reader. One test replays every recorded request for the fixture snapshots and checks that the allowlist accepts each one, so a changed question fails here before it fails in production. |
 | `allowance.test.ts` | `src/ext/allowance.ts` | The free allowance shown in the popup: merging reported counts, the reset time, and the messages. |
+| `compare.test.ts` | `scripts/lib/compare.ts` | The model comparison's tally by check kind, its three kinds of polarity miss, its sort order, and the text of its two tables. |
 | `concurrency.test.ts` | `src/decide/concurrency.ts` | Result order, the concurrency limit, and the abort on the first failure. |
 | `flag.test.ts` | `src/api/flag.ts` | The /flag report shape, its refusals and body limit, and the issue that a report files. |
 | `flag-report.test.ts` | `src/ext/flag-report.ts` | The report that the "looks wrong" dialog previews: header and row caps, cell truncation, and the unticked URL. |
