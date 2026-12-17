@@ -39,7 +39,8 @@ Most scripts run offline. A script that calls the decision model needs
 | `lib/score.ts` | none | The scoring that the eval and the tests site share. | None |
 | `lib/compare.ts` | none | The tallies and the sort order of the model comparison, and the text of its two tables. | None |
 | `lib/cache.ts` | none | Reads and writes `fixtures/recordings/`. | None |
-| `probes/*.ts` | none | One-off experiments that compared question designs. `docs/decisions.md` records the results. | Key. Probes always call the model. |
+| `probes/run.ts` | `probes` | Runs the question-design probes in `probes/` and writes `docs/probes/<date>.md`. `--source original` asks only the October 2026 hand-picked columns, `--source corpus` only the labelled corpus, and `--others <n>` caps the non-ordinal corpus columns (20 by default). `--dry-run` counts the requests and calls nothing. Not part of `check` or CI. `docs/decisions.md` cites the results. | Key. Answers are cached for the day in `artifacts/probes/<date>/`, not in `fixtures/recordings/`. |
+| `probes/explain.ts` | none | Prints the raw answers behind one label column's judgment. | Key. It always calls the model. |
 
 `npm run check` runs every offline gate in order: `format:check`,
 `typecheck`, `test`, `build`, `eval -- --offline --strict`, and
