@@ -2,12 +2,12 @@
   import { shade } from "#lib/shade.ts";
   import { KINDS } from "#lib/tests/kinds.ts";
   import { DEFAULT_PALETTE } from "../../../../../src/core/palettes.ts";
-  import { KIND_COLUMNS, type JudgedTable, type ModelRow } from "../../../../../scripts/lib/compare.ts";
+  import { checkCount, KIND_COLUMNS, type JudgedTable, type ModelRow } from "../../../../../scripts/lib/compare.ts";
 
   const { data } = $props();
   const c = $derived(data.comparison);
   const table = (id: string): JudgedTable => c.tables.find((t) => t.id === id)!;
-  const misses = $derived(table("misses"));
+  const checks = $derived(table("checks"));
   const directions = $derived(table("directions"));
 
   /** The number of columns in each shared-scale group, which the painter needs. */
@@ -23,20 +23,21 @@
     "workers-ai": "Workers AI",
     openrouter: "OpenRouter",
   };
-  /** The check page behind a header of the misses table, or undefined for the other columns. */
+  /** The check page behind a header of the checks table, or undefined for the other columns. */
   const kindOf = (header: string) => {
     const kind = KIND_COLUMNS.find((k) => k.header === header)?.kind;
     return KINDS.find((k) => k.kind === kind);
   };
   const HINTS: Readonly<Record<string, string>> = {
-    Missed: "Checks missed, over every kind",
+    "All checks": "Checks passed, over every kind",
     Price: "US dollars per million input tokens",
-    "This run": "The input tokens of this run at that price",
   };
-  /** The number of checks a model faced in a kind column, or undefined for the other columns. */
+  /** The number of checks a model faced in a kind column or in all of them, or undefined for the other columns. */
   const faced = (m: ModelRow | undefined, col: number): number | undefined => {
+    if (m === undefined) return undefined;
+    if (checks.headers[col] === "All checks") return checkCount(m);
     const k = KIND_COLUMNS[col - 1];
-    return m === undefined || k === undefined ? undefined : m.kinds[k.kind].total;
+    return k === undefined ? undefined : m.kinds[k.kind].total;
   };
 
   const date = $derived(
@@ -65,8 +66,9 @@
   on OpenRouter. I ran the eval behind these pages with {c.models.length} of them, most recently on {date}.
 </p>
 <p>
-  Each cell is how many checks a model missed, out of how many it faced, across {c.corpus.pages} pages of the eval. That includes
-  the synthetic pages this site doesn't show. The models are sorted by how many they missed in total.
+  Each cell is how many checks a model got right, out of how many it faced, across {c.corpus.pages} pages of the eval. That
+  includes the synthetic pages this site doesn't show. The models are sorted by how many checks they got wrong, so a model
+  that faced fewer checks doesn't move up for it.
 </p>
 <p>
   This is a small eval about one job, which is shading tables. For a much broader benchmark of these models and many
@@ -76,18 +78,18 @@
 <!--
   The cells hold only the text in fixtures/model-comparison.json, which is the
   text that was judged. The "default" tag, the model id, "not listed" and the
-  "of 580" after each count are CSS generated content, so the extractor does
-  not read them. "2 of 580" in a cell's text would be read as a label.
+  "of 581" after each count are CSS generated content, so the extractor does
+  not read them. "579 of 581" in a cell's text would be read as a label.
 -->
 <div class="scroll-x">
   <table
     class="list models"
-    aria-label={misses.title}
-    use:shade={{ id: misses.id, judgment: misses.judgment, palette: DEFAULT_PALETTE, groupSizes }}
+    aria-label={checks.title}
+    use:shade={{ id: checks.id, judgment: checks.judgment, palette: DEFAULT_PALETTE, groupSizes }}
   >
     <thead>
       <tr>
-        {#each misses.headers as h, i (i)}
+        {#each checks.headers as h, i (i)}
           {@const k = kindOf(h)}
           <th scope="col" class:num={i > 0} title={HINTS[h]}
             >{#if k}<a href="/tests/checks/{k.slug}" title={k.title}>{h}</a>{:else}{h}{/if}</th
@@ -96,7 +98,7 @@
       </tr>
     </thead>
     <tbody>
-      {#each misses.rows as r, ri (ri)}
+      {#each checks.rows as r, ri (ri)}
         {@const m = c.models[ri]}
         <tr>
           {#each r as cell, ci (ci)}
@@ -107,8 +109,8 @@
             {:else}
               <td
                 class="num"
-                class:total={misses.headers[ci] === "Missed"}
-                class:none={cell === "" && misses.headers[ci] === "Price"}
+                class:total={checks.headers[ci] === "All checks"}
+                class:none={cell === "" && checks.headers[ci] === "Price"}
                 data-of={faced(m, ci)}>{cell}</td
               >
             {/if}
@@ -169,8 +171,8 @@
     </li>
   {/each}
   <li>
-    The prices are per million input tokens. The models don't count tokens the same way, so the last column is what this
-    run's input adds up to at each price.
+    The prices are per million input tokens. The models don't all count tokens the same way, so two models with the same
+    price can cost different amounts for the same table.
   </li>
 </ul>
 

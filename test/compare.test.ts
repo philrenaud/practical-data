@@ -5,7 +5,7 @@ import {
   byFewestMisses,
   directionsTable,
   missCount,
-  missesTable,
+  checksTable,
   scoreRun,
   type ModelRow,
 } from "../scripts/lib/compare.ts";
@@ -179,28 +179,27 @@ const rows = [
   row("Unpriced", null, 900_000, 9, { neutral: 0, opposite: 0, unexpected: 0 }),
 ];
 
-test("the misses table has one row of display text per model: misses by kind, their sum, the price, and the run's cost", () => {
-  assert.deepEqual(missesTable(rows), {
-    id: "misses",
-    title: "Checks missed by each decision model",
+test("the checks table has one row of display text per model: checks passed by kind, their sum, and the price", () => {
+  assert.deepEqual(checksTable(rows), {
+    id: "checks",
+    title: "Checks each decision model got right",
     headers: [
       "Model",
-      "Shade",
+      "Shade or skip",
       "Direction",
-      "Log",
-      "Labels",
+      "Log or linear",
+      "Label order",
       "Totals",
-      "Shared",
-      "Rows",
-      "Missed",
+      "Shared scales",
+      "Rows or columns",
+      "All checks",
       "Price",
-      "This run",
     ],
     rows: [
-      ["Sprocket", "0", "0", "0", "0", "0", "1", "0", "1", "$0.042", "$0.05"],
-      ["Flywheel", "2", "3", "0", "0", "0", "1", "0", "6", "$0.09", "$0.27"],
-      ["Gratis", "1", "1", "0", "0", "0", "1", "0", "3", "$0", "$0.00"],
-      ["Unpriced", "1", "0", "0", "0", "0", "1", "0", "2", "", ""],
+      ["Sprocket", "10", "10", "3", "2", "1", "0", "4", "30", "$0.042"],
+      ["Flywheel", "8", "7", "3", "2", "1", "0", "4", "25", "$0.09"],
+      ["Gratis", "9", "9", "3", "2", "1", "0", "4", "28", "$0"],
+      ["Unpriced", "9", "10", "3", "2", "1", "0", "4", "29", ""],
     ],
   });
 });

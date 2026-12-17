@@ -22,7 +22,7 @@ import {
   byFewestMisses,
   checkCount,
   directionsTable,
-  missesTable,
+  checksTable,
   scoreRun,
   type Comparison,
   type DisplayTable,
@@ -215,7 +215,7 @@ const judgeTables = async (tables: readonly DisplayTable[]): Promise<JudgedTable
   });
 };
 
-const tables = await judgeTables([missesTable(models), directionsTable(models)]);
+const tables = await judgeTables([checksTable(models), directionsTable(models)]);
 
 const day = new Date(newest);
 const pad = (n: number) => String(n).padStart(2, "0");
