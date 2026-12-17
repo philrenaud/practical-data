@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_SETTINGS,
+  isListedOpenRouterModel,
   isPrivateHost,
+  OPENROUTER_MODELS,
   loadSettings,
   pageRangesKey,
   providerConfig,
@@ -190,4 +192,15 @@ test("the other providers' configs are unchanged by the OpenRouter fields", () =
     apiKey: "ts_k",
   });
   assert.deepEqual(providerConfig({ ...OPENROUTER, provider: "hosted" }, "i"), { provider: "hosted", installId: "i" });
+});
+
+test("the OpenRouter model list includes the default and has no duplicate ids", () => {
+  const ids = OPENROUTER_MODELS.map((m) => m.id);
+  assert.ok(isListedOpenRouterModel(DEFAULT_SETTINGS.openrouterModel));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("a model id typed by hand is not a listed OpenRouter model", () => {
+  assert.equal(isListedOpenRouterModel("nace-ai/drex-max"), false);
+  assert.equal(isListedOpenRouterModel(""), false);
 });

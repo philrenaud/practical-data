@@ -11,7 +11,9 @@ import {
   DEFAULT_OPENROUTER_MODEL,
   DEFAULT_SETTINGS,
   getInstallId,
+  isListedOpenRouterModel,
   loadSettings,
+  OPENROUTER_MODELS,
   OPENROUTER_ORIGIN,
   providerConfig,
   saveSettings,
@@ -116,6 +118,20 @@ const setStatus = (text: string, error = false) => {
   statusEl.classList.toggle("error", error);
 };
 
+/** The model list's last option, which shows the fields for an id typed by hand. */
+const OTHER_MODEL = "other";
+
+const modelChoice = () => field<HTMLSelectElement>("openrouterChoice");
+const choosingOtherModel = () => modelChoice().value === OTHER_MODEL;
+
+/** Fills the model list from `OPENROUTER_MODELS`, with "Another model" last. */
+const renderModelChoices = () => {
+  modelChoice().replaceChildren(
+    ...OPENROUTER_MODELS.map((m) => new Option(m.label, m.id)),
+    new Option("Another model…", OTHER_MODEL),
+  );
+};
+
 const PROVIDER_NAMES: Readonly<Record<Settings["provider"], string>> = {
   hosted: "Free",
   jev: "Jev",
@@ -155,8 +171,10 @@ const read = (base: Settings): Settings => ({
   cloudflareApiToken: field("cloudflareApiToken").value.trim(),
   clefModel: field("clefModel").value === "clef-flash" ? "clef-flash" : "clef",
   openrouterApiKey: field("openrouterApiKey").value.trim(),
-  openrouterModel: field("openrouterModel").value.trim() || DEFAULT_OPENROUTER_MODEL,
-  openrouterMaxQuestions: maxQuestionsField() ?? null,
+  openrouterModel: choosingOtherModel()
+    ? field("openrouterModel").value.trim() || DEFAULT_OPENROUTER_MODEL
+    : modelChoice().value,
+  openrouterMaxQuestions: choosingOtherModel() ? (maxQuestionsField() ?? null) : null,
   mode: radio("mode") === "chosen" ? "chosen" : "everywhere",
 });
 
@@ -169,6 +187,7 @@ const write = (s: Settings) => {
   field("cloudflareApiToken").value = s.cloudflareApiToken;
   field("clefModel").value = s.clefModel;
   field("openrouterApiKey").value = s.openrouterApiKey;
+  modelChoice().value = isListedOpenRouterModel(s.openrouterModel) ? s.openrouterModel : OTHER_MODEL;
   field("openrouterModel").value = s.openrouterModel;
   field("openrouterMaxQuestions").value = s.openrouterMaxQuestions === null ? "" : String(s.openrouterMaxQuestions);
   syncProvider();
@@ -181,6 +200,7 @@ const syncProvider = () => {
     el.hidden = el.dataset["for"] !== provider;
   });
   form.querySelector<HTMLElement>("#key-note")!.hidden = provider === "hosted";
+  form.querySelector<HTMLElement>("#openrouter-other")!.hidden = !choosingOtherModel();
 };
 
 const currentPalette = (): Palette => {
@@ -324,13 +344,17 @@ const test = async (access: Promise<boolean>) => {
   document.querySelector("#preview-note")!.textContent = "Preview shows the model's live judgment.";
 };
 
+// The id field follows the list, so "Another model" opens with the last model picked.
+modelChoice().addEventListener("change", () => {
+  if (!choosingOtherModel()) field("openrouterModel").value = modelChoice().value;
+});
 form.addEventListener("change", async () => {
   syncProvider();
   renderPreview();
   renderHosts(read(await loadSettings()));
 });
 document.querySelector("#save")!.addEventListener("click", async () => {
-  if (radio("provider") === "openrouter" && maxQuestionsField() === undefined) {
+  if (radio("provider") === "openrouter" && choosingOtherModel() && maxQuestionsField() === undefined) {
     setStatus(QUESTIONS_INVALID, true);
     return;
   }
@@ -350,7 +374,7 @@ document.querySelector("#save")!.addEventListener("click", async () => {
   );
 });
 document.querySelector("#test")!.addEventListener("click", () => {
-  if (radio("provider") === "openrouter" && maxQuestionsField() === undefined) {
+  if (radio("provider") === "openrouter" && choosingOtherModel() && maxQuestionsField() === undefined) {
     setStatus(QUESTIONS_INVALID, true);
     return;
   }
@@ -397,5 +421,6 @@ if (PD_FLAGS_REPO !== null) {
 if (location.hash === "#welcome") document.getElementById("welcome")?.removeAttribute("hidden");
 
 renderPalettes();
+renderModelChoices();
 write(await loadSettings().catch(() => DEFAULT_SETTINGS));
 renderPreview();

@@ -37,6 +37,34 @@ export interface Settings {
 /** The OpenRouter model a new user starts with. It scored best after Jev on this project's eval. */
 export const DEFAULT_OPENROUTER_MODEL = "google/gemini-decision-1";
 
+/** A decision model offered in the options page's OpenRouter model list. */
+export interface OpenRouterModel {
+  /** The OpenRouter model id. */
+  readonly id: string;
+  /** The model's name and vendor, as the list shows them. */
+  readonly label: string;
+}
+
+/**
+ * The OpenRouter decision models that finished this project's eval, best
+ * score first. Each takes 64 questions per request. Any other id can be
+ * entered by hand.
+ */
+export const OPENROUTER_MODELS: readonly OpenRouterModel[] = [
+  { id: "typesafe/jev-1.14", label: "Jev 1.14 (TypeSafe)" },
+  { id: "google/gemini-decision-1", label: "Gemini Decision 1 (Google)" },
+  { id: "typesafe/jev-1.16", label: "Jev 1.16 (TypeSafe)" },
+  { id: "perplexity/pplx-decider-v1.2", label: "Decider V1.2 (Perplexity)" },
+  { id: "perplexity/pplx-decider-v1.3:free", label: "Decider V1.3 (Perplexity, free)" },
+  { id: "baseten/bison-1", label: "Bison 1 (Baseten)" },
+  { id: "microsoft/microsoft-decision-1.1", label: "Microsoft Decision 1.1 (Microsoft)" },
+  { id: "heygen/heygen-decision-1-turbo", label: "HeyGen Decision 1 Turbo (HeyGen)" },
+  { id: "openai/gpt-6-luna-decisions", label: "GPT-6 Luna Decisions (OpenAI)" },
+];
+
+/** Returns true when the id is in `OPENROUTER_MODELS`. */
+export const isListedOpenRouterModel = (id: string): boolean => OPENROUTER_MODELS.some((m) => m.id === id);
+
 /** The origin the OpenRouter provider calls. It is an optional host permission, granted when the user picks it. */
 export const OPENROUTER_ORIGIN = "https://openrouter.ai/*";
 

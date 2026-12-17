@@ -95,9 +95,13 @@
               placeholder="sk-or-…"
             />
           </label>
-          <div class="field-row">
+          <label class="field">
+            <span>Model</span>
+            <select name="openrouterChoice" id="openrouter-choice"></select>
+          </label>
+          <div class="field-row" id="openrouter-other" hidden>
             <label class="field">
-              <span>Model</span>
+              <span>Model id</span>
               <input
                 type="text"
                 name="openrouterModel"
@@ -119,9 +123,12 @@
             </label>
           </div>
           <p class="explain">
-            Use any decision model's id from OpenRouter. The thresholds were tuned on Jev, so other models may shade a
-            little differently. Leave the question count empty unless the model turns down 64 at a time; Drex Max takes
-            16. When you save, Chrome asks to let the extension reach <b>openrouter.ai</b>.
+            The list has the decision models I've tested, in the order they scored on
+            <a href="https://practicaldata.dev/tests/models" target="_blank" rel="noopener">my tests</a>. To use one
+            that isn't there, choose <b>Another model</b>, paste its id from
+            <a href="https://openrouter.ai/models" target="_blank" rel="noopener">OpenRouter's model list</a>, and leave
+            the question count empty unless the model turns down 64 at a time. When you save, Chrome asks to let the
+            extension reach <b>openrouter.ai</b>.
           </p>
         </div>
         <p class="note" id="key-note">

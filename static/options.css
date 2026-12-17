@@ -203,6 +203,9 @@ h2 {
   grid-template-columns: 1fr 11rem;
   gap: 12px;
 }
+.field-row[hidden] {
+  display: none;
+}
 @media (max-width: 480px) {
   .field-row {
     grid-template-columns: 1fr;
@@ -213,6 +216,10 @@ h2 {
   max-width: 60ch;
   font-size: 14px;
   line-height: 1.5;
+}
+.explain a {
+  color: var(--accent);
+  text-underline-offset: 2px;
 }
 .field {
   display: grid;
