@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "corpus": {
-  "pages": 60,
-  "checks": 950
+  "pages": 66,
+  "checks": 1033
  },
  "models": [
   {
@@ -14,32 +14,32 @@
    "isDefault": true,
    "kinds": {
     "detect": {
-     "ok": 579,
-     "total": 581
+     "ok": 622,
+     "total": 625
     },
     "polarity": {
-     "ok": 289,
-     "total": 289
+     "ok": 322,
+     "total": 322
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 15,
-     "total": 16
+     "ok": 16,
+     "total": 17
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 19,
+     "total": 19
     },
     "shared": {
      "ok": 10,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
@@ -47,8 +47,8 @@
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 478,
-   "inputTokens": 1091445,
+   "requests": 507,
+   "inputTokens": 1158636,
    "failedTables": 0
   },
   {
@@ -60,32 +60,32 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 577,
-     "total": 581
+     "ok": 622,
+     "total": 625
     },
     "polarity": {
-     "ok": 289,
-     "total": 289
+     "ok": 322,
+     "total": 322
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 15,
-     "total": 16
+     "ok": 16,
+     "total": 17
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 19,
+     "total": 19
     },
     "shared": {
      "ok": 10,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
@@ -93,8 +93,8 @@
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 481,
-   "inputTokens": 1110033,
+   "requests": 507,
+   "inputTokens": 1166120,
    "failedTables": 0
   },
   {
@@ -106,133 +106,87 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 574,
-     "total": 581
+     "ok": 618,
+     "total": 625
     },
     "polarity": {
-     "ok": 289,
-     "total": 289
+     "ok": 321,
+     "total": 322
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 11,
-     "total": 11
-    },
-    "aggregates": {
-     "ok": 16,
-     "total": 16
-    },
-    "shared": {
-     "ok": 11,
-     "total": 11
-    },
-    "orientation": {
-     "ok": 10,
-     "total": 10
-    }
-   },
-   "polarityMisses": {
-    "neutral": 0,
-    "opposite": 0,
-    "unexpected": 0
-   },
-   "requests": 471,
-   "inputTokens": 885340,
-   "failedTables": 0
-  },
-  {
-   "id": "liquid/d1.2-ultra",
-   "name": "d1.2-ultra",
-   "vendor": "LiquidAI",
-   "via": "openrouter",
-   "pricePerMTok": null,
-   "isDefault": false,
-   "kinds": {
-    "detect": {
-     "ok": 575,
-     "total": 581
-    },
-    "polarity": {
-     "ok": 286,
-     "total": 289
-    },
-    "transform": {
-     "ok": 27,
-     "total": 27
-    },
-    "order": {
-     "ok": 11,
+     "ok": 12,
      "total": 12
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 18,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
-    "neutral": 3,
+    "neutral": 1,
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 468,
-   "inputTokens": 808933,
+   "requests": 497,
+   "inputTokens": 933098,
    "failedTables": 0
   },
   {
-   "id": "typesafe/jev-1.16",
-   "name": "Jev 1.16",
-   "vendor": "TypeSafe",
+   "id": "nace-ai/drex-max",
+   "name": "Drex Max",
+   "vendor": "Nace.AI",
    "via": "openrouter",
-   "pricePerMTok": 0.021,
+   "pricePerMTok": 0.06,
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 571,
-     "total": 581
+     "ok": 619,
+     "total": 625
     },
     "polarity": {
-     "ok": 289,
-     "total": 289
+     "ok": 318,
+     "total": 322
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 11,
-     "total": 12
+     "ok": 12,
+     "total": 13
     },
     "aggregates": {
-     "ok": 15,
-     "total": 16
+     "ok": 19,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
-    "neutral": 0,
+    "neutral": 4,
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 479,
-   "inputTokens": 1110892,
+   "requests": 495,
+   "inputTokens": 1173568,
    "failedTables": 0
   },
   {
@@ -244,32 +198,32 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 573,
-     "total": 581
+     "ok": 618,
+     "total": 625
     },
     "polarity": {
-     "ok": 284,
-     "total": 289
+     "ok": 317,
+     "total": 322
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 11,
-     "total": 11
+     "ok": 12,
+     "total": 12
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 19,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
@@ -277,8 +231,54 @@
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 471,
-   "inputTokens": 867553,
+   "requests": 497,
+   "inputTokens": 912021,
+   "failedTables": 0
+  },
+  {
+   "id": "typesafe/jev-1.16",
+   "name": "Jev 1.16",
+   "vendor": "TypeSafe",
+   "via": "openrouter",
+   "pricePerMTok": 0.021,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 615,
+     "total": 625
+    },
+    "polarity": {
+     "ok": 322,
+     "total": 322
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 12,
+     "total": 13
+    },
+    "aggregates": {
+     "ok": 18,
+     "total": 19
+    },
+    "shared": {
+     "ok": 11,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 12,
+     "total": 12
+    }
+   },
+   "polarityMisses": {
+    "neutral": 0,
+    "opposite": 0,
+    "unexpected": 0
+   },
+   "requests": 508,
+   "inputTokens": 1178076,
    "failedTables": 0
   },
   {
@@ -290,32 +290,32 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 572,
-     "total": 581
+     "ok": 617,
+     "total": 625
     },
     "polarity": {
-     "ok": 286,
-     "total": 289
+     "ok": 319,
+     "total": 322
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 11,
-     "total": 12
+     "ok": 12,
+     "total": 13
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 18,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
@@ -323,8 +323,8 @@
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 473,
-   "inputTokens": 849245,
+   "requests": 499,
+   "inputTokens": 892712,
    "failedTables": 0
   },
   {
@@ -336,41 +336,41 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 571,
-     "total": 581
+     "ok": 616,
+     "total": 625
     },
     "polarity": {
-     "ok": 285,
-     "total": 288
+     "ok": 316,
+     "total": 321
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 10,
-     "total": 11
+     "ok": 11,
+     "total": 12
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 19,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
-    "neutral": 3,
+    "neutral": 5,
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 473,
-   "inputTokens": 972428,
+   "requests": 499,
+   "inputTokens": 1022216,
    "failedTables": 0
   },
   {
@@ -382,41 +382,41 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 571,
-     "total": 581
+     "ok": 616,
+     "total": 625
     },
     "polarity": {
-     "ok": 286,
-     "total": 289
+     "ok": 318,
+     "total": 322
     },
     "transform": {
      "ok": 26,
      "total": 27
     },
     "order": {
-     "ok": 11,
-     "total": 11
+     "ok": 12,
+     "total": 12
     },
     "aggregates": {
-     "ok": 15,
-     "total": 16
+     "ok": 18,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
-    "neutral": 2,
+    "neutral": 3,
     "opposite": 0,
     "unexpected": 1
    },
-   "requests": 484,
-   "inputTokens": 876330,
+   "requests": 510,
+   "inputTokens": 920077,
    "failedTables": 0
   },
   {
@@ -428,41 +428,87 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 567,
-     "total": 581
+     "ok": 612,
+     "total": 625
     },
     "polarity": {
-     "ok": 282,
-     "total": 284
+     "ok": 314,
+     "total": 317
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 11,
-     "total": 12
+     "ok": 12,
+     "total": 13
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 18,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
     "neutral": 0,
-    "opposite": 2,
+    "opposite": 3,
     "unexpected": 0
    },
-   "requests": 480,
-   "inputTokens": 3361595,
+   "requests": 506,
+   "inputTokens": 3524730,
+   "failedTables": 0
+  },
+  {
+   "id": "clef-flash",
+   "name": "Clef Flash",
+   "vendor": "Cloudflare",
+   "via": "workers-ai",
+   "pricePerMTok": 0.038,
+   "isDefault": false,
+   "kinds": {
+    "detect": {
+     "ok": 609,
+     "total": 625
+    },
+    "polarity": {
+     "ok": 300,
+     "total": 314
+    },
+    "transform": {
+     "ok": 27,
+     "total": 27
+    },
+    "order": {
+     "ok": 12,
+     "total": 12
+    },
+    "aggregates": {
+     "ok": 17,
+     "total": 19
+    },
+    "shared": {
+     "ok": 10,
+     "total": 11
+    },
+    "orientation": {
+     "ok": 10,
+     "total": 12
+    }
+   },
+   "polarityMisses": {
+    "neutral": 4,
+    "opposite": 10,
+    "unexpected": 0
+   },
+   "requests": 499,
+   "inputTokens": 1117231,
    "failedTables": 0
   },
   {
@@ -474,41 +520,41 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 564,
-     "total": 581
+     "ok": 608,
+     "total": 625
     },
     "polarity": {
-     "ok": 267,
-     "total": 283
+     "ok": 298,
+     "total": 315
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 11,
-     "total": 11
+     "ok": 12,
+     "total": 12
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 18,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
-    "neutral": 5,
+    "neutral": 6,
     "opposite": 11,
     "unexpected": 0
    },
-   "requests": 477,
-   "inputTokens": 1080518,
+   "requests": 503,
+   "inputTokens": 1137753,
    "failedTables": 0
   },
   {
@@ -520,42 +566,42 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 552,
-     "total": 581
+     "ok": 599,
+     "total": 625
     },
     "polarity": {
-     "ok": 259,
-     "total": 267
+     "ok": 294,
+     "total": 303
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 10,
-     "total": 11
+     "ok": 11,
+     "total": 12
     },
     "aggregates": {
-     "ok": 15,
-     "total": 16
+     "ok": 18,
+     "total": 19
     },
     "shared": {
      "ok": 8,
      "total": 11
     },
     "orientation": {
-     "ok": 9,
-     "total": 10
+     "ok": 11,
+     "total": 12
     }
    },
    "polarityMisses": {
-    "neutral": 8,
+    "neutral": 9,
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 485,
-   "inputTokens": 1139174,
-   "failedTables": 3
+   "requests": 514,
+   "inputTokens": 1214512,
+   "failedTables": 2
   },
   {
    "id": "clef",
@@ -566,41 +612,41 @@
    "isDefault": false,
    "kinds": {
     "detect": {
-     "ok": 575,
-     "total": 581
+     "ok": 620,
+     "total": 625
     },
     "polarity": {
-     "ok": 252,
-     "total": 289
+     "ok": 282,
+     "total": 322
     },
     "transform": {
      "ok": 27,
      "total": 27
     },
     "order": {
-     "ok": 13,
-     "total": 14
+     "ok": 14,
+     "total": 15
     },
     "aggregates": {
-     "ok": 16,
-     "total": 16
+     "ok": 18,
+     "total": 19
     },
     "shared": {
      "ok": 11,
      "total": 11
     },
     "orientation": {
-     "ok": 10,
-     "total": 10
+     "ok": 12,
+     "total": 12
     }
    },
    "polarityMisses": {
-    "neutral": 37,
+    "neutral": 40,
     "opposite": 0,
     "unexpected": 0
    },
-   "requests": 480,
-   "inputTokens": 1077578,
+   "requests": 506,
+   "inputTokens": 1132495,
    "failedTables": 0
   }
  ],
@@ -623,94 +669,94 @@
    "rows": [
     [
      "Jev",
-     "99.7%",
+     "99.5%",
      "100%",
      "100%",
-     "93.8%",
+     "94.1%",
      "100%",
      "90.9%",
      "100%",
-     "99.6%",
+     "99.5%",
      "$0.042"
     ],
     [
      "Jev 1.14",
-     "99.3%",
+     "99.5%",
      "100%",
      "100%",
-     "93.8%",
+     "94.1%",
      "100%",
      "90.9%",
      "100%",
-     "99.4%",
+     "99.5%",
      "$0.042"
     ],
     [
      "Gemini Decision 1",
-     "98.8%",
+     "98.9%",
+     "99.7%",
      "100%",
      "100%",
+     "94.7%",
      "100%",
      "100%",
-     "100%",
-     "100%",
-     "99.3%",
+     "99.1%",
      "$0.10"
     ],
     [
-     "d1.2-ultra",
+     "Drex Max",
      "99.0%",
-     "99.0%",
+     "98.8%",
      "100%",
-     "91.7%",
+     "92.3%",
      "100%",
      "100%",
      "100%",
      "98.9%",
-     ""
-    ],
-    [
-     "Jev 1.16",
-     "98.3%",
-     "100%",
-     "100%",
-     "91.7%",
-     "93.8%",
-     "100%",
-     "100%",
-     "98.7%",
-     "$0.021"
+     "$0.06"
     ],
     [
      "Decider V1.2",
-     "98.6%",
-     "98.3%",
+     "98.9%",
+     "98.4%",
      "100%",
      "100%",
      "100%",
      "100%",
      "100%",
-     "98.6%",
+     "98.8%",
      "$0.02"
     ],
     [
+     "Jev 1.16",
+     "98.4%",
+     "100%",
+     "100%",
+     "92.3%",
+     "94.7%",
+     "100%",
+     "100%",
+     "98.8%",
+     "$0.021"
+    ],
+    [
      "Decider V1.3 (free)",
-     "98.5%",
-     "99.0%",
+     "98.7%",
+     "99.1%",
      "100%",
-     "91.7%",
+     "92.3%",
+     "94.7%",
      "100%",
      "100%",
-     "100%",
-     "98.6%",
+     "98.7%",
      "$0"
     ],
     [
      "Bison 1",
-     "98.3%",
-     "99.0%",
+     "98.6%",
+     "98.4%",
      "100%",
-     "90.9%",
+     "91.7%",
      "100%",
      "100%",
      "100%",
@@ -719,59 +765,71 @@
     ],
     [
      "Microsoft-Decision-1.1",
-     "98.3%",
-     "99.0%",
+     "98.6%",
+     "98.8%",
      "96.3%",
      "100%",
-     "93.8%",
+     "94.7%",
      "100%",
      "100%",
-     "98.4%",
+     "98.5%",
      "$0.042"
     ],
     [
      "HeyGen Decision 1 Turbo",
-     "97.6%",
-     "99.3%",
+     "97.9%",
+     "99.1%",
      "100%",
-     "91.7%",
-     "100%",
+     "92.3%",
+     "94.7%",
      "100%",
      "100%",
      "98.2%",
      "$0.09"
     ],
     [
+     "Clef Flash",
+     "97.4%",
+     "95.5%",
+     "100%",
+     "100%",
+     "89.5%",
+     "90.9%",
+     "83.3%",
+     "96.6%",
+     "$0.038"
+    ],
+    [
      "Clef 2",
-     "97.1%",
-     "94.3%",
+     "97.3%",
+     "94.6%",
      "100%",
      "100%",
+     "94.7%",
      "100%",
      "100%",
-     "100%",
-     "96.5%",
+     "96.6%",
      ""
     ],
     [
      "GPT-6 Luna Decisions",
-     "95.0%",
+     "95.8%",
      "97.0%",
      "100%",
-     "90.9%",
-     "93.8%",
+     "91.7%",
+     "94.7%",
      "72.7%",
-     "90.0%",
-     "95.3%",
+     "91.7%",
+     "95.9%",
      "$0.10"
     ],
     [
      "Clef",
-     "99.0%",
-     "87.2%",
+     "99.2%",
+     "87.6%",
      "100%",
-     "92.9%",
-     "100%",
+     "93.3%",
+     "94.7%",
      "100%",
      "100%",
      "95.4%",
@@ -781,7 +839,7 @@
    "judgment": {
     "id": "checks",
     "orientation": "columns",
-    "rowsScore": 0.09,
+    "rowsScore": 0.08,
     "encodings": [
      {
       "kind": "quantitative",
@@ -791,30 +849,31 @@
       "transform": "linear",
       "unit": "%",
       "domain": [
-       95,
-       99.7
+       95.8,
+       99.5
       ],
       "values": [
-       99.7,
-       99.3,
-       98.8,
+       99.5,
+       99.5,
+       98.9,
        99,
-       98.3,
+       98.9,
+       98.4,
+       98.7,
        98.6,
-       98.5,
-       98.3,
-       98.3,
-       97.6,
-       97.1,
-       95,
-       99
+       98.6,
+       97.9,
+       97.4,
+       97.3,
+       95.8,
+       99.2
       ],
       "group": null,
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.89,
-        "lower_is_better": 0.1,
+        "higher_is_better": 0.88,
+        "lower_is_better": 0.11,
         "neutral": 0.01
        },
        "log": null,
@@ -829,31 +888,32 @@
       "transform": "linear",
       "unit": "%",
       "domain": [
-       87.2,
+       87.6,
        100
       ],
       "values": [
        100,
        100,
+       99.7,
+       98.8,
+       98.4,
        100,
-       99,
-       100,
-       98.3,
-       99,
-       99,
-       99,
-       99.3,
-       94.3,
+       99.1,
+       98.4,
+       98.8,
+       99.1,
+       95.5,
+       94.6,
        97,
-       87.2
+       87.6
       ],
       "group": null,
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.99,
+        "higher_is_better": 0.98,
         "lower_is_better": 0.01,
-        "neutral": 0
+        "neutral": 0.01
        },
        "log": null,
        "orderConfidence": null
@@ -883,45 +943,8 @@
        100,
        100,
        100,
+       100,
        100
-      ],
-      "group": null,
-      "evidence": {
-       "comparable": 1,
-       "polarity": {
-        "higher_is_better": 0.98,
-        "lower_is_better": 0.01,
-        "neutral": 0.01
-       },
-       "log": null,
-       "orderConfidence": null
-      }
-     },
-     {
-      "kind": "quantitative",
-      "col": 4,
-      "header": "Label order",
-      "polarity": "higher_is_better",
-      "transform": "linear",
-      "unit": "%",
-      "domain": [
-       90.9,
-       100
-      ],
-      "values": [
-       93.8,
-       93.8,
-       100,
-       91.7,
-       91.7,
-       100,
-       91.7,
-       90.9,
-       100,
-       91.7,
-       100,
-       90.9,
-       92.9
       ],
       "group": null,
       "evidence": {
@@ -937,29 +960,69 @@
      },
      {
       "kind": "quantitative",
+      "col": 4,
+      "header": "Label order",
+      "polarity": "higher_is_better",
+      "transform": "linear",
+      "unit": "%",
+      "domain": [
+       91.7,
+       100
+      ],
+      "values": [
+       94.1,
+       94.1,
+       100,
+       92.3,
+       100,
+       92.3,
+       92.3,
+       91.7,
+       100,
+       92.3,
+       100,
+       100,
+       91.7,
+       93.3
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 1,
+        "lower_is_better": 0,
+        "neutral": 0
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
       "col": 5,
       "header": "Totals",
       "polarity": "higher_is_better",
       "transform": "linear",
       "unit": "%",
       "domain": [
-       93.8,
+       89.5,
        100
       ],
       "values": [
        100,
        100,
+       94.7,
        100,
        100,
-       93.8,
+       94.7,
+       94.7,
        100,
-       100,
-       100,
-       93.8,
-       100,
-       100,
-       93.8,
-       100
+       94.7,
+       94.7,
+       89.5,
+       94.7,
+       94.7,
+       94.7
       ],
       "group": null,
       "evidence": {
@@ -995,46 +1058,9 @@
        100,
        100,
        100,
+       90.9,
        100,
        72.7,
-       100
-      ],
-      "group": null,
-      "evidence": {
-       "comparable": 1,
-       "polarity": {
-        "higher_is_better": 0.98,
-        "lower_is_better": 0.02,
-        "neutral": 0
-       },
-       "log": null,
-       "orderConfidence": null
-      }
-     },
-     {
-      "kind": "quantitative",
-      "col": 7,
-      "header": "Rows or columns",
-      "polarity": "higher_is_better",
-      "transform": "linear",
-      "unit": "%",
-      "domain": [
-       90,
-       100
-      ],
-      "values": [
-       100,
-       100,
-       100,
-       100,
-       100,
-       100,
-       100,
-       100,
-       100,
-       100,
-       100,
-       90,
        100
       ],
       "group": null,
@@ -1051,36 +1077,76 @@
      },
      {
       "kind": "quantitative",
-      "col": 8,
-      "header": "All checks",
+      "col": 7,
+      "header": "Rows or columns",
       "polarity": "higher_is_better",
       "transform": "linear",
       "unit": "%",
       "domain": [
-       95.3,
-       99.6
+       83.3,
+       100
       ],
       "values": [
-       99.6,
-       99.4,
-       99.3,
-       98.9,
-       98.7,
-       98.6,
-       98.6,
-       98.5,
-       98.4,
-       98.2,
-       96.5,
-       95.3,
-       95.4
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       83.3,
+       100,
+       91.7,
+       100
       ],
       "group": null,
       "evidence": {
        "comparable": 1,
        "polarity": {
         "higher_is_better": 0.98,
-        "lower_is_better": 0.02,
+        "lower_is_better": 0.01,
+        "neutral": 0.01
+       },
+       "log": null,
+       "orderConfidence": null
+      }
+     },
+     {
+      "kind": "quantitative",
+      "col": 8,
+      "header": "All checks",
+      "polarity": "higher_is_better",
+      "transform": "linear",
+      "unit": "%",
+      "domain": [
+       95.4,
+       99.5
+      ],
+      "values": [
+       99.5,
+       99.5,
+       99.1,
+       98.9,
+       98.8,
+       98.8,
+       98.7,
+       98.5,
+       98.5,
+       98.2,
+       96.6,
+       96.6,
+       95.9,
+       95.4
+      ],
+      "group": null,
+      "evidence": {
+       "comparable": 1,
+       "polarity": {
+        "higher_is_better": 0.99,
+        "lower_is_better": 0.01,
         "neutral": 0
        },
        "log": null,
@@ -1102,13 +1168,14 @@
        0.042,
        0.042,
        0.1,
-       null,
-       0.021,
+       0.06,
        0.02,
+       0.021,
        0,
        0.1,
        0.042,
        0.09,
+       0.038,
        null,
        0.1,
        0.24
@@ -1161,25 +1228,25 @@
     ],
     [
      "Gemini Decision 1",
-     "0",
-     "0",
-     "0"
-    ],
-    [
-     "d1.2-ultra",
-     "3",
+     "1",
      "0",
      "0"
     ],
     [
-     "Jev 1.16",
-     "0",
+     "Drex Max",
+     "4",
      "0",
      "0"
     ],
     [
      "Decider V1.2",
      "5",
+     "0",
+     "0"
+    ],
+    [
+     "Jev 1.16",
+     "0",
      "0",
      "0"
     ],
@@ -1191,37 +1258,43 @@
     ],
     [
      "Bison 1",
-     "3",
+     "5",
      "0",
      "0"
     ],
     [
      "Microsoft-Decision-1.1",
-     "2",
+     "3",
      "0",
      "1"
     ],
     [
      "HeyGen Decision 1 Turbo",
      "0",
-     "2",
+     "3",
+     "0"
+    ],
+    [
+     "Clef Flash",
+     "4",
+     "10",
      "0"
     ],
     [
      "Clef 2",
-     "5",
+     "6",
      "11",
      "0"
     ],
     [
      "GPT-6 Luna Decisions",
-     "8",
+     "9",
      "0",
      "0"
     ],
     [
      "Clef",
-     "37",
+     "40",
      "0",
      "0"
     ]
@@ -1229,7 +1302,7 @@
    "judgment": {
     "id": "directions",
     "orientation": "columns",
-    "rowsScore": 0.07,
+    "rowsScore": 0.06,
     "encodings": [
      {
       "kind": "quantitative",
@@ -1240,30 +1313,31 @@
       "unit": null,
       "domain": [
        0,
-       37
+       40
       ],
       "values": [
        0,
        0,
+       1,
+       4,
+       5,
        0,
        3,
-       0,
        5,
        3,
-       3,
-       2,
        0,
-       5,
-       8,
-       37
+       4,
+       6,
+       9,
+       40
       ],
       "group": null,
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.04,
-        "lower_is_better": 0.95,
-        "neutral": 0.01
+        "higher_is_better": 0.11,
+        "lower_is_better": 0.87,
+        "neutral": 0.02
        },
        "log": null,
        "orderConfidence": null
@@ -1290,7 +1364,8 @@
        0,
        0,
        0,
-       2,
+       3,
+       10,
        11,
        0,
        0
@@ -1328,6 +1403,7 @@
        0,
        0,
        1,
+       0,
        0,
        0,
        0,
