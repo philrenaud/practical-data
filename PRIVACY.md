@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Practical Data, a Chrome extension. Last updated October 31, 2026._
+_Practical Data, a Chrome extension. Last updated December 17, 2026._
 
 Practical Data shades the comparable columns of tables on web pages. To decide
 what each column means, it asks a decision model. From version 1.1.0, that goes
@@ -58,6 +58,15 @@ Only the provider set in the extension's options:
 - **Cloudflare** (Clef on Workers AI, with your own token), at
   `api.cloudflare.com`, under
   [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
+- **OpenRouter** (any decision model on OpenRouter, with your own key), at
+  `openrouter.ai`. OpenRouter passes the table text on to the company that
+  serves the model you chose, so both of them receive it. OpenRouter handles
+  it under [OpenRouter's privacy policy](https://openrouter.ai/privacy), and
+  that company under its own. Which company that is depends on the model
+  you pick. Data use differs between them, especially for free models, so
+  check the model's page on OpenRouter before you choose it. The extension
+  only asks Chrome for access to `openrouter.ai` when you pick OpenRouter
+  and save.
 
 With your own key or token, the extension's author receives nothing. The
 extension has no analytics, telemetry or crash reports with any provider.
@@ -73,7 +82,8 @@ All in your browser's extension storage, on your device:
 - **Cached model answers**, so an unchanged table is not sent twice. The
   cache is capped; the oldest entries are evicted. Options has a button to
   clear it.
-- **Your settings**: palette, mode, and the sites you turned on or off.
+- **Your settings**: the provider and model you picked, palette, mode, and
+  the sites you turned on or off.
 - **Scale ranges you set on a column.** They are stored under a hash of the
   page's address, not the address, and with the column's header. At most
   200 pages are kept; the oldest are dropped.
@@ -82,8 +92,8 @@ All in your browser's extension storage, on your device:
 
 ## Your controls
 
-- **Use your own key** instead of the free endpoint, so table text goes
-  straight to the provider you pay.
+- **Use your own key** instead of the free endpoint, so table text goes to
+  the provider you pay and not through `api.practicaldata.dev`.
 - **Turn a site off**, or switch to **Only sites I turn on** so nothing is
   sent unless you enable a site. Do this for pages with private data.
 - **Pause a page** from the toolbar popup or with <kbd>⌥⇧H</kbd>.
@@ -111,3 +121,5 @@ Changes to this policy will be noted here with a new date.
 - October 29, 2026: the counts record the provider's HTTP status when a
   request fails upstream, and link the code that writes them.
 - October 31, 2026: the website keeps anonymous visit statistics.
+- December 17, 2026: OpenRouter is a provider, and it passes table text on to
+  the company that serves the chosen model.

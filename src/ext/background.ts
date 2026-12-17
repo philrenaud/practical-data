@@ -17,6 +17,7 @@ import {
   loadSettings,
   loadPageRanges,
   loadTableChoices,
+  OPENROUTER_ORIGIN,
   providerConfig,
   saveSettings,
   savePageRanges,
@@ -70,6 +71,10 @@ const judge = async (msg: Extract<ToWorker, { type: "judge" }>): Promise<JudgeRe
   const config = base?.provider === "hosted" ? { ...base, onAllowance: recordAllowance } : base;
   if (config === null) {
     return { ok: false, reason: "missing_config", message: "Add an API key in the extension options." };
+  }
+  // openrouter.ai is an optional host permission. The options page asks for it on save, and the user can revoke it later.
+  if (config.provider === "openrouter" && !(await chrome.permissions.contains({ origins: [OPENROUTER_ORIGIN] }))) {
+    return { ok: false, reason: "permission", message: "No host access to openrouter.ai." };
   }
   if (Date.now() < coolUntil) {
     return isQuota(coolReason)

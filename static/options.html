@@ -46,6 +46,11 @@
           <label
             ><input type="radio" name="provider" value="clef" /><span>Clef <small>Cloudflare</small></span></label
           >
+          <label
+            ><input type="radio" name="provider" value="openrouter" /><span
+              >OpenRouter <small>any model</small></span
+            ></label
+          >
         </div>
 
         <div class="fields" data-for="hosted">
@@ -78,6 +83,54 @@
               <option value="clef-flash">clef-flash: lower latency</option>
             </select>
           </label>
+        </div>
+        <div class="fields" data-for="openrouter">
+          <label class="field">
+            <span>OpenRouter API key</span>
+            <input
+              type="password"
+              name="openrouterApiKey"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="sk-or-…"
+            />
+          </label>
+          <label class="field">
+            <span>Model</span>
+            <select name="openrouterChoice" id="openrouter-choice"></select>
+          </label>
+          <div class="field-row" id="openrouter-other" hidden>
+            <label class="field">
+              <span>Model id</span>
+              <input
+                type="text"
+                name="openrouterModel"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="google/gemini-decision-2"
+              />
+            </label>
+            <label class="field">
+              <span>Questions per request</span>
+              <input
+                type="number"
+                name="openrouterMaxQuestions"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                placeholder="64"
+              />
+            </label>
+          </div>
+          <p class="explain">
+            The list has the decision models that did best on
+            <a href="https://practicaldata.dev/tests/models" target="_blank" rel="noopener">my tests</a>, best first. To
+            use one that isn't there, choose <b>Another model</b>, paste its id from
+            <a href="https://openrouter.ai/models?output_modalities=decisions" target="_blank" rel="noopener"
+              >OpenRouter's model list</a
+            >, and leave the question count empty unless the model turns down 64 at a time. When you save, Chrome asks
+            to let the extension reach <b>openrouter.ai</b>.
+          </p>
         </div>
         <p class="note" id="key-note">
           Keys stay in this browser's extension storage and are only sent to the provider you pick.
@@ -122,11 +175,13 @@
           from each column, the distinct labels in label columns, and the first and last two rows to the provider you
           picked above. With <b>Free</b>, that goes to practicaldata.dev, which forwards it to TypeSafe and keeps only
           the answers (not your tables), plus a random id for this browser so it can count the daily allowance; the page
-          URL is never sent. Nothing is sent for tables you never scroll near, for sites you turn off, or for pages that
-          opt out. Answers are cached in this browser, so an unchanged table is not sent twice. Your API key stays in
-          this browser's extension storage. It is read by the extension's own pages (this one, the popup) and its
-          background worker, and sent only to the provider you picked; web pages and the scripts that run on them can't
-          read it. <a href="https://practicaldata.dev/privacy" target="_blank" rel="noopener">Privacy policy</a>
+          URL is never sent. With <b>OpenRouter</b>, it goes to OpenRouter and on to the company that serves the model
+          you chose, under their privacy policies. Nothing is sent for tables you never scroll near, for sites you turn
+          off, or for pages that opt out. Answers are cached in this browser, so an unchanged table is not sent twice.
+          Your API key stays in this browser's extension storage. It is read by the extension's own pages (this one, the
+          popup) and its background worker, and sent only to the provider you picked; web pages and the scripts that run
+          on them can't read it.
+          <a href="https://practicaldata.dev/privacy" target="_blank" rel="noopener">Privacy policy</a>
         </p>
       </section>
 

@@ -6,7 +6,7 @@
 <main class="doc">
   <a class="back" href="/">← Practical Data</a>
   <h1>Privacy policy</h1>
-  <p><em>Practical Data, a Chrome extension. Last updated October 31, 2026.</em></p>
+  <p><em>Practical Data, a Chrome extension. Last updated December 17, 2026.</em></p>
   <p>
     Practical Data shades the comparable columns of tables on web pages. To decide what each column means, it asks a
     decision model. From version 1.1.0, that goes by default through the free endpoint at <code
@@ -78,6 +78,14 @@
       <strong>Cloudflare</strong> (Clef on Workers AI, with your own token), at <code>api.cloudflare.com</code>, under
       <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.
     </li>
+    <li>
+      <strong>OpenRouter</strong> (any decision model on OpenRouter, with your own key), at <code>openrouter.ai</code>.
+      OpenRouter passes the table text on to the company that serves the model you chose, so both of them receive it.
+      OpenRouter handles it under <a href="https://openrouter.ai/privacy">OpenRouter's privacy policy</a>, and that
+      company under its own. Which company that is depends on the model you pick. Data use differs between them,
+      especially for free models, so check the model's page on OpenRouter before you choose it. The extension only asks
+      Chrome for access to <code>openrouter.ai</code> when you pick OpenRouter and save.
+    </li>
   </ul>
   <p>
     With your own key or token, the extension's author receives nothing. The extension has no analytics, telemetry or
@@ -96,7 +104,10 @@
       <strong>Cached model answers</strong>, so an unchanged table is not sent twice. The cache is capped; the oldest
       entries are evicted. Options has a button to clear it.
     </li>
-    <li><strong>Your settings</strong>: palette, mode, and the sites you turned on or off.</li>
+    <li>
+      <strong>Your settings</strong>: the provider and model you picked, palette, mode, and the sites you turned on or
+      off.
+    </li>
     <li>
       <strong>For the current browser session only</strong>: pages you paused and per-table choices (rows or columns,
       hidden).
@@ -105,7 +116,8 @@
   <h2>Your controls</h2>
   <ul>
     <li>
-      <strong>Use your own key</strong> instead of the free endpoint, so table text goes straight to the provider you pay.
+      <strong>Use your own key</strong> instead of the free endpoint, so table text goes to the provider you pay and not
+      through <code>api.practicaldata.dev</code>.
     </li>
     <li>
       <strong>Turn a site off</strong>, or switch to <strong>Only sites I turn on</strong> so nothing is sent unless you enable
@@ -133,6 +145,10 @@
       that writes them.
     </li>
     <li>October 31, 2026: the website keeps anonymous visit statistics.</li>
+    <li>
+      December 17, 2026: OpenRouter is a provider, and it passes table text on to the company that serves the chosen
+      model.
+    </li>
   </ul>
 </main>
 

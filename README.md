@@ -177,6 +177,10 @@ Who receives it depends on the provider you pick on the options page:
   with your own TypeSafe key.
 - **Clef** sends requests from your browser straight to
   `api.cloudflare.com` with your own Cloudflare account id and API token.
+- **OpenRouter** sends requests from your browser straight to
+  `openrouter.ai` with your own OpenRouter key. OpenRouter passes them on to
+  whichever company serves the model you picked, so the table text goes to
+  both, under their own privacy policies.
 
 With your own key, I receive nothing. The extension has no analytics,
 telemetry, or crash reporting.
@@ -203,8 +207,12 @@ The manifest is [static/manifest.json](static/manifest.json). It asks for:
 - `clipboardWrite`, for Copy CSV. It writes to the clipboard and never reads
   it.
 - Host access to `api.practicaldata.dev`, `api.typesafe.ai`, and
-  `api.cloudflare.com`, the three providers. The extension makes no other
+  `api.cloudflare.com`, three of the providers. The extension makes no other
   network requests.
+- Optional host access to `openrouter.ai`. Chrome asks for it when you save
+  the options with **OpenRouter** selected. It's optional so that an update
+  doesn't ask everyone who already has the extension to accept a new
+  permission before it works again.
 
 Only the service worker and the extension's own pages read your API key. The
 content script never reads settings, web pages cannot read extension
@@ -257,9 +265,9 @@ npm run build
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Select **Load unpacked** and choose the `dist/` folder.
-3. On the options page, select **Jev** or **Clef**, paste your own key, and
-   select **Test**. The free endpoint accepts only the store build, so an
-   unpacked build needs a key.
+3. On the options page, select **Jev**, **Clef** or **OpenRouter**, paste
+   your own key, and select **Test**. The free endpoint accepts only the
+   store build, so an unpacked build needs a key.
 
 `npm run build:dev` builds a copy for field testing that can flag the tables
 it gets wrong. See [src/ext/README.md](src/ext/README.md#flags-dev-build-only).
