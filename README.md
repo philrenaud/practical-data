@@ -136,7 +136,8 @@ about how the questions are designed, and what the probes showed.
 Then go read something with a table in it.
 
 - Hover a shaded header to see its scale and the column's low, median and
-  high. On a number column you can drag either end of the scale, or pick a
+  high. If you've scrolled past the header, rest the mouse on a cell
+  instead. On a number column you can drag either end of the scale, or pick a
   preset like **From zero**, to set the range yourself. It stays until you
   pick **Fit to data**.
 - Hover a table to get its bar. From there you can switch between columns
