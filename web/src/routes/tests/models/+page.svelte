@@ -2,7 +2,13 @@
   import { shade } from "#lib/shade.ts";
   import { KINDS } from "#lib/tests/kinds.ts";
   import { DEFAULT_PALETTE } from "../../../../../src/core/palettes.ts";
-  import { checkCount, KIND_COLUMNS, type JudgedTable, type ModelRow } from "../../../../../scripts/lib/compare.ts";
+  import {
+    checkCount,
+    KIND_COLUMNS,
+    missCount,
+    type JudgedTable,
+    type ModelRow,
+  } from "../../../../../scripts/lib/compare.ts";
 
   const { data } = $props();
   const c = $derived(data.comparison);
@@ -32,12 +38,12 @@
     "All checks": "Checks passed, over every kind",
     Price: "US dollars per million input tokens",
   };
-  /** The number of checks a model faced in a kind column or in all of them, or undefined for the other columns. */
-  const faced = (m: ModelRow | undefined, col: number): number | undefined => {
+  /** The counts behind a share in the checks table, as "579 of 581", or undefined for the other columns. */
+  const counts = (m: ModelRow | undefined, col: number): string | undefined => {
     if (m === undefined) return undefined;
-    if (checks.headers[col] === "All checks") return checkCount(m);
+    if (checks.headers[col] === "All checks") return `${checkCount(m) - missCount(m)} of ${checkCount(m)}`;
     const k = KIND_COLUMNS[col - 1];
-    return k === undefined ? undefined : m.kinds[k.kind].total;
+    return k === undefined ? undefined : `${m.kinds[k.kind].ok} of ${m.kinds[k.kind].total}`;
   };
 
   const date = $derived(
@@ -66,9 +72,8 @@
   on OpenRouter. I ran the eval behind these pages with {c.models.length} of them, most recently on {date}.
 </p>
 <p>
-  Each cell is how many checks a model got right, out of how many it faced, across {c.corpus.pages} pages of the eval. That
-  includes the synthetic pages this site doesn't show. The models are sorted by how many checks they got wrong, so a model
-  that faced fewer checks doesn't move up for it.
+  Each cell is the share of checks a model got right, with the count under it. The checks come from {c.corpus.pages}
+  pages, including synthetic ones this site doesn't show. The models are sorted by how many checks they got wrong.
 </p>
 <p>
   This is a small eval about one job, which is shading tables. For a much broader benchmark of these models and many
@@ -78,7 +83,7 @@
 <!--
   The cells hold only the text in fixtures/model-comparison.json, which is the
   text that was judged. The "default" tag, the model id, "not listed" and the
-  "of 581" after each count are CSS generated content, so the extractor does
+  counts under each share are CSS generated content, so the extractor does
   not read them. "579 of 581" in a cell's text would be read as a label.
 -->
 <div class="scroll-x">
@@ -111,7 +116,7 @@
                 class="num"
                 class:total={checks.headers[ci] === "All checks"}
                 class:none={cell === "" && checks.headers[ci] === "Price"}
-                data-of={faced(m, ci)}>{cell}</td
+                data-counts={counts(m, ci)}>{cell}</td
               >
             {/if}
           {/each}
@@ -240,6 +245,13 @@
   .models td[data-of]::after {
     content: " of " attr(data-of);
     font-size: 0.86em;
+    letter-spacing: -0.02em;
+    color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+  .models td[data-counts]::after {
+    content: attr(data-counts);
+    display: block;
+    font-size: 0.78em;
     letter-spacing: -0.02em;
     color: color-mix(in srgb, currentColor 55%, transparent);
   }

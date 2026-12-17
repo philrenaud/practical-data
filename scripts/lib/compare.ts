@@ -154,10 +154,18 @@ const priceText = (price: number | null): string =>
   price === null ? "" : price === 0 ? "$0" : `$${price.toFixed(3).replace(/(\.\d\d)0$/, "$1")}`;
 
 /**
- * Returns the main table: for each model, the checks that it passed of each
- * kind, their sum, and its price. A cell holds a count and not "578/580",
- * because the judge reads such a fraction as a record and leaves the column
- * plain. The site shows each count's total beside it.
+ * Returns `ok` as a share of `total` to one decimal place, or "100%" when
+ * every check passed, so that "99.0%" isn't rounded up to look perfect. A share
+ * and not a count, because models face different totals and a column is
+ * shaded by its values.
+ */
+export const percentText = (ok: number, total: number): string =>
+  total === 0 ? "" : ok === total ? "100%" : `${Math.min((ok / total) * 100, 99.9).toFixed(1)}%`;
+
+/**
+ * Returns the main table: for each model, the share of checks that it passed
+ * of each kind, over all kinds, and its price. The site shows the counts
+ * under each share.
  */
 export const checksTable = (models: readonly ModelRow[]): DisplayTable => ({
   id: "checks",
@@ -165,8 +173,8 @@ export const checksTable = (models: readonly ModelRow[]): DisplayTable => ({
   headers: ["Model", ...KIND_COLUMNS.map((k) => k.header), "All checks", "Price"],
   rows: models.map((m) => [
     m.name,
-    ...KIND_COLUMNS.map((k) => String(m.kinds[k.kind].ok)),
-    String(checkCount(m) - missCount(m)),
+    ...KIND_COLUMNS.map((k) => percentText(m.kinds[k.kind].ok, m.kinds[k.kind].total)),
+    percentText(checkCount(m) - missCount(m), checkCount(m)),
     priceText(m.pricePerMTok),
   ]),
 });

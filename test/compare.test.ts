@@ -6,6 +6,7 @@ import {
   directionsTable,
   missCount,
   checksTable,
+  percentText,
   scoreRun,
   type ModelRow,
 } from "../scripts/lib/compare.ts";
@@ -196,12 +197,20 @@ test("the checks table has one row of display text per model: checks passed by k
       "Price",
     ],
     rows: [
-      ["Sprocket", "10", "10", "3", "2", "1", "0", "4", "30", "$0.042"],
-      ["Flywheel", "8", "7", "3", "2", "1", "0", "4", "25", "$0.09"],
-      ["Gratis", "9", "9", "3", "2", "1", "0", "4", "28", "$0"],
-      ["Unpriced", "9", "10", "3", "2", "1", "0", "4", "29", ""],
+      ["Sprocket", "100%", "100%", "100%", "100%", "100%", "0.0%", "100%", "96.8%", "$0.042"],
+      ["Flywheel", "80.0%", "70.0%", "100%", "100%", "100%", "0.0%", "100%", "80.6%", "$0.09"],
+      ["Gratis", "90.0%", "90.0%", "100%", "100%", "100%", "0.0%", "100%", "90.3%", "$0"],
+      ["Unpriced", "90.0%", "100%", "100%", "100%", "100%", "0.0%", "100%", "93.5%", ""],
     ],
   });
+});
+
+test("a share is never rounded up to 100%", () => {
+  assert.equal(percentText(999, 1000), "99.9%");
+  assert.equal(percentText(9999, 10000), "99.9%");
+  assert.equal(percentText(575, 581), "99.0%");
+  assert.equal(percentText(11, 11), "100%");
+  assert.equal(percentText(0, 0), "");
 });
 
 test("the directions table has a row for every model", () => {
