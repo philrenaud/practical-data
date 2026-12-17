@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- This page shades its own tables, so it tells the Practical Data extension to leave it alone. -->
+    <meta name="practical-data" content="off" />
+    <title>Fares and stations | Marrow Bay Transit</title>
+    <!-- Sets the saved theme before the first paint, so the page does not flash. -->
+    <script>
+      document.documentElement.dataset.theme = localStorage.getItem("mbt-theme") ?? "auto";
+    </script>
+    <link rel="stylesheet" href="/site.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap">
+        <a class="brand" href="/"><span class="roundel"></span>Marrow Bay Transit</a>
+        <nav aria-label="Pages">
+          <ul class="stops">
+            <li><a href="/">Service report</a></li>
+            <li><a href="/fares" aria-current="page">Fares and stations</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="title">
+        <p class="kicker">Fares and stations</p>
+        <h1>What a ride costs, and where it starts</h1>
+        <p class="lede">
+          The same script runs on this page, and it does not know anything about these tables in advance. You publish an
+          ordinary <code>&lt;table&gt;</code> and add a <code>data-pd</code> attribute to it, and the shading follows
+          from what the columns mean.
+        </p>
+      </div>
+
+      <form class="controls" id="controls">
+        <div>
+          <span class="label">Shading</span>
+          <label class="switch"><input type="checkbox" name="shading" role="switch" checked /> <span>On</span></label>
+        </div>
+        <fieldset class="palette">
+          <legend>Palette</legend>
+          <!-- site.js fills this in from the palettes the library exports. -->
+          <div class="swatches" id="swatches"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Theme</legend>
+          <div class="segments">
+            <label><input type="radio" name="theme" value="auto" checked /><span>Auto</span></label>
+            <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+            <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+          </div>
+        </fieldset>
+      </form>
+      <p class="status" id="status" role="status"></p>
+
+      <section>
+        <h2 class="sign"><span class="platform">1</span>Passes</h2>
+        <p class="note">
+          A pass that costs more also lasts longer, so the cost per day is the column that tells you which pass is the
+          better deal.
+        </p>
+        <div class="scroll">
+          <table id="passes" data-pd>
+            <caption hidden>
+              Passes and what they cost
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Pass</th>
+                <th scope="col">Price</th>
+                <th scope="col">Days valid</th>
+                <th scope="col">Zones covered</th>
+                <th scope="col">Cost per day</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Day pass</th>
+                <td>$7.50</td>
+                <td>1</td>
+                <td>3</td>
+                <td>$7.50</td>
+              </tr>
+              <tr>
+                <th scope="row">Three-day pass</th>
+                <td>$18.00</td>
+                <td>3</td>
+                <td>3</td>
+                <td>$6.00</td>
+              </tr>
+              <tr>
+                <th scope="row">Weekly pass</th>
+                <td>$29.00</td>
+                <td>7</td>
+                <td>3</td>
+                <td>$4.14</td>
+              </tr>
+              <tr>
+                <th scope="row">Monthly pass</th>
+                <td>$96.00</td>
+                <td>30</td>
+                <td>3</td>
+                <td>$3.20</td>
+              </tr>
+              <tr>
+                <th scope="row">Monthly pass, harbour zone</th>
+                <td>$64.00</td>
+                <td>30</td>
+                <td>1</td>
+                <td>$2.13</td>
+              </tr>
+              <tr>
+                <th scope="row">Annual pass</th>
+                <td>$980.00</td>
+                <td>365</td>
+                <td>3</td>
+                <td>$2.68</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">Adult fares. Invented figures.</p>
+      </section>
+      <section>
+        <h2 class="sign"><span class="platform">2</span>Stations</h2>
+        <p class="note">
+          The shelter column holds words rather than numbers. The model puts the words in order, so Poor and Excellent
+          land at opposite ends of the scale.
+        </p>
+        <p class="markup">
+          <code>data-pd="off"</code>
+          <span>
+            The stop code is what you text to get the next departures. It's a number, so a model could take it for a
+            measurement and rank the stations by it. Its header is marked <code>data-pd="off"</code>, which keeps the
+            whole column out of what's sent to the model and out of the shading.
+          </span>
+        </p>
+        <div class="scroll">
+          <table id="stations" data-pd>
+            <caption hidden>
+              Busiest stations
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Station</th>
+                <th scope="col" data-pd="off">Stop code</th>
+                <th scope="col">Daily entries</th>
+                <th scope="col" class="text">Shelter</th>
+                <th scope="col">Lift outages</th>
+                <th scope="col">Bike parking</th>
+                <th scope="col">Walk to nearest bus</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Harbour Terminal</th>
+                <td>1001</td>
+                <td>18,400</td>
+                <td class="text">Excellent</td>
+                <td>2 days</td>
+                <td>140 spaces</td>
+                <td>1 min</td>
+              </tr>
+              <tr>
+                <th scope="row">Ridgeway Cross</th>
+                <td>2140</td>
+                <td>11,250</td>
+                <td class="text">Good</td>
+                <td>9 days</td>
+                <td>60 spaces</td>
+                <td>3 min</td>
+              </tr>
+              <tr>
+                <th scope="row">Cannery Yard</th>
+                <td>5032</td>
+                <td>7,900</td>
+                <td class="text">Fair</td>
+                <td>0 days</td>
+                <td>85 spaces</td>
+                <td>2 min</td>
+              </tr>
+              <tr>
+                <th scope="row">University Gate</th>
+                <td>9015</td>
+                <td>14,600</td>
+                <td class="text">Good</td>
+                <td>5 days</td>
+                <td>220 spaces</td>
+                <td>4 min</td>
+              </tr>
+              <tr>
+                <th scope="row">Saltmarsh Halt</th>
+                <td>7208</td>
+                <td>2,300</td>
+                <td class="text">Poor</td>
+                <td>17 days</td>
+                <td>12 spaces</td>
+                <td>8 min</td>
+              </tr>
+              <tr>
+                <th scope="row">Quarry Road</th>
+                <td>1260</td>
+                <td>1,850</td>
+                <td class="text">Poor</td>
+                <td>0 days</td>
+                <td>20 spaces</td>
+                <td>6 min</td>
+              </tr>
+              <tr>
+                <th scope="row">Airport</th>
+                <td>1499</td>
+                <td>9,700</td>
+                <td class="text">Excellent</td>
+                <td>1 day</td>
+                <td>30 spaces</td>
+                <td>2 min</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">Lift outages are counted over the quarter. Invented figures.</p>
+      </section>
+      <section>
+        <h2 class="sign"><span class="platform">3</span>Single fares</h2>
+        <p class="note">
+          A single fare goes up with the distance you travel. A longer trip isn't a worse one, so colors in this table
+          wouldn't tell you anything.
+        </p>
+        <p class="markup">
+          <code>no data-pd</code>
+          <span>
+            This table has no <code>data-pd</code> attribute, so the script never reads it and none of its text leaves
+            the page. Leaving the attribute off is all it takes. If you shade by selector instead, put
+            <code>data-pd="off"</code> on a table to keep it out.
+          </span>
+        </p>
+        <div class="scroll">
+          <table id="singles">
+            <caption hidden>
+              Single fares, by zones travelled
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Zones travelled</th>
+                <th scope="col">Adult</th>
+                <th scope="col">Concession</th>
+                <th scope="col">Child</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">One zone</th>
+                <td>$2.40</td>
+                <td>$1.20</td>
+                <td>$0.90</td>
+              </tr>
+              <tr>
+                <th scope="row">Two zones</th>
+                <td>$3.60</td>
+                <td>$1.80</td>
+                <td>$1.30</td>
+              </tr>
+              <tr>
+                <th scope="row">Three zones</th>
+                <td>$4.90</td>
+                <td>$2.45</td>
+                <td>$1.80</td>
+              </tr>
+              <tr>
+                <th scope="row">Night Owl, any distance</th>
+                <td>$5.50</td>
+                <td>$2.75</td>
+                <td>$2.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">Paid by card or phone. Invented figures.</p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>
+          Marrow Bay Transit does not exist, and every figure on this page is invented. The page is an example for the
+          <a href="https://practicaldata.dev">practical-data</a> library.
+        </p>
+      </div>
+    </footer>
+
+    <script src="/practical-data.global.js"></script>
+    <script src="/site.js"></script>
+  </body>
+</html>

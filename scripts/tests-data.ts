@@ -14,8 +14,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { formatDate, parseDate, type DatePrecision, type DateUnit } from "../src/core/dates.ts";
-import { isDateLike, isMissing, parseNumber } from "../src/core/parse.ts";
+import { formatDate, parseDate, type DatePrecision, type DateUnit } from "../library/src/read/dates.ts";
+import { isDateLike, isMissing, parseNumber } from "../library/src/read/parse.ts";
 import type { PageJudgment, PageSnapshot, TableJudgment, TableSnapshot } from "../src/core/types.ts";
 import { DEFAULT_POLICY, judgePage, MAX_TRANSPOSE_ROWS } from "../src/decide/judge.ts";
 import { jev, type DecisionModel, type DecisionRequest, type DecisionResponse } from "../src/decide/model.ts";
@@ -337,6 +337,9 @@ const PARSE_EXAMPLES = [
   "> 200K",
   "$0.20 / GB for requests up to 100,000 units",
   "3 for 45",
+  "1264 ±13",
+  "$210.72 /1k imgs",
+  "7/12",
   "12-4",
   "35-10",
   "1,066",

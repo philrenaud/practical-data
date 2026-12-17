@@ -14,8 +14,9 @@
  * Worker accepts only the wording it was built with. A wording change needs
  * new recordings and a Worker deploy.
  */
-import type { CategoricalProfile, ColumnProfile, NumericProfile, TextProfile } from "../core/profile.ts";
-import { describeSpread } from "../core/profile.ts";
+import type { CategoricalProfile, ColumnProfile, NumericProfile, TextProfile } from "../../library/src/read/profile.ts";
+import { describeSpread } from "../../library/src/read/profile.ts";
+import { isTemperatureColumn } from "../../library/src/read/temperature.ts";
 import type { Polarity } from "../core/types.ts";
 import type { Answer, Question } from "./model.ts";
 
@@ -134,6 +135,15 @@ const POLARITY_CRITERIA: Readonly<Record<Polarity, string>> = {
     "Neither direction is generally preferable; larger is just different (for example height, population, year, weight, count of items).",
 };
 
+/**
+ * Added to the polarity question for a temperature column. Asked plainly, the
+ * model reads a forecast's temperatures as better when warmer (0.8 to 0.96),
+ * which turns a forecast into a judgment of the weather. A temperature whose
+ * better end does not depend on the season keeps its direction.
+ */
+const TEMPERATURE_NOTE =
+  " The column is a temperature. Whether warmer weather is better depends on the season, the place and the reader, so air and weather temperatures (a forecast's highs, lows or feels-like, a climate table) are neutral. Choose a direction only when one end is better whatever the weather, for example a processor's load temperature, where cooler is better.";
+
 /** A missing polarity answer reads as neutral. */
 const readPolarity = (answers: Answers, id: string): Record<Polarity, number> => {
   const p = probabilities(answers, id);
@@ -214,7 +224,7 @@ export const numericQuestions = (k: number, p: NumericProfile) => {
     },
     [id("polarity")]: {
       type: "choice",
-      instructions: `For a typical reader of this table, is a higher value in ${ref} better or worse?`,
+      instructions: `For a typical reader of this table, is a higher value in ${ref} better or worse?${isTemperatureColumn(p.header, p.unit, [p.min, p.max]) ? TEMPERATURE_NOTE : ""}`,
       criteria: POLARITY_CRITERIA,
     },
   };
@@ -383,7 +393,12 @@ const TOTAL_LABEL = /^(?:grand\s+)?totals?\b/i;
  * of the columns that count, so a jersey number or an average in one column
  * does not hide the total. A table of three or four rows, such as an
  * election result with two candidates and a total, gets no model question,
- * so there every column that counts must match. A row with a cell that says
+ * so there every column that counts must match, with one exception: a column
+ * where the row's value lies within the other rows' values is set aside, as
+ * long as at least half the columns that count add up. A team row in a short
+ * box score sums carries and yards, but its average is the team's average and
+ * its longest gain is the longest of the others; neither is a sum, and both
+ * sit inside the others' range. A row with a cell that says
  * it is a total ("Total") needs only one column, but every column that counts
  * must match: a worked bill has one cost column and a Total row under it.
  *
@@ -448,6 +463,8 @@ const edgeSumRows = (
   (rowCount < 3 ? [] : [...new Set([0, rowCount - 1])]).filter((r) => {
     let matched = 0;
     let counted = 0;
+    // Columns that do not add up but whose value lies within the others' range: an average or a longest.
+    let within = 0;
     for (const p of numeric) {
       const total = p.values[r];
       const others = p.values.filter((v, i): v is number => i !== r && v !== null);
@@ -455,9 +472,10 @@ const edgeSumRows = (
       if (sumOf(others) === 0) continue;
       counted++;
       if (sumsTo(total, others)) matched++;
+      else if (total >= Math.min(...others) && total <= Math.max(...others)) within++;
     }
     if (namesTotal(rows, r)) return matched >= 1 && matched === counted;
-    if (rowCount < 5) return matched >= MIN_SUM_COLUMNS && matched === counted;
+    if (rowCount < 5) return matched >= MIN_SUM_COLUMNS && matched + within === counted && matched * 2 >= counted;
     return matched >= MIN_SUM_COLUMNS && matched * 3 >= counted * 2;
   });
 

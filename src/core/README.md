@@ -7,27 +7,31 @@ service worker, the content script (through `src/dom`), the free endpoint
 (`src/api`), the eval and fixture scripts, the demo site, and the unit tests
 all import it.
 
+Cell parsing, dates, column profiles, orientation and the temperature check
+used to be here too. They're in `library/src/read` now, and the extension
+imports them from there, so the library and the extension read a table the
+same way. The notes below on parsers, dates and profiles still apply to that
+code. Issue #104 has the plan for moving the rest.
+
 ## Files
 
 | File | What it has |
 | --- | --- |
 | `types.ts` | The JSON shapes that cross module boundaries: `TableSnapshot`, `PageSnapshot`, `ColumnEncoding`, `TableJudgment`, `PageJudgment` |
-| `parse.ts` | `parseNumber`, `isMissing`, `isDateLike`, `stripNoise`, `normalizeLabel` |
-| `dates.ts` | `parseDate` for one cell, `parseDateColumn` for a column, `formatDate` for legends |
-| `profile.ts` | `profileTable`: each column as a `NumericProfile`, `CategoricalProfile`, or `TextProfile`. `describeSpread` |
 | `order.ts` | `orderFromPairs`: label order from pairwise probabilities |
-| `orient.ts` | `transposeSnapshot`, for tables whose rows are the measures |
 | `tabular.ts` | `toCSV`: a snapshot's text grid for the clipboard |
 | `palettes.ts` | `PALETTES`, `divergingColor`, `divergingStops` |
 | `scale.ts` | `positions` (value to 0–1), `schemeColor` (position to color), `legendStops` |
 | `tint.ts` | `cellFill`, `luminance`, `contrast`, `isDark` |
-| `legend.ts` | `describeColumn`: the text of a header's hover card |
+| `legend.ts` | `describeColumn`: the text of a header's hover card, and the range and presets it offers for editing |
+| `explain.ts` | `explainTable`, `columnSummary`, `plainReason`, `totalsNote`: a judgment in plain words, for the bar's Why panel and the site's example footers |
+| `range.ts` | `applyRanges` and `setRange`: the user's own range for a number column, per table or per shared scale. `rangeTrack`, `trackValue`: the span and the steps of the range slider |
 
 ## Data flow
 
 1. `src/dom/extract.ts` reads the page into a `PageSnapshot` of text.
-2. `profileTable` decides what each column can be and computes its
-   statistics.
+2. `profileTable` (`library/src/read/profile.ts`) decides what each column
+   can be and computes its statistics.
 3. `src/decide/judge.ts` asks the model about the numeric and categorical
    profiles, and orders categories with `orderFromPairs`. It shades date
    columns with `parseDateColumn` and does not ask the model about them. The
@@ -67,11 +71,13 @@ all import it.
 - Every row of a `TableSnapshot` has exactly `headers.length` strings.
 - `positions` applies polarity, so 1 is always the better end, or the higher
   end when there is no better end. `schemeColor` takes that position as is.
-- `profile.ts` output is part of every model request. Its samples, headers,
-  levels, and statistics change the request bodies, so a change breaks the
-  recordings in `fixtures/recordings/` (keyed by the SHA-256 of each body)
-  and the deployed endpoint's allowlist. A change to profiles needs new
-  recordings and an endpoint deploy.
+- `profileTable`'s output is part of every model request. Its samples,
+  headers, levels, and statistics change the request bodies, so a change
+  breaks the recordings in `fixtures/recordings/` (keyed by the SHA-256 of
+  each body) and the deployed endpoint's allowlist. A change to profiles
+  needs new recordings and an endpoint deploy. Since the extension now reads
+  through `library/src/read`, an edit there changes the extension's requests
+  too.
 - Lookups by cell text use own keys only (`Object.hasOwn`, `Map`), so text
   such as "constructor" is not read from `Object.prototype`.
 

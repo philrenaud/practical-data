@@ -42,6 +42,8 @@ export const KINDS: readonly KindInfo[] = [
     about: [
       "A low price is better. A high batting average is better. A tall building is not better or worse.",
       "The direction sets which end of the scale gets the good color. When no direction is better, the scale uses one hue. Thus the color does not show a judgment that the data does not have.",
+      "A temperature with no better direction is the one exception. Code paints it from blue for the coldest value to red for the warmest, as a weather map does. A column in °C or °F is a temperature. A column in bare ° is one only when its header does not name an angle, a direction or a coordinate (Wind, Bearing, Lat) and its values stay between -90 and 140, because bearings run to 360.",
+      "The model is told when a column is a temperature. Whether warmer weather is better depends on the season and the reader, so a forecast's highs, lows and feels-like read as neutral. A temperature with a better end whatever the weather, such as a processor's load temperature, keeps its direction.",
     ],
     questions: ["n#.polarity", "c#.polarity"],
     rule: (p) =>
@@ -82,7 +84,7 @@ export const KINDS: readonly KindInfo[] = [
       "A Total row or an Average row can make the scale too wide. Then all other rows look small.",
       "Code finds the rows that can be totals and asks the model about them. Code ignores total rows: they are not on the scale and not shaded.",
       "A first or last row whose numbers are the sums of the other rows is a total without a question, such as a box score's team row that has no label.",
-      "Code asks the model only about tables of five or more rows. In a smaller table, such as an election result with two candidates and a total, only the sums can mark a total, and every numeric column must add up.",
+      "Code asks the model only about tables of five or more rows. In a smaller table, such as an election result with two candidates and a total, only the sums can mark a total, and every numeric column must add up, with one exception. A column whose value in that row lies within the other rows' values, such as a short box score's average or longest gain, is set aside, as long as at least half the numeric columns add up.",
       "A row with a cell that says Total, such as the last row of a worked bill with one cost column, needs only one column to add up, but every numeric column must.",
       "A Total row in the middle of a table, above an Average row or a share row, is a total when it says Total and its numbers are the sums of the rows above it in every numeric column. A monthly table read by rows puts its Total there. A label alone is not enough: a plan named Total Care stays on the scale.",
     ],
@@ -110,10 +112,11 @@ export const KINDS: readonly KindInfo[] = [
     about: [
       "Some benchmark tables show one benchmark in each row and one model in each column. In these tables, each row is one measure.",
       "When a table has two or more number columns, the model tells which direction to compare. Code reads a row-based table one row at a time, as if each row is a column.",
+      "Code does not ask when every cell in the first column is empty, as when each row is named only by a logo. Read by rows, those cells would become the column names, so no column would have one, and a column of averages would be left out as a summary row.",
     ],
     questions: ["table.orientation"],
     rule: (p, rows) =>
-      `Read the table by rows when P(rows) is ${p.rows} or more and the table has ${rows} rows or fewer.`,
+      `Read the table by rows when P(rows) is ${p.rows} or more, the table has ${rows} rows or fewer, and the first column has at least one label.`,
   },
 ];
 

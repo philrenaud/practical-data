@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DecisionError, type Answer, type DecisionModel, type DecisionRequest } from "../src/decide/model.ts";
 import { judgePage } from "../src/decide/judge.ts";
 import { followsRows, sumRows } from "../src/decide/questions.ts";
-import type { NumericProfile } from "../src/core/profile.ts";
+import type { NumericProfile } from "../library/src/read/profile.ts";
 import type { PageSnapshot } from "../src/core/types.ts";
 
 /** A fake model that answers by question id, so tests exercise judge composition, not inference. */
@@ -394,9 +394,7 @@ test("date columns are shaded by code, never asked about, and never shared", asy
   const j = await judgePage(
     model,
     { url: "https://example.test", title: "Sets", tables: [releases("t0"), releases("t1")] },
-    undefined,
-    {},
-    now,
+    { now },
   );
   assert.deepEqual(asked, []);
   assert.equal(j.usage.requests, 0);
@@ -457,6 +455,22 @@ test("a row whose numbers add up to the other rows is a total", () => {
     sumRows(columns([620, 380, 1000], [62, 38, 100], [4, 2, 1]), 3),
     [],
     "a small table needs every column to add up",
+  );
+  // A short rushing table: carries, yards and touchdowns add up; the average and the longest do not.
+  assert.deepEqual(
+    sumRows(columns([14, 6, 2, 22], [71, 20, -3, 88], [5.1, 3.3, -1.5, 4.0], [1, 0, 0, 1], [19, 8, -1, 19]), 4),
+    [3],
+    "a small table's average and longest sit inside the others' range",
+  );
+  assert.deepEqual(
+    sumRows(columns([14, 6, 2, 22], [71, 20, -3, 88], [5.1, 3.3, -1.5, 4.0], [19, 8, -1, 19], [7, 3, 4, 5]), 4),
+    [],
+    "a small table still needs at least half its columns to add up",
+  );
+  assert.deepEqual(
+    sumRows(columns([14, 6, 2, 22], [71, 20, -3, 88], [19, 8, -1, 30]), 4),
+    [],
+    "a value outside the others' range still counts against",
   );
   assert.deepEqual(sumRows(columns([2, 1], [2, 1]), 2), [], "two rows cannot hold a total");
   assert.deepEqual(sumRows(columns([1, 0, 0, 0, 1], [9, 7, 4, 2, 1]), 5), [], "one column adding up by chance");
@@ -543,4 +557,34 @@ test("a total found by code is left out of the domain even when the model calls 
   const tackles = t.encodings.find((e) => e.header === "Tackles");
   assert.ok(tackles?.kind === "quantitative");
   assert.deepEqual(tackles.domain, [1, 9]);
+});
+
+test("the polarity question says when a column is a temperature", async () => {
+  const asked: string[] = [];
+  const model = scripted((id, req) => {
+    if (id.endsWith(".polarity")) asked.push(String(req.questions[id]!.instructions));
+    if (id.endsWith(".role")) return choice({ measure: 0.95, identifier: 0.05 });
+    return { type: "noul", noul: 0 };
+  });
+  await judgePage(model, {
+    url: "https://example.test",
+    title: "Forecast",
+    tables: [
+      {
+        id: "t0",
+        title: "Forecast",
+        headers: ["Day", "Feels like", "Wind", "Wind dir"],
+        rows: [
+          ["Mon", "12 °C", "13 km/h", "250°"],
+          ["Tue", "-5 °C", "21 km/h", "280°"],
+          ["Wed", "3 °C", "8 km/h", "10°"],
+          ["Thu", "7 °C", "17 km/h", "170°"],
+        ],
+      },
+    ],
+  });
+  const note = (header: string) => asked.find((q) => q.includes(`("${header}")`))?.includes("is a temperature");
+  assert.equal(note("Feels like"), true);
+  assert.equal(note("Wind"), false);
+  assert.equal(note("Wind dir"), false);
 });

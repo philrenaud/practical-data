@@ -5,7 +5,8 @@
  * a shadow root, so page CSS does not reach it. It is positioned over the page
  * and does not change the table's layout.
  */
-import type { Orientation } from "../core/orient.ts";
+import type { Orientation } from "../../library/src/read/orient.ts";
+import type { ColumnExplanation } from "../core/explain.ts";
 
 export interface SortOption {
   /** Index into the table snapshot's headers. */
@@ -26,6 +27,17 @@ export interface CopyControlState {
   readonly paginated: boolean;
 }
 
+/** What the judgment decided for each column of a table, for the Why panel. */
+export interface ExplainState {
+  /** Every column of the table as judged, in order. */
+  readonly columns: readonly (ColumnExplanation & {
+    /** The column's legend gradient, or null when it is not shaded. */
+    readonly stops: readonly string[] | null;
+  })[];
+  /** The note about rows left out as totals, or null. */
+  readonly totals: string | null;
+}
+
 export interface TableControlState {
   readonly orientation: Orientation;
   readonly hidden: boolean;
@@ -39,6 +51,8 @@ export interface TableControlState {
   readonly isolate: { readonly isolated: boolean } | null;
   /** True when the table has shading to hide, or hidden shading to show again. */
   readonly shaded: boolean;
+  /** The judgment in words, or null when the table's shading is hidden. */
+  readonly explain: ExplainState | null;
 }
 
 export interface TableControlHandlers {
@@ -57,7 +71,8 @@ const CSS = `
 :host { all: initial; }
 .bar {
   position: fixed; z-index: 2147483645; display: none; align-items: center; gap: 6px;
-  padding: 4px; border-radius: 9px; background: rgb(22 22 26 / 0.96); color: #f3f1ec;
+  flex-wrap: wrap; box-sizing: border-box; max-width: calc(100vw - 8px);
+  padding: 4px; border-radius: 9px; background: rgb(22 22 26); color: #f3f1ec;
   font: 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 8px 22px rgb(0 0 0 / 0.28);
 }
@@ -66,7 +81,7 @@ const CSS = `
 .seg { display: inline-flex; padding: 2px; border-radius: 7px; background: rgb(255 255 255 / 0.08); }
 button {
   all: unset; cursor: pointer; padding: 5px 9px; border-radius: 6px; color: #d9d4ca;
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
 }
 button svg { flex: none; }
 button:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
@@ -93,6 +108,40 @@ select:hover { background-color: rgb(255 255 255 / 0.12); color: #fff; }
 select:focus-visible { outline: 2px solid #8f82f0; outline-offset: 1px; }
 option { background: #1d1c21; color: #f3f1ec; }
 .note { padding: 0 6px; color: #a7a196; }
+button[aria-expanded="true"] { background: rgb(255 255 255 / 0.16); color: #fff; }
+/*
+ * The Why panel lists the judgment for every column. It sits beside the
+ * table when the window has room, so the columns stay in view, and under the
+ * bar when it doesn't. It is fixed in place like the bar, so it never moves
+ * the page.
+ */
+.why {
+  position: fixed; box-sizing: border-box; overflow: auto; overscroll-behavior: contain;
+  padding: 6px; border-radius: 12px; background: rgb(22 22 26); color: #f3f1ec;
+  font: 13px/1.4 "Bricolage Grotesque", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 14px 36px rgb(0 0 0 / 0.3);
+  scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+.why ol { list-style: none; margin: 0; padding: 0; }
+.why li {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px;
+  padding: 7px 8px; border-radius: 7px;
+}
+.why li + li { box-shadow: 0 -1px 0 rgb(255 255 255 / 0.06); }
+.why .sw { grid-row: 1; align-self: center; height: 4px; border-radius: 2px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); }
+.why .off .sw { height: 0; border-top: 1px dashed rgb(255 255 255 / 0.22); box-shadow: none; }
+.why .name { grid-row: 1; font-weight: 600; overflow-wrap: anywhere; }
+.why .kind { grid-row: 1; justify-self: end; align-self: baseline; font-size: 11px; letter-spacing: 0.03em; color: #c9c3b8; white-space: nowrap; }
+.why .detail { grid-column: 2 / 4; font-size: 12px; color: #a7a196; overflow-wrap: anywhere; }
+.why .off .name { font-weight: 500; color: #c9c3b8; }
+.why .off .kind { color: #8a857c; }
+.why .totals { margin: 4px 8px 4px; padding-top: 8px; border-top: 1px solid rgb(255 255 255 / 0.1); font-size: 12px; color: #a7a196; }
+@media (forced-colors: active) {
+  .bar, .why { border: 1px solid CanvasText; }
+  .why .sw { forced-color-adjust: none; }
+  .why .off .sw { visibility: hidden; }
+  button[aria-expanded="true"], button[aria-pressed="true"] { outline: 1px solid Highlight; }
+}
 `;
 
 /** Inline icons for action chips. Stroke follows the text color, so hover brightens them with the label. */
@@ -115,6 +164,8 @@ const ICONS = {
   ),
   /** A chain: the table shares its scales with the page again. */
   link: SVG('<path d="M5 8.5H3.5a2.5 2.5 0 0 1 0-5H5"/><path d="M7 3.5h1.5a2.5 2.5 0 1 1 0 5H7"/><path d="M4.5 6h3"/>'),
+  /** A legend list, a mark beside each line: what each column was judged to be. */
+  why: SVG('<path d="M1.5 2.5h2M1.5 6h2M1.5 9.5h2"/><path d="M5.5 2.5h5M5.5 6h5M5.5 9.5h3.5"/>'),
   /** A struck chain: scale this table by its own values. */
   linkOff: SVG(
     '<path d="M5 8.5H3.5a2.5 2.5 0 0 1 0-5H5"/><path d="M7 3.5h1.5a2.5 2.5 0 1 1 0 5H7"/><path d="M2.2 10.3 9.8 1.7"/>',
@@ -125,6 +176,8 @@ let bar: { host: HTMLElement; el: HTMLDivElement } | null = null;
 let current: { table: HTMLTableElement; state: TableControlState; handlers: TableControlHandlers } | null = null;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let scrollWatched = false;
+/** True while the Why panel is open. It closes with the bar. */
+let whyOpen = false;
 
 const ensureBar = () => {
   if (bar !== null && bar.host.isConnected) return bar;
@@ -140,16 +193,84 @@ const ensureBar = () => {
   el.addEventListener("pointerenter", () => clearTimeout(hideTimer));
   el.addEventListener("pointerleave", scheduleHide);
   bar = { host, el };
-  if (!scrollWatched)
-    addEventListener("scroll", () => bar?.el.classList.remove("open"), { passive: true, capture: true });
+  if (!scrollWatched) {
+    // Escape closes an open panel wherever the focus is, since the click that opened it may have left it on the page.
+    addEventListener(
+      "keydown",
+      (ev) => {
+        if (ev.key !== "Escape" || !whyOpen) return;
+        ev.stopPropagation();
+        setWhy(false);
+      },
+      { capture: true },
+    );
+    addEventListener(
+      "scroll",
+      // Scrolling the panel's own list must not close it.
+      (ev) => !ev.composedPath().includes(host) && hideBar(),
+      { passive: true, capture: true },
+    );
+  }
   scrollWatched = true;
   return bar;
 };
 
+function hideBar() {
+  whyOpen = false;
+  bar?.el.querySelector(".why")?.remove();
+  bar?.el.querySelector("button[aria-expanded]")?.setAttribute("aria-expanded", "false");
+  bar?.el.classList.remove("open");
+}
+
 function scheduleHide() {
   clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => bar?.el.classList.remove("open"), 350);
+  hideTimer = setTimeout(hideBar, 350);
 }
+
+/** Builds the Why panel: one entry per column, with the column's gradient, its judged kind, and the reason. */
+const whyPanel = (explain: ExplainState): HTMLElement => {
+  const panel = document.createElement("div");
+  panel.className = "why";
+  panel.id = "pd-why";
+  panel.setAttribute("role", "region");
+  panel.setAttribute("aria-label", "Why each column is shaded or not");
+  const list = document.createElement("ol");
+  for (const c of explain.columns) {
+    const item = document.createElement("li");
+    item.className = c.on ? "on" : "off";
+    const swatch = document.createElement("span");
+    swatch.className = "sw";
+    swatch.setAttribute("aria-hidden", "true");
+    if (c.stops !== null && c.stops.length > 1)
+      swatch.style.background = `linear-gradient(90deg, ${c.stops.join(", ")})`;
+    const part = (cls: string, text: string) => {
+      const span = document.createElement("span");
+      span.className = cls;
+      span.textContent = text;
+      return span;
+    };
+    item.append(swatch, part("name", c.header), part("kind", c.kind), part("detail", c.detail));
+    list.append(item);
+  }
+  panel.append(list);
+  if (explain.totals !== null) {
+    const note = document.createElement("p");
+    note.className = "totals";
+    note.textContent = explain.totals;
+    panel.append(note);
+  }
+  return panel;
+};
+
+/** Opens or closes the Why panel for the table the bar shows. */
+const setWhy = (open: boolean) => {
+  whyOpen = open;
+  // The render replaces the chip. If the focus was in the bar, it goes to the new chip, so a keyboard user stays put.
+  const inBar = bar?.host.shadowRoot?.activeElement != null;
+  render();
+  if (current !== null) place(current.table);
+  if (inBar) bar?.el.querySelector<HTMLButtonElement>("button[aria-controls]")?.focus();
+};
 
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -268,6 +389,17 @@ const render = () => {
       sep,
     );
   }
+  const { explain } = state;
+  if (explain !== null) {
+    const b = button("Why", null, () => setWhy(!whyOpen), ICONS.why);
+    b.setAttribute("aria-expanded", String(whyOpen));
+    b.setAttribute("aria-controls", "pd-why");
+    b.title = "Why each column is shaded or not";
+    const sep = document.createElement("span");
+    sep.className = "sep";
+    el.append(b, sep);
+    if (whyOpen) el.append(whyPanel(explain));
+  }
   if (state.shaded) {
     el.append(
       button(
@@ -288,10 +420,14 @@ const render = () => {
     );
   }
   // A skipped control can leave a separator leading, trailing, or doubled.
+  // The Why panel is placed on its own, so it goes last and counts for nothing here.
+  const panel = el.querySelector(".why");
+  panel?.remove();
   for (const sep of el.querySelectorAll(".sep")) {
     const before = sep.previousElementSibling;
     if (before === null || before.classList.contains("sep") || sep.nextElementSibling === null) sep.remove();
   }
+  if (panel !== null) el.append(panel);
 };
 
 const place = (table: HTMLTableElement) => {
@@ -301,8 +437,30 @@ const place = (table: HTMLTableElement) => {
   const w = el.offsetWidth;
   const h = el.offsetHeight;
   const top = r.top - h - 6 >= 4 ? r.top - h - 6 : Math.max(4, r.top + 6);
+  const left = Math.min(Math.max(4, r.right - w), innerWidth - w - 4);
   el.style.top = `${top}px`;
-  el.style.left = `${Math.min(Math.max(4, r.right - w), innerWidth - w - 4)}px`;
+  el.style.left = `${left}px`;
+  const panel = el.querySelector<HTMLElement>(".why");
+  if (panel === null) return;
+  const width = Math.min(320, innerWidth - 8);
+  panel.style.width = `${width}px`;
+  // Beside the table, level with the bar, when the window has room on the right. A narrow table's bar can be wider than it.
+  const side = Math.max(r.right, left + w) + 8;
+  if (innerWidth - side >= width + 4) {
+    panel.style.left = `${side}px`;
+    panel.style.top = `${top}px`;
+    panel.style.bottom = "";
+    panel.style.maxHeight = `${Math.max(120, innerHeight - top - 8)}px`;
+    return;
+  }
+  // Otherwise under the bar and lined up with its right edge, or over the bar when the window is too short below it.
+  panel.style.left = `${Math.min(Math.max(4, left + w - width), innerWidth - width - 4)}px`;
+  const below = innerHeight - (top + h + 6) - 8;
+  const above = top - 6 - 8;
+  const roomBelow = below >= Math.min(panel.scrollHeight, 240) || below >= above;
+  panel.style.maxHeight = `${Math.max(120, Math.min(440, roomBelow ? below : above))}px`;
+  panel.style.top = roomBelow ? `${top + h + 6}px` : "";
+  panel.style.bottom = roomBelow ? "" : `${innerHeight - top + 6}px`;
 };
 
 const attached = new WeakMap<HTMLTableElement, { state: TableControlState; detach: () => void }>();
@@ -322,6 +480,7 @@ export const attachControls = (table: HTMLTableElement, state: TableControlState
   const enter = (ev: PointerEvent) => {
     if (ev.pointerType !== "mouse") return;
     clearTimeout(hideTimer);
+    if (current?.table !== table) whyOpen = false;
     current = { table, state: entry.state, handlers };
     render();
     place(table);
@@ -339,5 +498,5 @@ export const attachControls = (table: HTMLTableElement, state: TableControlState
 export const detachControls = (table: HTMLTableElement) => {
   attached.get(table)?.detach();
   attached.delete(table);
-  if (current?.table === table) bar?.el.classList.remove("open");
+  if (current?.table === table) hideBar();
 };

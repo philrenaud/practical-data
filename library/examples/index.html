@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- This page shades its own tables, so it tells the Practical Data extension to leave it alone. -->
+    <meta name="practical-data" content="off" />
+    <!-- The title is sent to the model with each table, so the answers in test/recordings depend on it. -->
+    <title>practical-data: three ways to shade a table</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: light-dark(#fbfaf7, #14161a);
+        --ink: light-dark(#1d1c1a, #e9e7e2);
+        --rule: light-dark(#d9d5cc, #33373e);
+      }
+      body {
+        margin: 0;
+        padding: 2rem 1rem 4rem;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          16px/1.5 "Iowan Old Style",
+          "Palatino Linotype",
+          Palatino,
+          Georgia,
+          serif;
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 2.5rem 0 0.25rem;
+      }
+      p {
+        margin: 0 0 0.75rem;
+      }
+      code {
+        font:
+          0.85em ui-monospace,
+          "SF Mono",
+          Menlo,
+          monospace;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      caption {
+        text-align: left;
+        font-style: italic;
+        padding-bottom: 0.25rem;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 0.4rem 0.7rem;
+        border-bottom: 1px solid var(--rule);
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Ways to shade a table</h1>
+      <p>
+        The same table each time. The model decided that a lower price and weight are better, and that a higher battery
+        life and camera score are better.
+      </p>
+
+      <h2>1. In the browser, through your endpoint</h2>
+      <p><code>shade("#runtime", { endpoint: "/api/shade" })</code>. Hover a header for its legend.</p>
+      <div class="scroll"><!--runtime--></div>
+
+      <h2>2. On the server, with no script</h2>
+      <p>The server called <code>cellStyles(table, judgment)</code> and wrote the colors into the HTML.</p>
+      <div class="scroll"><!--server--></div>
+
+      <h2>3. With a script tag</h2>
+      <p><code>PracticalData.shade("#global", { endpoint: "/api/shade" })</code></p>
+      <div class="scroll"><!--global--></div>
+
+      <h2>4. With attributes in your markup</h2>
+      <p>
+        <code>PracticalData.shade({ endpoint: "/api/shade" })</code> with no selector shades the tables that have a
+        <code>data-pd</code> attribute. In this one, <code>data-pd="off"</code> keeps the margin and stock columns and
+        the reference row away from the model and out of the shading. The table picks its own palette, and the weight
+        column has no legend.
+      </p>
+      <div class="scroll">
+        <table id="hooks" data-pd data-pd-palette="teal">
+          <caption>
+            Phones compared
+          </caption>
+          <colgroup>
+            <col span="6" />
+            <col data-pd="off" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Phone</th>
+              <th>Price</th>
+              <th data-pd="off">Margin</th>
+              <th>Battery</th>
+              <th data-pd-legend="off">Weight</th>
+              <th>Camera score</th>
+              <th>Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pixel 11</td>
+              <td>$799</td>
+              <td>38%</td>
+              <td>31 h</td>
+              <td>198 g</td>
+              <td>154</td>
+              <td>1,204</td>
+            </tr>
+            <tr>
+              <td>iPhone 18</td>
+              <td>$899</td>
+              <td>44%</td>
+              <td>27 h</td>
+              <td>172 g</td>
+              <td>151</td>
+              <td>3,870</td>
+            </tr>
+            <tr>
+              <td>Galaxy S27</td>
+              <td>$859</td>
+              <td>41%</td>
+              <td>29 h</td>
+              <td>168 g</td>
+              <td>149</td>
+              <td>2,115</td>
+            </tr>
+            <tr>
+              <td>Nothing 4</td>
+              <td>$549</td>
+              <td>22%</td>
+              <td>33 h</td>
+              <td>190 g</td>
+              <td>128</td>
+              <td>640</td>
+            </tr>
+            <tr>
+              <td>Fairphone 6</td>
+              <td>$629</td>
+              <td>19%</td>
+              <td>24 h</td>
+              <td>212 g</td>
+              <td>117</td>
+              <td>312</td>
+            </tr>
+            <tr data-pd="off">
+              <td>Foldable, for reference</td>
+              <td>$1,799</td>
+              <td>47%</td>
+              <td>22 h</td>
+              <td>253 g</td>
+              <td>140</td>
+              <td>95</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+    <script type="module">
+      import { shade } from "/dist/dom.js";
+      await shade("#runtime", { endpoint: "/api/shade" });
+      document.documentElement.dataset.runtime = "done";
+    </script>
+    <script src="/dist/practical-data.global.js"></script>
+    <script>
+      PracticalData.shade("#global", { endpoint: "/api/shade" }).then(() => {
+        document.documentElement.dataset.global = "done";
+      });
+      // No selector: only the tables that have a data-pd attribute.
+      PracticalData.shade({ endpoint: "/api/shade" }).then(({ tables }) => {
+        document.documentElement.dataset.hooks = tables.map((table) => table.id).join(" ");
+      });
+    </script>
+  </body>
+</html>

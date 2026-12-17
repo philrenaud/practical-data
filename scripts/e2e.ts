@@ -15,13 +15,13 @@
  * - Text on painted cells keeps a contrast ratio of at least 4.5:1.
  * - In a directional column, the best cell is greener than the worst.
  * - Legend headers carry the gradient underline.
- * - Painting changes no column width.
+ * - Painting changes no column width or header text color.
  * - A collapsed table is judged after it expands.
  * - Turning shading off restores the original markup exactly.
  * - A table marked `data-e2e-skip` (an app list) is not judged.
  *
- * Then it runs three scenarios: page lifecycle, per-table controls, and the
- * popup. Screenshots go to artifacts/screens/.
+ * Then it runs scenarios for the page lifecycle, the per-table controls and
+ * their Why panel, and the popup. Screenshots go to artifacts/screens/.
  */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -319,6 +319,10 @@ const run = async (name: string, url: string, live: boolean): Promise<PageReport
     const thWidths = () =>
       page.evaluate(() => [...document.querySelectorAll("th")].map((h) => h.getBoundingClientRect().width));
     const paintedWidths = await thWidths();
+    // Painting must not change a header's text color. Some pages color text by the style attribute itself.
+    const thColors = () =>
+      page.evaluate(() => [...document.querySelectorAll("th")].map((h) => getComputedStyle(h).color));
+    const paintedColors = await thColors();
     // Without the "tabs" permission, the worker cannot match tabs by URL. Only this page is open, so send to every tab.
     await worker.evaluate(async () => {
       for (const tab of await chrome.tabs.query({})) {
@@ -333,6 +337,8 @@ const run = async (name: string, url: string, live: boolean): Promise<PageReport
     const plainWidths = await thWidths();
     const shifted = plainWidths.filter((w, i) => Math.abs(w - (paintedWidths[i] ?? w)) > 1).length;
     if (shifted > 0) report.problems.push(`painting changed the width of ${shifted} header cell(s)`);
+    const recolored = (await thColors()).filter((c, i) => c !== (paintedColors[i] ?? c)).length;
+    if (recolored > 0) report.problems.push(`painting changed the text color of ${recolored} header cell(s)`);
     const leftovers = await page.evaluate(
       () => document.querySelectorAll("[data-pd-styled], [data-pd-t], [data-pd-table], [data-pd-legend]").length,
     );
@@ -713,6 +719,241 @@ const isolateScenario = async (): Promise<string[]> => {
   return problems;
 };
 
+// ── The Why panel: each column's judgment in words ──────────────────────────
+
+const whyScenario = async (): Promise<string[]> => {
+  const problems: string[] = [];
+  const page = await context.newPage();
+  await page.goto(`${base}/synthetic/edge-cases.html`, { waitUntil: "domcontentloaded" });
+  const wine = page.locator("#wine");
+  await wine.scrollIntoViewIfNeeded();
+  await page
+    .waitForFunction(
+      () =>
+        ["#wine", "#store-a"].every((id) => (document.querySelector(id)?.getAttribute("data-pd-encoded") ?? "") !== ""),
+      undefined,
+      { timeout: 15_000, polling: 100 },
+    )
+    .catch(() => undefined);
+  const hover = async (locator: ReturnType<typeof page.locator>) => {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(450);
+    const box = (await locator.boundingBox())!;
+    await page.mouse.move(box.x + 30, box.y + 30);
+    await page.waitForTimeout(200);
+  };
+  const panelText = () =>
+    page
+      .locator("[data-pd-controls]")
+      .evaluate((h) => h.shadowRoot?.querySelector(".why")?.textContent ?? null)
+      .catch(() => null);
+  const layout = () =>
+    page.evaluate(() => {
+      const r = document.querySelector("#wine")!.getBoundingClientRect();
+      return `${r.x},${r.y},${r.width},${r.height},${document.documentElement.scrollHeight},${scrollY}`;
+    });
+
+  if ((await panelText()) !== null) problems.push("why: the panel should not exist before the bar opens it");
+  await hover(wine);
+  if ((await panelText()) !== null) problems.push("why: opening the bar should not open the panel");
+  const before = await layout();
+  const why = page.locator("[data-pd-controls] button", { hasText: "Why" });
+  if ((await why.count()) === 0) {
+    problems.push("why: a shaded table's bar should offer Why");
+    await page.close();
+    return problems;
+  }
+  await why.click();
+  const text = (await panelText()) ?? "";
+  // The wine table's judgment, recorded: two label columns ordered, the price an amount, the names ignored.
+  for (const want of [
+    "SweetnessOrdered labelsDry → Off-dry → Sweet",
+    "BodyOrdered labelsLight → Medium → Full",
+    "GlassAmountlower is better · linear",
+    "RegionIgnoredlabels with no natural order",
+  ])
+    if (!text.includes(want)) problems.push(`why: the wine panel should say "${want}", got "${text}"`);
+  if ((await why.getAttribute("aria-expanded")) !== "true") problems.push("why: the open chip should be expanded");
+  if ((await layout()) !== before) problems.push("why: opening the panel moved the table or the page");
+  await page.screenshot({ path: "artifacts/screens/why.png" });
+  await page.keyboard.press("Escape");
+  if ((await panelText()) !== null) problems.push("why: Escape should close the panel");
+
+  // A table on a shared scale says so, and the panel closes with the bar.
+  const storeA = page.locator("#store-a");
+  await storeA.scrollIntoViewIfNeeded();
+  await hover(storeA);
+  await why.click();
+  const shared = (await panelText()) ?? "";
+  if (!shared.includes("Price (USD)Amountlower is better · linear · shared scale"))
+    problems.push(`why: Store A's price should read as a shared scale, got "${shared}"`);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(600);
+  if ((await panelText()) !== null) problems.push("why: the panel should close when the bar does");
+  await page.close();
+  return problems;
+};
+
+// ── Setting a column's range ────────────────────────────────────────────────
+
+const rangeScenario = async (): Promise<string[]> => {
+  const problems: string[] = [];
+  const page = await context.newPage();
+  const ready = () =>
+    page
+      .waitForFunction(
+        () =>
+          ["#store-a", "#store-b"].every(
+            (id) => (document.querySelector(id)?.getAttribute("data-pd-encoded") ?? "") !== "",
+          ),
+        undefined,
+        { timeout: 15_000, polling: 100 },
+      )
+      .catch(() => undefined);
+  await page.goto(`${base}/synthetic/edge-cases.html`, { waitUntil: "domcontentloaded" });
+  await page.locator("#store-a").scrollIntoViewIfNeeded();
+  await ready();
+  // Blender is $89 in Store A and $120 in Store B, mid-scale on the shared [35, 249] domain.
+  const CELL_A = "#store-a tbody tr:nth-child(3) td:nth-child(2)";
+  const CELL_B = "#store-b tbody tr:nth-child(3) td:nth-child(2)";
+  const fill = (selector: string) => page.locator(selector).evaluate((td) => getComputedStyle(td).backgroundColor);
+  const changes = (selector: string, from: string) =>
+    page
+      .waitForFunction(
+        ([sel, prev]) => {
+          const td = document.querySelector(sel!);
+          return td !== null && getComputedStyle(td).backgroundColor !== prev;
+        },
+        [selector, from],
+        { timeout: 10_000, polling: 100 },
+      )
+      .catch(() => undefined);
+  const openCard = async (table: string) => {
+    await page.mouse.move(0, 0);
+    const box = (await page.locator(`${table} thead th:nth-child(2)`).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    await page.waitForTimeout(250);
+  };
+  const lo = page.locator('[data-pd-card] input[data-end="lo"]');
+  const hi = page.locator('[data-pd-card] input[data-end="hi"]');
+  const preset = (label: string) => page.locator("[data-pd-card] button", { hasText: label });
+  const cardText = () => page.locator("[data-pd-card]").evaluate((host) => host.shadowRoot?.textContent ?? "");
+  /** The two ends as the card prints them, such as "$35 to $249". */
+  const ends = () =>
+    page
+      .locator("[data-pd-card]")
+      .evaluate((host) =>
+        [...(host.shadowRoot?.querySelectorAll(".ends span") ?? [])].map((x) => x.textContent).join(" to "),
+      );
+  const stored = async () =>
+    JSON.stringify((await worker.evaluate(() => chrome.storage.local.get("ranges")))["ranges"] ?? {});
+
+  const sharedA = await fill(CELL_A);
+  const sharedB = await fill(CELL_B);
+  await openCard("#store-a");
+  if ((await hi.count()) === 0) {
+    problems.push("range: the card of a number column should have a thumb for each end of its scale");
+    await page.close();
+    return problems;
+  }
+  if ((await ends()) !== "$35 to $249")
+    problems.push(`range: the ends should start at the fitted range, got ${await ends()}`);
+
+  // Dragging the high thumb repaints the page before the mouse is let go, and saves nothing until then.
+  const slider = (await hi.boundingBox())!;
+  const thumbY = slider.y + slider.height / 2;
+  // $249 is halfway along the 0 to 498 track.
+  const thumbX = slider.x + slider.width / 2;
+  await page.mouse.move(thumbX, thumbY);
+  await page.mouse.down();
+  await page.mouse.move(thumbX + 50, thumbY, { steps: 5 });
+  await changes(CELL_A, sharedA);
+  if ((await fill(CELL_A)) === sharedA) problems.push("range: dragging a thumb should repaint the column as it moves");
+  if ((await fill(CELL_B)) === sharedB)
+    problems.push("range: dragging a thumb on a shared scale should repaint Store B");
+  if ((await stored()) !== "{}") problems.push("range: a drag should save nothing before the mouse is let go");
+  await page.screenshot({ path: "artifacts/screens/range-drag.png" });
+  // Back near the data's top, the thumb lands on it, which is where it started.
+  await page.mouse.move(thumbX + 1, thumbY, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  if ((await fill(CELL_A)) !== sharedA || (await ends()) !== "$35 to $249")
+    problems.push(`range: a thumb dragged back to the data's end should restore the fitted range, got ${await ends()}`);
+  if ((await stored()) !== "{}") problems.push("range: a thumb let go where it started should save nothing");
+
+  // The high thumb at the end of its track widens the shared scale, which moves both tables.
+  await hi.focus();
+  await hi.press("End");
+  await changes(CELL_A, sharedA);
+  const wideA = await fill(CELL_A);
+  if (wideA === sharedA) problems.push("range: a wider range should change Store A's tint");
+  if ((await fill(CELL_B)) === sharedB) problems.push("range: a range on a shared scale should change Store B too");
+  await page.waitForTimeout(300);
+  if ((await page.locator("[data-pd-card] .card.open").count()) === 0)
+    problems.push("range: the card should stay open after a range is set");
+  if (!(await cardText()).includes("Custom range")) problems.push("range: the card should say the range is custom");
+  if ((await stored()).includes("edge-cases")) problems.push("range: storage should not hold the page's address");
+  await page.screenshot({ path: "artifacts/screens/range.png" });
+
+  if ((await ends()) !== "$35 to $498") problems.push(`range: the card should print the new ends, got ${await ends()}`);
+
+  // The low thumb stops short of the high one.
+  await lo.focus();
+  await lo.press("End");
+  await page.waitForTimeout(300);
+  if ((await fill(CELL_A)) !== wideA || (await ends()) !== "$35 to $498")
+    problems.push(`range: the low thumb should not pass the high one, got ${await ends()}`);
+
+  // The range outlasts the page.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("#store-a").scrollIntoViewIfNeeded();
+  await ready();
+  if ((await fill(CELL_A)) !== wideA) problems.push("range: the range should still apply after a reload");
+
+  // An isolated table leaves the shared range and takes its own.
+  const wideB = await fill(CELL_B);
+  await page.mouse.move(0, 0);
+  const tableBox = (await page.locator("#store-a").boundingBox())!;
+  await page.mouse.move(tableBox.x + 30, tableBox.y + 30);
+  await page.waitForTimeout(200);
+  await page.locator("[data-pd-controls] button", { hasText: "Isolate scales" }).click();
+  await changes(CELL_A, wideA);
+  const isolatedA = await fill(CELL_A);
+  if (isolatedA === wideA) problems.push("range: an isolated table should drop the shared range");
+  await openCard("#store-a");
+  if ((await ends()) !== "$39 to $89")
+    problems.push(`range: an isolated table should show its own extent, got ${await ends()}`);
+  // On the table's own [39, 89] the Blender is the dearest either way, so the Toaster ($54) shows the change.
+  const MID_A = "#store-a tbody tr:nth-child(2) td:nth-child(2)";
+  const isolatedMid = await fill(MID_A);
+  await preset("From zero").click();
+  await changes(MID_A, isolatedMid);
+  const ownMid = await fill(MID_A);
+  if (ownMid === isolatedMid) problems.push("range: From zero should rescale the isolated table");
+  if ((await fill(CELL_B)) !== wideB) problems.push("range: an isolated table's range should leave Store B alone");
+
+  // Fit to data puts each range back.
+  await openCard("#store-a");
+  await preset("Fit to data").click();
+  await changes(MID_A, ownMid);
+  if ((await fill(MID_A)) !== isolatedMid)
+    problems.push("range: Fit to data should restore the isolated table's own extent");
+  await page.mouse.move(tableBox.x + 30, tableBox.y + 30);
+  await page.waitForTimeout(200);
+  await page.locator("[data-pd-controls] button", { hasText: "Share scales" }).click();
+  await changes(CELL_A, isolatedA);
+  await openCard("#store-b");
+  await preset("Fit to data").click();
+  await changes(CELL_B, wideB);
+  if ((await fill(CELL_A)) !== sharedA || (await fill(CELL_B)) !== sharedB)
+    problems.push("range: Fit to data on the shared scale should restore both tables");
+  await page.waitForTimeout(200);
+  if ((await stored()) !== "{}")
+    problems.push(`range: clearing every range should empty storage, got ${await stored()}`);
+  await page.close();
+  return problems;
+};
+
 // ── Reports: the store build's "Looks wrong" dialog ─────────────────────────
 
 const reportScenario = async (): Promise<string[]> => {
@@ -1036,6 +1277,115 @@ console.log(`${malformedProblems.length === 0 ? "✓" : "✗"} extractor: a row 
 for (const p of malformedProblems) console.log(`    - ${p}`);
 if (malformedProblems.length > 0) failed++;
 
+// ── Extractor: text is read as written ──────────────────────────────────────
+
+/**
+ * `text-transform` changes the case of the text on screen, not the text the
+ * author wrote. The model reads meaning from a header, and the legend shows
+ * it, so both get the authored case. What is hidden stays out, and a <br> or
+ * a block still separates words.
+ */
+const authoredTextScenario = async (): Promise<string[]> => {
+  const page = await context.newPage();
+  await page.setContent(`
+    <style>
+      h2, caption, th { text-transform: uppercase; }
+      td { text-transform: capitalize; }
+      td.code { text-transform: lowercase; }
+      .dow { text-transform: uppercase; }
+      .narrow { display: none; }
+    </style>
+    <h2>Transit <span style="display: none">sorted </span>lines</h2>
+    <table id="lines">
+      <thead><tr>
+        <th>Line<br>name</th>
+        <th>Weekday riders<sup><a href="#note">[1]</a></sup></th>
+        <th><button>Fare</button></th>
+        <th class="narrow">Short name</th>
+        <th>Straße <span style="visibility: hidden">▲</span></th>
+        <th>Code</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><div>north</div><div>line</div></td>
+          <td><span style="display: none">0042</span>42 thousand</td>
+          <td>$2<sup>a</sup></td>
+          <td class="narrow">n</td>
+          <td>hauptstraße</td>
+          <td class="code">NL-1</td>
+        </tr>
+        <tr>
+          <td>east line</td>
+          <td><span style="display: none">0007</span>7 thousand</td>
+          <td>$3</td>
+          <td class="narrow">e</td>
+          <td>am ring</td>
+          <td class="code">EL-2</td>
+        </tr>
+        <tr>
+          <td>iPhone line</td>
+          <td><span style="display: none">0019</span>19 thousand</td>
+          <td>$4</td>
+          <td class="narrow">i</td>
+          <td>o'neil-weg</td>
+          <td class="code">IL-3</td>
+        </tr>
+      </tbody>
+    </table>
+    <table id="days">
+      <caption>Signups by day</caption>
+      <tr><th>Source</th><th><button><span class="dow">Mo</span> <span>3 Feb</span></button></th></tr>
+      <tr><td>newsletter</td><td>51</td></tr>
+      <tr><td>search</td><td>47</td></tr>
+    </table>`);
+  await page.addScriptTag({ path: "dist-probe/probe.js" });
+  // The page does show the transformed text, so the comparison below is not vacuous.
+  const shown = [
+    await page.locator("#lines th").nth(1).innerText(),
+    await page.locator("#lines tbody tr").nth(2).locator("td").first().innerText(),
+    await page.locator("#lines td.code").first().innerText(),
+  ];
+  const result = await page.evaluate(() => {
+    const probe = (globalThis as unknown as { __practicalData: { extractPage: () => unknown } }).__practicalData;
+    return (probe.extractPage() as { tables: unknown[] }).tables;
+  });
+  await page.close();
+  const problems: string[] = [];
+  const expectEqual = (what: string, actual: unknown, expected: unknown) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      problems.push(`authored text: ${what} read as ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    }
+  };
+  expectEqual("the text on screen", shown, ["WEEKDAY RIDERS[1]", "IPhone Line", "nl-1"]);
+  expectEqual("the tables", result, [
+    {
+      id: "t0",
+      title: "Transit lines",
+      headers: ["Line name", "Weekday riders", "Fare", "", "Straße", "Code"],
+      rows: [
+        ["north line", "42 thousand", "$2", "", "hauptstraße", "NL-1"],
+        ["east line", "7 thousand", "$3", "", "am ring", "EL-2"],
+        ["iPhone line", "19 thousand", "$4", "", "o'neil-weg", "IL-3"],
+      ],
+    },
+    {
+      id: "t1",
+      title: "Signups by day",
+      headers: ["Source", "Mo 3 Feb"],
+      rows: [
+        ["newsletter", "51"],
+        ["search", "47"],
+      ],
+    },
+  ]);
+  return problems;
+};
+
+const authoredTextProblems = await authoredTextScenario();
+console.log(`${authoredTextProblems.length === 0 ? "✓" : "✗"} extractor: text is read as written under text-transform`);
+for (const p of authoredTextProblems) console.log(`    - ${p}`);
+if (authoredTextProblems.length > 0) failed++;
+
 // ── Cold start: a page that loads as soon as the extension does ────────────
 
 /**
@@ -1203,6 +1553,16 @@ console.log(`${isolateProblems.length === 0 ? "✓" : "✗"} isolate: a table le
 for (const p of isolateProblems) console.log(`    - ${p}`);
 if (isolateProblems.length > 0) failed++;
 
+const whyProblems = await whyScenario();
+console.log(`${whyProblems.length === 0 ? "✓" : "✗"} why: the bar explains each column's judgment`);
+for (const p of whyProblems) console.log(`    - ${p}`);
+if (whyProblems.length > 0) failed++;
+
+const rangeProblems = await rangeScenario();
+console.log(`${rangeProblems.length === 0 ? "✓" : "✗"} range: a column's range is set, saved, isolated, and reset`);
+for (const p of rangeProblems) console.log(`    - ${p}`);
+if (rangeProblems.length > 0) failed++;
+
 const reportProblems = await reportScenario();
 console.log(`${reportProblems.length === 0 ? "✓" : "✗"} report: the Looks wrong dialog previews, cancels, sends`);
 for (const p of reportProblems) console.log(`    - ${p}`);
@@ -1223,7 +1583,7 @@ await writeFile("artifacts/e2e.json", JSON.stringify(results, null, 1));
 // Those requests fail without effect, and the request for the full set of tables replays.
 if (args.offline && replayMisses > 0) console.log(`\n${replayMisses} intermediate API requests had no recording.`);
 console.log(
-  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 13 scenarios checked. Screenshots: artifacts/screens/`,
+  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 16 scenarios checked. Screenshots: artifacts/screens/`,
 );
 await context.close();
 server.close();

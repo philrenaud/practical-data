@@ -135,10 +135,14 @@ about how the questions are designed, and what the probes showed.
 
 Then go read something with a table in it.
 
-- Hover a shaded header to see its scale.
+- Hover a shaded header to see its scale and the column's low, median and
+  high. On a number column you can drag either end of the scale, or pick a
+  preset like **From zero**, to set the range yourself. It stays until you
+  pick **Fit to data**.
 - Hover a table to get its bar. From there you can switch between columns
-  and rows, sort, copy the table as CSV, hide the shading, or tell me it
-  looks wrong. Orientation and hiding last for the browser session.
+  and rows, sort, copy the table as CSV, see why each column was or wasn't
+  shaded, hide the shading, or tell me it looks wrong. Orientation and
+  hiding last for the browser session.
 - The toolbar popup turns the current page or a whole site off.
   <kbd>⌥⇧H</kbd> pauses the current page.
 - The options page sets the provider, the palette, and where to shade (every
@@ -332,6 +336,11 @@ Each miss is listed with its reason under `$known` in
 
 To compare providers, set `CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN`, then run `node scripts/eval.ts --provider clef`.
+To score any decision model on OpenRouter, set `OPENROUTER_API_KEY`, then
+run `node scripts/eval.ts --provider openrouter --model <model id>`. Some
+models take fewer than 64 questions in a request and answer a bigger one with
+a 422. Add `--max-questions <n>` for those, such as `--max-questions 16` for
+`nace-ai/drex-max`.
 
 ### Site
 
@@ -346,10 +355,11 @@ has the details.
 | Path | Contents |
 | --- | --- |
 | [src/dom](src/dom/README.md) | Reads tables from the page and paints the shading |
-| [src/core](src/core/README.md) | Pure code: cell parsing, column profiles, ordering, color scales, contrast |
+| [src/core](src/core/README.md) | Pure code: ordering, color scales, contrast. Cell parsing and column profiles come from `library/src/read` |
 | [src/decide](src/decide/README.md) | Questions for the model, the judge, and the provider transports |
 | [src/ext](src/ext/README.md) | Content script, service worker, popup, options page, and settings |
 | [src/api](src/api/README.md) | The free endpoint, a Cloudflare Worker |
+| [library](library/README.md) | The same shading as an npm package, for tables on your own site (not published yet) |
 | [scripts](scripts/README.md) | Build, package, eval, e2e, and screenshot scripts |
 | [test](test/README.md) | Unit tests |
 | [web](web/README.md) | The site at practicaldata.dev |
