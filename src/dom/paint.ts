@@ -8,6 +8,7 @@
  */
 import { select } from "d3-selection";
 import { describeColumn, withUnit, type Legend } from "../core/legend.ts";
+import { columnStats, countLabel, statPairs, type ColumnStats } from "../core/stats.ts";
 import { isUsableRange, trackPosition, trackValue, type ScaleRange } from "../core/range.ts";
 import { positions, schemeColor, type Palette } from "../core/scale.ts";
 import { cellFill, isDark, luminance } from "../core/tint.ts";
@@ -216,7 +217,7 @@ const CARD_CSS = `
 .card {
   position: fixed; z-index: 2147483646; pointer-events: none; box-sizing: border-box;
   width: 240px; padding: 12px 14px;
-  border-radius: 12px; background: rgb(22 22 26 / 0.97); color: #f3f1ec;
+  border-radius: 12px; background: rgb(22 22 26); color: #f3f1ec;
   font: 13px/1.5 "Bricolage Grotesque", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 14px 36px rgb(0 0 0 / 0.3);
   opacity: 0; transform: translateY(4px); transition: opacity 120ms ease-out, transform 120ms ease-out;
@@ -254,12 +255,27 @@ button:hover { background: rgb(255 255 255 / 0.16); color: #fff; }
 button:focus-visible { outline: 2px solid #8f82f0; outline-offset: 1px; }
 .fact { margin-top: 8px; font-size: 12px; color: #a7a196; }
 .fact + .fact { margin-top: 2px; }
+/* The stat line: labels and values only, wrapping between pairs, never inside one. */
+.stats {
+  display: flex; flex-wrap: wrap; column-gap: 10px; row-gap: 2px; margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid rgb(255 255 255 / 0.1); font-size: 12px; line-height: 1.45;
+}
+.stat { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.stat .k { color: #8f897f; margin-right: 4px; }
+.stat .v { font: 12px ui-monospace, "IBM Plex Mono", monospace; color: #f3f1ec; }
+.stat.n { color: #a7a196; }
+@media (forced-colors: active) {
+  .card { border: 1px solid CanvasText; }
+  .stats { border-top-color: CanvasText; }
+}
 `;
 
 /** One column's legend in a card, and the handler that sets its range when the card can edit it. */
 interface CardSection {
   readonly legend: Legend;
   readonly col: number;
+  /** The column's stat line, worked out the first time the card opens. */
+  readonly stats: () => ColumnStats | null;
   readonly edit: {
     readonly preview: (range: ScaleRange) => void;
     readonly set: (range: ScaleRange | null) => void;
@@ -462,7 +478,12 @@ const rangeSlider = (
   ends.after(presets);
 };
 
-const showCard = (anchor: Element, sections: readonly CardSection[], table: HTMLTableElement) => {
+/**
+ * Opens the card for `sections` at `anchor`. A header's card goes under it.
+ * A cell's card goes beside the cell's column, so it never covers the values
+ * the user is reading down.
+ */
+const showCard = (anchor: Element, sections: readonly CardSection[], table: HTMLTableElement, beside = false) => {
   const { el } = ensureCard();
   clearTimeout(hideTimer);
   anchored = anchor;
@@ -495,6 +516,30 @@ const showCard = (anchor: Element, sections: readonly CardSection[], table: HTML
     .join("div")
     .attr("class", "fact")
     .text((d) => d);
+  section.each(function (d) {
+    const stats = d.stats();
+    if (stats === null) return;
+    const line = document.createElement("div");
+    line.className = "stats";
+    for (const [label, value] of statPairs(stats)) {
+      const pair = document.createElement("span");
+      pair.className = "stat";
+      const k = document.createElement("span");
+      k.className = "k";
+      k.textContent = label;
+      const v = document.createElement("span");
+      v.className = "v";
+      v.textContent = value;
+      v.title = value;
+      pair.append(k, v);
+      line.append(pair);
+    }
+    const count = document.createElement("span");
+    count.className = "stat n";
+    count.textContent = countLabel(stats);
+    line.append(count);
+    (this as HTMLElement).append(line);
+  });
   const editable = sections.some((d) => d.edit !== null && d.legend.range !== null);
   el.classList.toggle("editable", editable);
   // A card with inputs is more than a tooltip.
@@ -503,10 +548,17 @@ const showCard = (anchor: Element, sections: readonly CardSection[], table: HTML
   const r = anchor.getBoundingClientRect();
   const width = 240;
   const height = el.offsetHeight || 180;
-  const left = Math.min(Math.max(8, r.left + r.width / 2 - width / 2), innerWidth - width - 8);
-  const below = r.bottom + 8;
-  el.style.left = `${left}px`;
-  el.style.top = below + height > innerHeight ? `${Math.max(8, r.top - height - 8)}px` : `${below}px`;
+  if (beside) {
+    const right = r.right + 12;
+    const left = right + width <= innerWidth - 8 ? right : Math.max(8, r.left - width - 12);
+    el.style.left = `${left}px`;
+    el.style.top = `${Math.min(Math.max(8, r.top + r.height / 2 - height / 2), innerHeight - height - 8)}px`;
+  } else {
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - width / 2), innerWidth - width - 8);
+    const below = r.bottom + 8;
+    el.style.left = `${left}px`;
+    el.style.top = below + height > innerHeight ? `${Math.max(8, r.top - height - 8)}px` : `${below}px`;
+  }
   el.classList.add("open");
 };
 
@@ -574,12 +626,70 @@ const attachCard = (header: HTMLElement, sections: readonly CardSection[], table
   }
 };
 
+/** How long the mouse rests on a cell before its column's card opens. */
+const CELL_DWELL_MS = 500;
+const detachCells = new WeakMap<HTMLTableElement, () => void>();
+
+/** True when no part of the element is inside the window. */
+const offscreen = (el: Element): boolean => {
+  const r = el.getBoundingClientRect();
+  return r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth;
+};
+
+/**
+ * Opens a column's card from its cells, when its header has scrolled out of
+ * the window. The mouse has to rest on a cell first, so moving across a long
+ * table doesn't flash cards. Only the mouse does this. With touch, a press on
+ * a cell is the page's own.
+ */
+const attachCells = (
+  table: HTMLTableElement,
+  byCell: ReadonlyMap<Element, { header: HTMLElement; sections: readonly CardSection[] }>,
+) => {
+  detachCells.get(table)?.();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let over: Element | null = null;
+  /** True while the card is open from one of this table's cells. */
+  let cardFromCell = false;
+  const leave = () => {
+    clearTimeout(timer);
+    cardFromCell = over !== null && anchored === over;
+    if (cardFromCell) hideCardSoon();
+    over = null;
+  };
+  const move = (ev: PointerEvent) => {
+    if (ev.pointerType !== "mouse") return;
+    const cell = ev.target instanceof Element ? ev.target.closest("td, th") : null;
+    if (cell === over) return;
+    leave();
+    const hit = cell === null ? undefined : byCell.get(cell);
+    if (hit === undefined || cell === null) return;
+    over = cell;
+    const open = () => offscreen(hit.header) && showCard(cell, hit.sections, table, true);
+    // Once a cell's card is open, the next cell's card follows the mouse without the wait.
+    if (cardFromCell) open();
+    else timer = setTimeout(() => over === cell && open(), CELL_DWELL_MS);
+  };
+  const exit = () => {
+    leave();
+    cardFromCell = false;
+  };
+  table.addEventListener("pointerover", move);
+  table.addEventListener("pointerleave", exit);
+  detachCells.set(table, () => {
+    exit();
+    table.removeEventListener("pointerover", move);
+    table.removeEventListener("pointerleave", exit);
+  });
+};
+
 // ── Public API ──────────────────────────────────────────────────────────────
 
 /**
  * Shades the encoded columns of one table and attaches a legend card to each
  * shaded header. With `onRange`, the card of a number column has a slider
- * that previews and sets the column's range.
+ * that previews and sets the column's range. Returns each shaded column's
+ * legend gradient stops, keyed by column index.
  */
 export const paintTable = (
   table: ExtractedTable,
@@ -587,12 +697,14 @@ export const paintTable = (
   palette: Palette,
   groupSizes: ReadonlyMap<string, number>,
   onRange?: RangeHandlers,
-) => {
+): ReadonlyMap<number, readonly string[]> => {
+  const stops = new Map<number, readonly string[]>();
   const excluded = new Set(judgment.aggregateRows);
   const aggregates = judgment.aggregateRows.map((r) => table.snapshot.rows[r]?.[0] ?? "").filter((x) => x !== "");
   // A spanning header can be over several shaded columns. It gets one card with a section for each.
   const byHeader = new Map<HTMLTableCellElement, CardSection[]>();
   const rows = new Map<Element, string>();
+  const noun = table.axis === "rows" ? "columns" : "rows";
   for (const e of judgment.encodings) {
     paintColumn(table, e, palette, excluded, rows);
     const header = table.headerCells[e.col];
@@ -608,13 +720,30 @@ export const paintTable = (
             preview: (range: ScaleRange) => onRange.preview(e.col, range),
             set: (range: ScaleRange | null) => onRange.set(e.col, range),
           };
-    byHeader.set(header, [...(byHeader.get(header) ?? []), { legend, col: e.col, edit }]);
+    stops.set(e.col, legend.stops);
+    let stats: ColumnStats | null | undefined;
+    const statsOf = () =>
+      (stats ??= columnStats(
+        e,
+        table.snapshot.rows.map((r) => r[e.col] ?? ""),
+        excluded,
+        noun,
+      ));
+    byHeader.set(header, [...(byHeader.get(header) ?? []), { legend, col: e.col, edit, stats: statsOf }]);
   }
   const inks = [...byHeader.keys()].map((el) => ({ el, ink: resolveColor(getComputedStyle(el).color).rgb }));
+  const byCell = new Map<Element, { header: HTMLElement; sections: readonly CardSection[] }>();
   for (const [header, sections] of byHeader) {
     underline(header, sections[0]!.legend.stops, table.axis);
     attachCard(header, sections, table.element);
+    for (const { col } of sections)
+      for (const row of table.cells) {
+        const cell = row[col];
+        // A cell that spans several shaded columns opens the card of the first.
+        if (cell !== undefined && cell !== header && !byCell.has(cell)) byCell.set(cell, { header, sections });
+      }
   }
+  if (byCell.size > 0) attachCells(table.element, byCell);
   keepInk(inks);
   table.element.dataset["pdTable"] = judgment.id;
   table.element.dataset["pdOrientation"] = judgment.orientation;
@@ -623,6 +752,7 @@ export const paintTable = (
       e.kind === "quantitative" ? `${e.col}:${e.polarity}:${e.transform}` : `${e.col}:ordinal:${e.order.join(">")}`,
     )
     .join("|");
+  return stops;
 };
 
 /**
@@ -657,6 +787,8 @@ export const unpaint = (root: ParentNode = document) => {
   });
   // The site unpaints one table at a time, so `root` is often the table itself.
   matching(root, "[data-pd-table]").forEach((el) => {
+    if (el instanceof HTMLTableElement) detachCells.get(el)?.();
+    detachCells.delete(el as HTMLTableElement);
     delete el.dataset["pdTable"];
     delete el.dataset["pdEncoded"];
     delete el.dataset["pdOrientation"];

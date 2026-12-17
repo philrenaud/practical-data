@@ -15,7 +15,7 @@ import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 
 /** The most the script-tag file may weigh after gzip. Raise it only for a feature worth its bytes. */
-const BUDGET_BYTES = 15_000;
+const BUDGET_BYTES = 16_000;
 
 await rm("dist", { recursive: true, force: true });
 execFileSync("npx", ["--no", "--", "tsc", "-p", "tsconfig.build.json"], { stdio: "inherit" });

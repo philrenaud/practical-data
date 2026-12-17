@@ -15,12 +15,19 @@
  * as "working" and ends as "done", "error:<reason>", "off", "none", or "idle".
  * "idle" means the page has tables but none is near the viewport yet.
  */
+import { explainTable, totalsNote } from "../core/explain.ts";
 import { isolateJudgment } from "../core/isolate.ts";
 import { applyRanges, EMPTY_RANGES, rangeTableKey, setRange, type PageRanges } from "../core/range.ts";
 import { transposeSnapshot, type Orientation } from "../../library/src/read/orient.ts";
 import { conventionForLang, normalizeLabel, parseNumber, stripNoise } from "../../library/src/read/parse.ts";
 import { toCSV } from "../core/tabular.ts";
-import { attachControls, detachControls, type SortControlState, type SortOption } from "../dom/controls.ts";
+import {
+  attachControls,
+  detachControls,
+  type ExplainState,
+  type SortControlState,
+  type SortOption,
+} from "../dom/controls.ts";
 import { extractPage, transposeExtracted, type ExtractedTable } from "../dom/extract.ts";
 import { isPaginated } from "../dom/paginated.ts";
 import { canSortRows, restoreRows, sortRows } from "../dom/sort.ts";
@@ -58,6 +65,8 @@ let sampleCell = new WeakMap<HTMLTableElement, HTMLElement>();
 /** The judgment that painted each table, and the model that made it. Flags report them. */
 let judged = new WeakMap<HTMLTableElement, TableJudgment>();
 let judgedBy = "";
+/** The painted judgment of each table in words, for the bar's Why panel. */
+let explained = new WeakMap<HTMLTableElement, ExplainState>();
 
 let seen = new WeakSet<HTMLTableElement>();
 let seenCount = 0;
@@ -145,6 +154,7 @@ const judgeAndPaint = async (gen: number, force: boolean, paced: boolean) => {
   paintedTables = new Map();
   sampleCell = new WeakMap();
   judged = new WeakMap();
+  explained = new WeakMap();
   judgedBy = reply.judgment.model;
   const byId = new Map<string, ExtractedTable>(tables.map((t) => [t.snapshot.id, t]));
   const groupSizes = new Map<string, number>();
@@ -161,10 +171,11 @@ const judgeAndPaint = async (gen: number, force: boolean, paced: boolean) => {
     const oriented = t.orientation === "rows" ? transposeExtracted(table) : table;
     const shown = applyRanges(scaled, rangeKey, ranges);
     // `scaled` says whether the column is on a shared scale now, which decides whose range this is.
-    paintTable(oriented, shown, reply.palette, groupSizes, {
+    const stops = paintTable(oriented, shown, reply.palette, groupSizes, {
       preview: (col, range) => previewRanges(setRange(ranges, scaled, rangeKey, col, range)),
       set: (col, range) => saveRanges(setRange(ranges, scaled, rangeKey, col, range)),
     });
+    explained.set(table.element, explainOf(shown, oriented, stops));
     paintedTables.set(table.element, { table: oriented, scaled, shown, rangeKey, palette: reply.palette });
     judged.set(table.element, t);
     const sample = table.element.querySelector<HTMLElement>("[data-pd-t]:not([data-pd-t=''])");
@@ -191,6 +202,19 @@ const judgeAndPaint = async (gen: number, force: boolean, paced: boolean) => {
 };
 
 // ── Per-table controls ──────────────────────────────────────────────────────
+
+/** The judgment that painted a table, in words, with each shaded column's gradient. */
+const explainOf = (
+  judgment: TableJudgment,
+  table: ExtractedTable,
+  stops: ReadonlyMap<number, readonly string[]>,
+): ExplainState => ({
+  columns: explainTable(judgment, table.snapshot.headers.map(stripNoise)).map((c) => ({
+    ...c,
+    stops: stops.get(c.col) ?? null,
+  })),
+  totals: totalsNote(judgment.aggregateRows.map((r) => table.snapshot.rows[r]?.[0] ?? "").filter((x) => x !== "")),
+});
 
 /** The user's per-table choices for this page, kept until the browser session ends. */
 let choices: Record<string, TableChoice> = {};
@@ -492,7 +516,8 @@ const control = (table: ExtractedTable, state: { orientation: Orientation; hidde
     !state.hidden && judgment !== undefined && judgment.encodings.some((e) => e.group !== null)
       ? { isolated: choices[fingerprint(table)]?.isolated === true }
       : null;
-  attachControls(table.element, { ...state, canOrient, shaded, sort, copy, isolate }, handlers);
+  const explain = state.hidden ? null : (explained.get(table.element) ?? null);
+  attachControls(table.element, { ...state, canOrient, shaded, sort, copy, isolate, explain }, handlers);
 };
 
 /** Removes a table's controls when a new judgment leaves it unshaded. */

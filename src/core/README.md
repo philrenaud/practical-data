@@ -24,6 +24,8 @@ code. Issue #104 has the plan for moving the rest.
 | `scale.ts` | `positions` (value to 0–1), `schemeColor` (position to color), `legendStops` |
 | `tint.ts` | `cellFill`, `luminance`, `contrast`, `isDark` |
 | `legend.ts` | `describeColumn`: the text of a header's hover card, and the range and presets it offers for editing |
+| `stats.ts` | `columnStats` and `statLine`: the card's low, median and high cells and the row count, from the values the shading already parsed |
+| `explain.ts` | `explainTable`, `columnSummary`, `plainReason`, `totalsNote`: a judgment in plain words, for the bar's Why panel and the site's example footers |
 | `range.ts` | `applyRanges` and `setRange`: the user's own range for a number column, per table or per shared scale. `rangeTrack`, `trackValue`: the span and the steps of the range slider |
 
 ## Data flow

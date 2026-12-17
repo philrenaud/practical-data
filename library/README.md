@@ -351,7 +351,7 @@ cells.
 
 ### If you don't use a bundler
 
-There's a single-file build that defines a `PracticalData` global. It's 14.7 kB
+There's a single-file build that defines a `PracticalData` global. It's 15 kB
 gzipped. You still need the server route.
 
 ```html
@@ -721,12 +721,14 @@ The code in `read`, `judge` and `color` began as a copy of the extension's
 [`src/core`](../src/core) and [`src/decide`](../src/decide). The main
 difference is that the extension uses D3 for its color scales and this
 package does the same math itself, which is most of why the browser build is
-14.7 kB gzipped rather than 28. The build fails if it goes over 15.
+15 kB gzipped rather than 28. The build fails if it goes over 16.
 
 For now there are two copies, and `npm run parity` checks that they still
-agree. It runs both over the 61 corpus pages in `fixtures/` and compares the
-judgments, then compares about 30,000 cell colors across every palette. I'd
-like the extension to use this code directly at some point.
+agree. It loads the 65 corpus pages in `fixtures/` in Chromium and checks
+that both read the same headers and rows from every table. Then it compares
+the judgments, about 30,000 cell colors across every palette, and where every
+judged value lands on its scale and its legend. I'd like the extension to use
+this code directly at some point.
 
 Some extension features aren't here because a site owner doesn't need them.
 Those are the range slider in the legend and the free hosted endpoint.

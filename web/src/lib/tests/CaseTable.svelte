@@ -7,7 +7,7 @@
   import { isDateUnit } from "../../../../library/src/read/dates.ts";
   import { DEFAULT_PALETTE } from "../../../../src/core/palettes.ts";
   import type { ColumnEncoding, SkippedColumn } from "../../../../src/core/types.ts";
-  import { plainReason } from "../demo.ts";
+  import { plainReason } from "../../../../src/core/explain.ts";
   import { shade } from "../shade.ts";
   import { describeValue, evidenceFor } from "./names.ts";
   import Requests from "./Requests.svelte";
