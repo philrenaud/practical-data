@@ -719,6 +719,83 @@ const isolateScenario = async (): Promise<string[]> => {
   return problems;
 };
 
+// ── The stat line on a column's card ────────────────────────────────────────
+
+const statsScenario = async (): Promise<string[]> => {
+  const problems: string[] = [];
+  const page = await context.newPage();
+  await page.goto(`${base}/synthetic/edge-cases.html`, { waitUntil: "domcontentloaded" });
+  const wine = page.locator("#wine");
+  await wine.scrollIntoViewIfNeeded();
+  await page
+    .waitForFunction(() => (document.querySelector("#wine")?.getAttribute("data-pd-encoded") ?? "") !== "", undefined, {
+      timeout: 15_000,
+      polling: 100,
+    })
+    .catch(() => undefined);
+  const statText = () =>
+    page
+      .locator("[data-pd-card]")
+      .evaluate((h) =>
+        h.shadowRoot?.querySelector(".card.open") == null
+          ? null
+          : (h.shadowRoot.querySelector(".stats")?.textContent ?? ""),
+      )
+      .catch(() => null);
+  const hover = async (selector: string, wait = 300) => {
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(300);
+    const box = (await page.locator(selector).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+    await page.waitForTimeout(wait);
+  };
+  const layout = () =>
+    page.evaluate(() => {
+      const r = document.querySelector("#wine")!.getBoundingClientRect();
+      return `${r.x},${r.y},${r.width},${r.height},${document.documentElement.scrollHeight}`;
+    });
+
+  const before = await layout();
+  // The prices are written "€9", so the line shows them that way; six rows, none blank.
+  await hover("#wine thead th:nth-child(5)");
+  const glass = await statText();
+  if (glass !== "low€7median€12high€186 rows")
+    problems.push(`stats: Glass should read low €7 · median €12 · high €18 · 6 rows, got ${glass}`);
+  if ((await layout()) !== before) problems.push("stats: opening a card moved the table");
+  await page.screenshot({ path: "artifacts/screens/stats.png" });
+  // Ordered labels rank by their judged order.
+  await hover("#wine thead th:nth-child(4)");
+  const body = await statText();
+  if (body !== "lowLightmedianMediumhighFull6 rows")
+    problems.push(`stats: Body should rank Light to Full, got ${body}`);
+  // A text column and an unjudged table have no card at all.
+  await hover("#wine thead th:nth-child(1)");
+  if ((await statText()) !== null) problems.push("stats: the unshaded Wine column should open no card");
+  await hover("#glossary thead th:nth-child(1)");
+  if ((await statText()) !== null) problems.push("stats: the unjudged glossary should open no card");
+
+  // A cell opens its column's card only while the header is out of the window.
+  const cell = "#wine tbody tr:nth-child(6) td:nth-child(5)";
+  await hover(cell, 900);
+  if ((await statText()) !== null) problems.push("stats: a cell should open no card while its header is in view");
+  await page.mouse.move(0, 0);
+  // The wine table is last on the page, so room below it lets the header scroll away.
+  await page.evaluate(() => {
+    const room = document.createElement("div");
+    room.style.height = "2000px";
+    document.body.append(room);
+    const header = document.querySelector("#wine thead")!.getBoundingClientRect();
+    scrollBy(0, header.bottom + 2);
+  });
+  await page.waitForTimeout(300);
+  await hover(cell, 900);
+  const fromCell = await statText();
+  if (fromCell !== "low€7median€12high€186 rows")
+    problems.push(`stats: a cell should open its column's card once the header is out of view, got ${fromCell}`);
+  await page.close();
+  return problems;
+};
+
 // ── The Why panel: each column's judgment in words ──────────────────────────
 
 const whyScenario = async (): Promise<string[]> => {
@@ -1553,6 +1630,10 @@ console.log(`${isolateProblems.length === 0 ? "✓" : "✗"} isolate: a table le
 for (const p of isolateProblems) console.log(`    - ${p}`);
 if (isolateProblems.length > 0) failed++;
 
+const statsProblems = await statsScenario();
+console.log(`${statsProblems.length === 0 ? "✓" : "✗"} stats: a shaded column's card shows its low, median and high`);
+for (const p of statsProblems) console.log(`    - ${p}`);
+if (statsProblems.length > 0) failed++;
 const whyProblems = await whyScenario();
 console.log(`${whyProblems.length === 0 ? "✓" : "✗"} why: the bar explains each column's judgment`);
 for (const p of whyProblems) console.log(`    - ${p}`);
@@ -1583,7 +1664,7 @@ await writeFile("artifacts/e2e.json", JSON.stringify(results, null, 1));
 // Those requests fail without effect, and the request for the full set of tables replays.
 if (args.offline && replayMisses > 0) console.log(`\n${replayMisses} intermediate API requests had no recording.`);
 console.log(
-  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 16 scenarios checked. Screenshots: artifacts/screens/`,
+  `\n${failed === 0 ? "All" : `${failed} failure(s);`} ${selected.length} pages and 17 scenarios checked. Screenshots: artifacts/screens/`,
 );
 await context.close();
 server.close();
