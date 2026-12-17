@@ -721,7 +721,7 @@ The code in `read`, `judge` and `color` began as a copy of the extension's
 [`src/core`](../src/core) and [`src/decide`](../src/decide). The main
 difference is that the extension uses D3 for its color scales and this
 package does the same math itself, which is most of why the browser build is
-15 kB gzipped rather than 28. The build fails if it goes over 15.
+15 kB gzipped rather than 28. The build fails if it goes over 16.
 
 For now there are two copies, and `npm run parity` checks that they still
 agree. It loads the 65 corpus pages in `fixtures/` in Chromium and checks
