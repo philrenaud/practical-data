@@ -62,11 +62,11 @@
 <h1>Comparing decision models</h1>
 <p class="lede-docs">
   Jev is the default. The extension can also use Cloudflare's Clef, and the library can use any of these models that's
-  on OpenRouter. On {date} I ran the eval behind these pages with {c.models.length} of them.
+  on OpenRouter. I ran the eval behind these pages with {c.models.length} of them, most recently on {date}.
 </p>
 <p>
-  Each cell is how many checks a model missed, out of how many it faced, across all {c.corpus.pages} pages of the eval. That
-  includes the synthetic pages this site doesn't show. The models are sorted by how many they missed in total.
+  Each cell is how many checks a model missed, out of how many it faced, across {c.corpus.pages} pages of the eval. That includes
+  the synthetic pages this site doesn't show. The models are sorted by how many they missed in total.
 </p>
 <p>
   This is a small eval about one job, which is shading tables. For a much broader benchmark of these models and many

@@ -48,7 +48,7 @@ interface ModelInfo {
  * The Jev and Clef prices are the ones in docs/decisions.md. The OpenRouter
  * prices are the `pricing.prompt` values of
  * https://openrouter.ai/api/v1/models?output_modalities=decisions, read on
- * 2026-12-14. That list has no entry for liquid/d1.2-ultra, so its price is
+ * 2026-12-14, and for Jev 1.16 on 2026-12-16. That list has no entry for liquid/d1.2-ultra, so its price is
  * null. Clef 2 has no price here: docs/decisions.md has none for it, and
  * OpenRouter's price for it is not the Workers AI price.
  */
@@ -58,6 +58,7 @@ const MODELS: Readonly<Record<string, ModelInfo>> = {
   "clef-2": { name: "Clef 2", vendor: "Cloudflare", via: "workers-ai", pricePerMTok: null },
   "clef-flash": { name: "Clef Flash", vendor: "Cloudflare", via: "workers-ai", pricePerMTok: 0.038 },
   "openrouter-typesafe-jev-1.14": { name: "Jev 1.14", vendor: "TypeSafe", via: "openrouter", pricePerMTok: 0.042 },
+  "openrouter-typesafe-jev-1.16": { name: "Jev 1.16", vendor: "TypeSafe", via: "openrouter", pricePerMTok: 0.021 },
   "openrouter-google-gemini-decision-1": {
     name: "Gemini Decision 1",
     vendor: "Google",
@@ -123,15 +124,16 @@ const FAILED: readonly {
   },
 ];
 
-// The same pages as scripts/eval.ts.
+// The pages of scripts/eval.ts that every run has. Runs made before a page
+// joined the corpus lack it, and a model is only compared on pages all the
+// others faced too.
 const expectations = JSON.parse(await readFile("fixtures/expectations.json", "utf8")) as Record<string, PageExpect>;
-const slugs = (await readdir("fixtures/snapshots"))
+const corpus = (await readdir("fixtures/snapshots"))
   .map((f) => f.replace(/\.json$/, ""))
   .filter((s) => !s.startsWith("$") && s in expectations);
 
 const files = (await readdir("artifacts")).filter((f) => /^eval-.+\.json$/.test(f)).sort();
-const models: ModelRow[] = [];
-let newest = 0;
+const runs: { label: string; info: ModelInfo; run: Record<string, PageJudgment>; mtimeMs: number }[] = [];
 for (const file of files) {
   const label = file.slice("eval-".length, -".json".length);
   const info = MODELS[label];
@@ -140,12 +142,19 @@ for (const file of files) {
     continue;
   }
   const run = JSON.parse(await readFile(`artifacts/${file}`, "utf8")) as Record<string, PageJudgment>;
+  runs.push({ label, info, run, mtimeMs: (await stat(`artifacts/${file}`)).mtimeMs });
+}
+const slugs = corpus.filter((s) => runs.every(({ run }) => s in run));
+const left = corpus.filter((s) => !slugs.includes(s));
+if (left.length > 0)
+  console.warn(`Not every run has ${left.join(", ")}. Comparing on the ${slugs.length} pages they all have.`);
+
+const models: ModelRow[] = [];
+let newest = 0;
+for (const { info, run, mtimeMs } of runs) {
   const score = scoreRun(run, expectations, slugs);
-  if (score === null) {
-    console.warn(`artifacts/${file}: skipped, because it lacks some pages. Rerun the eval without --only.`);
-    continue;
-  }
-  newest = Math.max(newest, (await stat(`artifacts/${file}`)).mtimeMs);
+  if (score === null) continue;
+  newest = Math.max(newest, mtimeMs);
   models.push({
     id: run[slugs[0]!]!.model,
     name: info.name,
