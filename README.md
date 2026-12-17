@@ -199,6 +199,8 @@ stay plain. The table below is an example made for the README.
   **From zero**. A range you set stays until you select **Fit to data**.
 - Hover a table to switch it between columns and rows, or to hide its
   shading. These choices last for the browser session.
+- Hover a table and select **Why** to see what each column was judged to
+  be, and why the columns without color were left out.
 - Use the toolbar popup to turn the current page or site off.
 - Press <kbd>⌥⇧H</kbd> to turn shading on or off for the current page.
 
