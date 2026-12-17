@@ -72,6 +72,9 @@ export interface JudgedTable extends DisplayTable {
 }
 
 /** The check kinds in column order, each with its header in the misses table. */
+/** The checks table's price column. The price is per million input tokens, not per run. */
+export const PRICE_HEADER = "Price per M tokens";
+
 export const KIND_COLUMNS: readonly { readonly kind: CheckKind; readonly header: string }[] = [
   { kind: "detect", header: "Shade or skip" },
   { kind: "polarity", header: "Direction" },
@@ -170,7 +173,7 @@ export const percentText = (ok: number, total: number): string =>
 export const checksTable = (models: readonly ModelRow[]): DisplayTable => ({
   id: "checks",
   title: "Checks each decision model got right",
-  headers: ["Model", ...KIND_COLUMNS.map((k) => k.header), "All checks", "Price"],
+  headers: ["Model", ...KIND_COLUMNS.map((k) => k.header), "All checks", PRICE_HEADER],
   rows: models.map((m) => [
     m.name,
     ...KIND_COLUMNS.map((k) => percentText(m.kinds[k.kind].ok, m.kinds[k.kind].total)),

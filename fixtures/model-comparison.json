@@ -986,7 +986,7 @@
     "Shared scales",
     "Rows or columns",
     "All checks",
-    "Price"
+    "Price per M tokens"
    ],
    "rows": [
     [
@@ -1245,7 +1245,7 @@
    "judgment": {
     "id": "checks",
     "orientation": "columns",
-    "rowsScore": 0.07,
+    "rowsScore": 0.05,
     "encodings": [
      {
       "kind": "quantitative",
@@ -1285,8 +1285,8 @@
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.88,
-        "lower_is_better": 0.11,
+        "higher_is_better": 0.91,
+        "lower_is_better": 0.08,
         "neutral": 0.01
        },
        "log": null,
@@ -1377,8 +1377,8 @@
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.96,
-        "lower_is_better": 0.03,
+        "higher_is_better": 0.97,
+        "lower_is_better": 0.02,
         "neutral": 0.01
        },
        "log": null,
@@ -1561,9 +1561,9 @@
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.98,
+        "higher_is_better": 0.99,
         "lower_is_better": 0.01,
-        "neutral": 0.01
+        "neutral": 0
        },
        "log": null,
        "orderConfidence": null
@@ -1607,8 +1607,8 @@
       "evidence": {
        "comparable": 1,
        "polarity": {
-        "higher_is_better": 0.98,
-        "lower_is_better": 0.02,
+        "higher_is_better": 0.99,
+        "lower_is_better": 0.01,
         "neutral": 0
        },
        "log": null,
@@ -1618,7 +1618,7 @@
      {
       "kind": "quantitative",
       "col": 9,
-      "header": "Price",
+      "header": "Price per M tokens",
       "polarity": "lower_is_better",
       "transform": "linear",
       "unit": "$",
