@@ -107,7 +107,7 @@
                 name="openrouterModel"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="google/gemini-decision-1"
+                placeholder="google/gemini-decision-2"
               />
             </label>
             <label class="field">
@@ -123,12 +123,13 @@
             </label>
           </div>
           <p class="explain">
-            The list has the decision models I've tested, in the order they scored on
-            <a href="https://practicaldata.dev/tests/models" target="_blank" rel="noopener">my tests</a>. To use one
-            that isn't there, choose <b>Another model</b>, paste its id from
-            <a href="https://openrouter.ai/models" target="_blank" rel="noopener">OpenRouter's model list</a>, and leave
-            the question count empty unless the model turns down 64 at a time. When you save, Chrome asks to let the
-            extension reach <b>openrouter.ai</b>.
+            The list has the decision models that did best on
+            <a href="https://practicaldata.dev/tests/models" target="_blank" rel="noopener">my tests</a>, best first. To
+            use one that isn't there, choose <b>Another model</b>, paste its id from
+            <a href="https://openrouter.ai/models?output_modalities=decisions" target="_blank" rel="noopener"
+              >OpenRouter's model list</a
+            >, and leave the question count empty unless the model turns down 64 at a time. When you save, Chrome asks
+            to let the extension reach <b>openrouter.ai</b>.
           </p>
         </div>
         <p class="note" id="key-note">

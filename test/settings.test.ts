@@ -148,12 +148,12 @@ test("OpenRouter settings come back from storage as they were saved", async () =
   });
 });
 
-test("settings saved before OpenRouter existed load with Gemini Decision 1 and no question limit", async () => {
+test("settings saved before OpenRouter existed load with Gemini Decision 2 and no question limit", async () => {
   await withStorage({ settings: { provider: "jev", typesafeApiKey: "ts_example" } }, async () => {
     const s = await loadSettings();
     assert.equal(s.provider, "jev");
     assert.equal(s.openrouterApiKey, "");
-    assert.equal(s.openrouterModel, "google/gemini-decision-1");
+    assert.equal(s.openrouterModel, "google/gemini-decision-2");
     assert.equal(s.openrouterMaxQuestions, null);
   });
 });
@@ -179,10 +179,10 @@ test("OpenRouter without a key has no config", () => {
   assert.equal(providerConfig({ ...OPENROUTER, openrouterApiKey: "" }, "install"), null);
 });
 
-test("an empty OpenRouter model id falls back to Gemini Decision 1", () => {
+test("an empty OpenRouter model id falls back to Gemini Decision 2", () => {
   assert.equal(
     (providerConfig({ ...OPENROUTER, openrouterModel: "" }, "install") as { model: string } | null)?.model,
-    "google/gemini-decision-1",
+    "google/gemini-decision-2",
   );
 });
 
