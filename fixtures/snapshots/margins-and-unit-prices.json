@@ -1,0 +1,160 @@
+{
+ "url": "fixture://synthetic/margins-and-unit-prices.html",
+ "title": "Practical Data: margins and unit prices",
+ "lang": "en",
+ "tables": [
+  {
+   "id": "t0",
+   "title": "Image model leaderboard",
+   "headers": [
+    "",
+    "Range",
+    "Model",
+    "Rating",
+    "Votes",
+    "Released",
+    "Price"
+   ],
+   "rows": [
+    [
+     "1",
+     "1",
+     "Lumen Paint 4 (max)",
+     "1251 ±12",
+     "6,412",
+     "Nov 2026",
+     "$184.00 /1k imgs"
+    ],
+    [
+     "2",
+     "2-4",
+     "Lumen Paint 4 Lite (max)",
+     "1219 ±11",
+     "8,103",
+     "Nov 2026",
+     "$92.50 /1k imgs"
+    ],
+    [
+     "3",
+     "2-3",
+     "Quill Render 2",
+     "1216 ±9",
+     "15,220",
+     "Sep 2026",
+     "$140.00 /1k imgs"
+    ],
+    [
+     "4",
+     "3-6",
+     "Mosaic XL",
+     "1203 ±10",
+     "12,904",
+     "Aug 2026",
+     "$40.00 /1k imgs"
+    ],
+    [
+     "5",
+     "4-7",
+     "Prism 3",
+     "1199 ±14",
+     "4,880",
+     "Dec 2026",
+     "$31.20 /1k imgs"
+    ],
+    [
+     "6",
+     "5-8",
+     "Lumen Paint 3",
+     "1188 ±8",
+     "21,377",
+     "May 2026",
+     "$120.00 /1k imgs"
+    ],
+    [
+     "7",
+     "6-9",
+     "Canvas Turbo",
+     "1180 ±11",
+     "9,615",
+     "Jul 2026",
+     "$12.00 /1k imgs"
+    ],
+    [
+     "8",
+     "7-10",
+     "Quill Render 1.5",
+     "1172 ±9",
+     "18,042",
+     "Mar 2026",
+     "$55.00 /1k imgs"
+    ],
+    [
+     "9",
+     "8-11",
+     "Mosaic Base",
+     "1161 ±13",
+     "5,530",
+     "Feb 2026",
+     "$8.00 /1k imgs"
+    ],
+    [
+     "10",
+     "9-11",
+     "Prism 2",
+     "1149 ±10",
+     "11,268",
+     "Jan 2026",
+     "$26.00 /1k imgs"
+    ]
+   ]
+  },
+  {
+   "id": "t1",
+   "title": "Shooting by player",
+   "headers": [
+    "Player",
+    "Field goals",
+    "FG%",
+    "Points"
+   ],
+   "rows": [
+    [
+     "R. Okafor",
+     "9/17",
+     "52.9%",
+     "24"
+    ],
+    [
+     "T. Lindqvist",
+     "7/12",
+     "58.3%",
+     "19"
+    ],
+    [
+     "M. Abara",
+     "5/14",
+     "35.7%",
+     "13"
+    ],
+    [
+     "J. Castell",
+     "4/6",
+     "66.7%",
+     "11"
+    ],
+    [
+     "D. Whitcombe",
+     "3/9",
+     "33.3%",
+     "8"
+    ],
+    [
+     "S. Ferrante",
+     "2/5",
+     "40.0%",
+     "6"
+    ]
+   ]
+  }
+ ]
+}

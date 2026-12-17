@@ -5,7 +5,10 @@
  *
  * Schemes:
  *  - Quantitative with a preferred direction: a diverging palette (see
- *    palettes.ts), oriented so the good end is always the "good" color.
+ *    palettes.ts), oriented so the good end is always the "good" color. When
+ *    the values run from below zero to above it, as a change or a margin
+ *    does, zero takes the palette's middle, so every loss is on one side and
+ *    every gain on the other. See `centersOnZero`.
  *  - Quantitative with no preferred direction: sequential yellow, green, and
  *    blue, because red and green would imply a judgment the data does not have.
  *  - Temperatures with no preferred direction: cool to warm, blue for the
@@ -42,10 +45,26 @@ export const isTemperature = (e: ColumnEncoding): boolean =>
 const temperatureTint = (t: number, dark: boolean): Tint =>
   dark ? fadeTint(TEMPERATURE_DARK.cold, TEMPERATURE_DARK.warm, t) : { color: TEMPERATURE(t), weight: 1 };
 
-/** Maps a value to 0–1 across the encoding's domain, by value or by its logarithm. Values outside the domain map to its ends. */
+/**
+ * True when a directional number column's scale runs from below zero to above
+ * it. Its diverging palette then turns at zero instead of halfway between the
+ * ends: each side of zero spreads over its own half of the palette, so a
+ * column of changes from -19% to +75% shows every decline on the bad side and
+ * every rise on the good side. A column without a better end keeps its
+ * sequential scale, because zero is not a turning point there.
+ */
+export const centersOnZero = (e: ColumnEncoding): boolean =>
+  e.kind === "quantitative" && e.polarity !== "neutral" && e.domain[0] < 0 && e.domain[1] > 0;
+
+/**
+ * Maps a value to 0–1 across the encoding's domain, by value or by its
+ * logarithm, or in two halves that meet at zero. Values outside the domain
+ * map to its ends.
+ */
 const normalizer = (e: QuantitativeEncoding): ((v: number) => number) => {
   const [lo, hi] = e.domain;
   if (lo === hi) return () => 0.5;
+  if (centersOnZero(e)) return (v) => Math.min(1, Math.max(0, v < 0 ? 0.5 - (0.5 * v) / lo : 0.5 + (0.5 * v) / hi));
   const f = e.transform === "log" && lo > 0 ? Math.log : (v: number) => v;
   const [from, span] = [f(lo), f(hi) - f(lo)];
   return (v) => (f(Math.min(hi, Math.max(lo, v))) - from) / span;
@@ -97,6 +116,12 @@ export const legendStops = (e: ColumnEncoding, palette: PaletteId, dark: boolean
   if (e.kind === "ordinal") return at.map(ORDINAL);
   if (isTemperature(e)) return at.map((t) => overMid(temperatureTint(t, dark), mid));
   if (e.polarity === "neutral") return at.map(SEQUENTIAL);
+  if (centersOnZero(e)) {
+    // Stops sit evenly between the ends of the domain, so each takes the color of its value.
+    const [lo, hi] = e.domain;
+    const values = at.map((t) => lo + (hi - lo) * t);
+    return positions({ ...e, values } as ColumnEncoding).map((t) => overMid(divergingTint(palette, t!, dark), mid));
+  }
   const stops = divergingStops(palette, dark, mid, n);
   return e.polarity === "lower_is_better" ? stops.reverse() : stops;
 };

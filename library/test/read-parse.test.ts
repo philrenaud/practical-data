@@ -107,6 +107,36 @@ test("a percentage followed by a note in words parses to the percentage", () => 
   assert.equal(parseNumber("Up 45% this year"), null, "words before the number");
 });
 
+test("a value followed by its margin of error parses to the value", () => {
+  const n = (value: number, unit: string | null = null) => ({ value, unit, bound: false, range: null });
+  assert.deepEqual(parseNumber("1264 ±13"), n(1264));
+  assert.deepEqual(parseNumber("1,212 ± 10"), n(1212));
+  assert.deepEqual(parseNumber("52.1% ± 1.4%"), n(52.1, "%"));
+  assert.deepEqual(parseNumber("52.1% ±1.4"), n(52.1, "%"));
+  assert.deepEqual(parseNumber("980 +/-7"), n(980));
+  assert.equal(parseNumber("$40 ±12%"), null, "a margin in another unit");
+  assert.equal(parseNumber("Elo ±13"), null, "no value before the margin");
+  assert.equal(parseNumber("1264 ±13 votes"), null, "words after the margin");
+});
+
+test("a price per a counted quantity parses to the price", () => {
+  const usd = (value: number) => ({ value, unit: "$", bound: false, range: null });
+  assert.deepEqual(parseNumber("$210.72 /1k imgs"), usd(210.72));
+  assert.deepEqual(parseNumber("$33.60 / 1k images"), usd(33.6));
+  assert.deepEqual(parseNumber("$2.50/1M tokens"), usd(2.5));
+  assert.deepEqual(parseNumber("$5 / 100"), usd(5));
+  assert.deepEqual(parseNumber("€0,04 / 1.000 Bilder", "comma-decimal"), {
+    value: 0.04,
+    unit: "€",
+    bound: false,
+    range: null,
+  });
+  assert.equal(parseNumber("1/2"), null, "a fraction");
+  assert.equal(parseNumber("3 / 4"), null, "a score");
+  assert.equal(parseNumber("12 GB / 1k users"), null, "no currency");
+  assert.equal(parseNumber("$5 / 1k imgs and more words here"), null, "a sentence after the quantity");
+});
+
 test("isMissing recognizes placeholders", () => {
   for (const t of ["", "—", "N/A", "Not applicable", " – ", "TBD[3]", "— N/a", "— N/a [p]", "-- n/a --", ".."]) {
     assert.equal(isMissing(t), true, t);
