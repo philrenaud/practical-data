@@ -1,6 +1,6 @@
 import { isDateUnit } from "../../../../library/src/read/dates.ts";
 import type { TableJudgment } from "../../../../src/core/types.ts";
-import { plainReason, POLARITY } from "../demo.ts";
+import { plainReason, POLARITY } from "../../../../src/core/explain.ts";
 import type { Check } from "./types.ts";
 
 // POLARITY, indexed by the plain strings in check values.
