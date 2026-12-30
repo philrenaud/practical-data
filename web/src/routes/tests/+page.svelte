@@ -66,7 +66,8 @@
   <li><a href="/tests/limitations">Known limitations</a>: what the tool does wrong, with examples.</li>
   <li><a href="/tests/glossary">Glossary</a>: each question, and what each answer means.</li>
   <li>
-    <a href="/tests/sites">Sites to test against</a>: the public pages behind the checks. Open them with the extension.
+    <a href="/tests/sites">Sites to test against</a>: public pages to open with the extension, including the ones behind
+    the checks.
   </li>
   <li><a href="/tests/units">Unit tests and parsing</a>: the code that runs before and after the model.</li>
 </ul>

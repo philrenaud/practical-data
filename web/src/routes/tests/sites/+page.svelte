@@ -11,9 +11,19 @@
 <h1>Sites to test against</h1>
 <p class="lede-docs">Open these pages with the extension enabled to see it in action.</p>
 
-<p class="muted">Note: I copied the pages in October 2026. The live pages can change after that date.</p>
+<p class="muted">
+  Note: the pages with checks are the eval's pages. I copied them in October 2026, and the live pages can change after
+  that date.
+</p>
 
 <ul class="sites">
+  {#each data.linked as s (s.url)}
+    <li>
+      <a class="name" href={s.url} rel="noopener">{s.title}</a>
+      <span class="host">{s.host}</span>
+      <p class="checks">{s.about}</p>
+    </li>
+  {/each}
   {#each data.sites.filter((site) => site.url !== "https://www.mtggoldfish.com/index/modern") as s (s.url)}
     <li>
       <a class="name" href={s.url} rel="noopener">{s.title}</a>

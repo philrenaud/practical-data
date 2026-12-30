@@ -1,5 +1,6 @@
 import { publicChecks, readIndex } from "#lib/server/tests.ts";
 import { KINDS } from "#lib/tests/kinds.ts";
+import { LINKED_SITES } from "#lib/tests/sites.ts";
 
 export const load = async () => {
   const index = await readIndex();
@@ -19,5 +20,7 @@ export const load = async () => {
         title: k.title,
       })),
     }));
-  return { sites, featured: sites.filter((s) => s.feature !== null) };
+  const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+  const linked = LINKED_SITES.map((s) => ({ ...s, host: hostOf(s.url) }));
+  return { linked, sites, featured: sites.filter((s) => s.feature !== null) };
 };
